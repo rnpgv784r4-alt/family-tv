@@ -72,13 +72,14 @@ audio.onpause=()=>{if(audio.paused&&!audio.error&&!audio.ended)render()}
 for(const button of launchers)button.onclick=()=>panel.showModal()
 byId('pl-done').onclick=()=>panel.close()
 byId('pl-add').onclick=()=>picker.click()
-picker.onchange=()=>{
- const added=Array.from(picker.files)
- picker.value=''
+// Songs you add play by themselves whenever a living picture opens, until you tap Pause
+function add(added){
  if(!added.length)return
  files.push(...added);save()
  list()
+ if(audio.paused){wanted=true;start()}
 }
+picker.onchange=()=>{const added=Array.from(picker.files);picker.value='';add(added)}
 tracks.onchange=()=>choose(tracks.selectedIndex,!audio.paused)
 play.onclick=()=>{
  if(audio.paused){wanted=true;start()}
@@ -116,8 +117,9 @@ function save(){
   status.textContent=snapshot.length?'Saved on this device.':'Imports cleared.'
  }).catch(()=>status.textContent='Storage unavailable. Changes apply only to this tab.')
 }
-transact(false).then(data=>{if(!dirty&&data?.length){files.push(...data);list()}}).catch(()=>status.textContent='Audio storage unavailable. This tab only.')
+transact(false).then(data=>{if(!dirty&&data?.length){files.push(...data);list();wanted=true;start()}}).catch(()=>status.textContent='Audio storage unavailable. This tab only.')
 window.musicTV={
+ add,
  active(on){
   enabled=on
   if(!on){

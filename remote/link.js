@@ -1,0 +1,61 @@
+// Connects a phone to a TV. Everything about the outside "helper" stays in this file, so it can be swapped later.
+// The helper (PeerJS) only introduces the two. Photos and buttons then go straight between phone and TV, encrypted.
+(()=>{
+const HELPER={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}}
+const here=document.currentScript.src
+let loading
+const library=()=>loading||=window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=new URL('peerjs.min.js',here);s.onload=ok;s.onerror=()=>{loading=null;no(Error('offline'))};document.head.append(s)})
+const options=()=>({...HELPER,...(window.FAMILY_TV_HELPER||{})})
+const secret=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('')
+function pipe(conn){ // one open line. Words are sent as JSON and file pieces as raw bytes
+ const line={open:true,onwords:null,onbytes:null,onclose:null,
+  say(o){if(line.open)try{conn.send(JSON.stringify(o))}catch{line.end()}},
+  async bytes(b){
+   const ch=conn.dataChannel
+   while(line.open&&ch.bufferedAmount>1e6)await new Promise(r=>setTimeout(r,15))
+   if(!line.open||ch.readyState!=='open')throw Error('closed')
+   conn.send(b)
+  },
+  end(){if(!line.open)return;line.open=false;try{conn.close()}catch{}line.onclose?.()}}
+ conn.on('data',d=>{if(typeof d==='string'){let o;try{o=JSON.parse(d)}catch{return}line.onwords?.(o)}else line.onbytes?.(d)})
+ conn.on('close',()=>line.end());conn.on('error',()=>line.end())
+ const pc=conn.peerConnection
+ pc?.addEventListener('connectionstatechange',()=>{if(['failed','closed'].includes(pc.connectionState))line.end()})
+ return line
+}
+// TV side: wait for phones. Keeps trying by itself if the internet or the helper drops out.
+function listen(id,arrive,status){
+ let peer,timer,stopped=false,wait=3000
+ const again=()=>{if(stopped)return;clearTimeout(timer);timer=setTimeout(start,wait);wait=Math.min(60000,wait*1.6)}
+ async function start(){
+  if(stopped)return
+  try{await library()}catch{status('offline');return again()}
+  if(stopped)return
+  if(peer?.open)return
+  if(peer&&!peer.destroyed&&peer.disconnected){try{peer.reconnect();return again()}catch{}} // keeps phones that are already connected
+  peer?.destroy()
+  const p=peer=new window.Peer(id,options())
+  p.on('open',()=>{wait=3000;clearTimeout(timer);status('ready')})
+  p.on('connection',c=>c.on('open',()=>arrive(pipe(c))))
+  p.on('disconnected',()=>{if(p===peer){status('offline');again()}})
+  p.on('error',e=>{if(p!==peer||['peer-unavailable','webrtc'].includes(e.type))return;status('offline');again()})
+ }
+ start()
+ return {stop(){stopped=true;clearTimeout(timer);peer?.destroy()}}
+}
+// Phone side: ring one TV. Fails with 'offline', 'tv-off' or 'blocked'.
+async function call(id){
+ try{await library()}catch{throw Error('offline')}
+ return new Promise((ok,no)=>{
+  const peer=new window.Peer(options());let found=false,joined=false
+  const fail=why=>{if(joined)return;clearTimeout(t);peer.destroy();no(Error(why))}
+  const t=setTimeout(()=>fail(found?'blocked':'offline'),20000)
+  peer.on('open',()=>{found=true
+   const c=peer.connect(id,{serialization:'raw',reliable:true})
+   c.on('open',()=>{joined=true;clearTimeout(t);const line=pipe(c),end=line.end;line.end=()=>{end();peer.destroy()};ok(line)})
+  })
+  peer.on('error',e=>fail(e.type==='peer-unavailable'?'tv-off':e.type==='webrtc'?'blocked':'offline'))
+ })
+}
+window.familyLink={listen,call,secret}
+})()

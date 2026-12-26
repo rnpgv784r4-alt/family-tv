@@ -1,19 +1,17 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#221f1b">
-  <meta name="color-scheme" content="dark">
-  <title>Family TV · Phone remote preview</title>
-  <link rel="stylesheet" href="remote.css">
-  <script src="model.js" defer></script>
-  <script src="remote.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#221f1b"><meta name="color-scheme" content="dark"><meta name="referrer" content="no-referrer">
+<title>Family TV phone app</title>
+<link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="stylesheet" href="remote.css">
+<script src="link.js" defer></script><script src="remote.js" defer></script>
 </head>
 <body>
-<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="symbols" aria-hidden="true">
-  <defs>
-    <symbol id="i-photo" viewBox="0 0 24 24"><rect x="2.3" y="3.7" width="19.4" height="16.6" rx="2"/><circle cx="16.4" cy="8.8" r="2.1"/><path d="M3 18l6.3-7 5.2 5.1 3.3-3.6 3.5 4.1"/></symbol>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="symbols" aria-hidden="true"><defs>
+<symbol id="i-photo" viewBox="0 0 24 24"><rect x="2.3" y="3.7" width="19.4" height="16.6" rx="2"/><circle cx="16.4" cy="8.8" r="2.1"/><path d="M3 18l6.3-7 5.2 5.1 3.3-3.6 3.5 4.1"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 2.8L22 12 6 21.2z"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="3" width="5" height="18" rx="1.1" fill="currentColor" stroke="none"/><rect x="14" y="3" width="5" height="18" rx="1.1" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-remote" viewBox="0 0 24 24"><rect x="5.7" y="1.7" width="12.6" height="20.6" rx="3"/><circle cx="12" cy="7" r="2" fill="currentColor"/><circle cx="12" cy="12.5" r="1.5"/><path d="M9 17.5h6"/></symbol>
@@ -29,120 +27,37 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
     <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m9 1 3 4 3-4M9 22h6"/></symbol>
-  </defs>
-</svg>
-<div class="shell">
-  <main id="appContent">
-    <section id="albumsPage" class="page" aria-labelledby="albumsTitle">
-      <header class="page-head">
-        <div><h1 id="albumsTitle">Albums</h1><p class="subtitle">Family TV <span class="dot">&bull;</span> Phone companion</p></div>
-        <button type="button" id="addMedia" class="brass square" aria-label="Choose local photos and videos"><svg class="icon lg"><use href="#i-plus"/></svg></button>
-      </header>
-      <p class="connection-line" id="albumsStatus"><span class="status-dot"></span><span class="connection-text">No TV connected</span></p>
-      <div class="section-head"><h2>Your albums</h2><button type="button" class="text-btn" id="seeAll">See all</button></div>
-      <div class="album-grid" id="localAlbums">
-        <button type="button" class="album-card tactile" data-album="photos" aria-label="Family memories local album">
-          <span class="album-thumb" id="photoThumb"><svg class="icon lg"><use href="#i-photo"/></svg></span>
-          <span class="album-title">Family memories</span><span id="photoCount" class="caption">Photos · Empty</span>
-        </button>
-        <button type="button" class="album-card tactile" data-album="videos" aria-label="Family videos local album">
-          <span class="album-thumb coral" id="videoThumb"><svg class="icon lg"><use href="#i-play"/></svg></span>
-          <span class="album-title">Family videos</span><span id="videoCount" class="caption">Videos · Empty</span>
-        </button>
-      </div>
-      <div class="section-head living-head"><h2>Living pictures</h2><span class="caption">4 channels</span></div>
-      <div class="album-grid" id="sceneGrid">
-        <button type="button" class="scene-card tactile" data-channel="3"><img src="thumbs/winter-window.webp" alt="" class="scene-art"><span class="scene-caption"><strong>Winter Window</strong><span>CH 03</span></span></button>
-        <button type="button" class="scene-card tactile" data-channel="4"><img src="thumbs/lantern-lane.webp" alt="" class="scene-art"><span class="scene-caption"><strong>Lantern Lane</strong><span>CH 04</span></span></button>
-        <button type="button" class="scene-card tactile" data-channel="5"><img src="thumbs/lakeside-porch.webp" alt="" class="scene-art"><span class="scene-caption"><strong>Lakeside Porch</strong><span>CH 05</span></span></button>
-        <button type="button" class="scene-card tactile" data-channel="6"><img src="thumbs/ember-bend.webp" alt="" class="scene-art"><span class="scene-caption"><strong>Ember Bend</strong><span>CH 06</span></span></button>
-      </div>
-      <p class="help">Pick a living picture to preview here. Family photos and videos stay on this phone during the demo.</p>
-    </section>
-    <section id="remotePage" class="page" aria-labelledby="remoteTitle" hidden>
-      <header class="page-head">
-        <div><h1 id="remoteTitle">Remote</h1><p class="subtitle">Family TV <span class="dot">&bull;</span> Phone companion</p></div>
-        <button type="button" id="power" aria-label="Toggle demo picture power" aria-pressed="false" class="power-knob tactile" disabled><svg class="icon lg"><use href="#i-power"/></svg></button>
-      </header>
-      <div class="connection-row">
-        <p class="connection-line" id="remoteStatus"><span class="status-dot"></span><span class="connection-text">No TV connected</span></p>
-        <span id="pictureState" class="caption">Preview only</span>
-      </div>
-      <div class="pair-banner" id="previewBanner">
-        <div><strong>Try the controls</strong><p>No TV is paired. Commands in preview mode change this phone only.</p></div>
-        <button type="button" id="previewRemote" class="brass">Preview remote</button>
-      </div>
-      <div id="remoteLayout">
-        <div class="preview-column">
-          <figure class="remote-preview" id="remotePreview">
-            <img id="remoteArt" src="thumbs/winter-window.webp" alt="Winter Window still-image preview">
-            <div id="previewPlaceholder" class="placeholder" hidden><svg class="icon xl"><use href="#i-photo"/></svg><span id="placeholderText"></span></div>
-            <div class="preview-off" id="previewOff" hidden><svg class="icon lg"><use href="#i-power"/></svg><span>Picture off</span></div>
-            <figcaption id="remoteCaption"><strong id="remoteChannelName">Winter Window</strong><span id="remoteChannelInfo">CH 03 · Example channel</span></figcaption>
-          </figure>
-        </div>
-        <div class="controls-column" aria-label="Local demo controls">
-          <h2 class="control-label">Channel</h2>
-          <div class="channel-strip tactile">
-            <button type="button" id="previous" class="channel-btn tactile" aria-label="Previous demo channel" disabled><svg class="icon"><use href="#i-prev"/></svg><span>Previous</span></button>
-            <div class="crt" aria-label="Demo channel number"><strong id="channelNumber">03</strong><span>CHANNEL</span></div>
-            <button type="button" id="next" class="channel-btn tactile" aria-label="Next demo channel" disabled><svg class="icon"><use href="#i-next"/></svg><span>Next</span></button>
-          </div>
-          <div class="two-buttons">
-            <button type="button" id="pause" class="sage control tactile" aria-pressed="false" disabled><svg class="icon"><use href="#i-pause"/></svg><span>Pause</span></button>
-            <button type="button" id="mute" class="brass control tactile" aria-pressed="false" disabled><svg class="icon"><use href="#i-mute"/></svg><span>Mute</span></button>
-          </div>
-          <div class="volume-panel tactile">
-            <svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>
-            <div><label for="volume">Playback volume <small>(demo)</small></label><div class="range-row"><input id="volume" type="range" min="0" max="100" step="1" value="48" disabled><output id="volumeValue" for="volume">48%</output></div></div>
-          </div>
-          <div class="two-buttons quick-actions">
-            <button type="button" id="sleep" class="sage square-tile tactile" disabled><svg class="icon"><use href="#i-moon"/></svg><span>Sleep</span><small id="sleepLabel">Off</small></button>
-            <button type="button" id="look" class="brown square-tile tactile" disabled><svg class="icon"><use href="#i-eye"/></svg><span>Look around</span><small>Still preview</small></button>
-          </div>
-          <p class="help" id="remoteHelp">Start a local preview to try channel, picture, and sound controls. Pairing and TV commands are not implemented.</p>
-        </div>
-      </div>
-    </section>
-    <section id="settingsPage" class="page" aria-labelledby="settingsTitle" hidden>
-      <header class="page-head"><div><h1 id="settingsTitle">Settings</h1><p class="subtitle">Family TV <span class="dot">&bull;</span> Phone companion</p></div><span class="settings-emblem"><svg class="icon lg"><use href="#i-gear"/></svg></span></header>
-      <p class="connection-line" id="settingsStatus"><span class="status-dot"></span><span class="connection-text">No TV connected</span></p>
-      <h2 class="section-heading">Your TV</h2>
-      <div class="settings-card tactile">
-        <div class="settings-row"><svg class="icon lg"><use href="#i-tv"/></svg><div><strong>TV pairing</strong><p>Not available in this local prototype.</p></div><span class="tag">Not paired</span></div>
-        <p class="help">The future pairing flow will display a code on the tablet and confirm it on your phone before enabling controls. No code, camera, or network connection is used here.</p>
-        <button type="button" class="brass full" id="settingsPreview">Preview remote</button>
-        <button type="button" class="brown full" id="endDemo" hidden>Exit demo</button>
-      </div>
-      <h2 class="section-heading">Local media</h2>
-      <div class="settings-card tactile">
-        <div class="settings-row"><svg class="icon lg"><use href="#i-photo"/></svg><div><strong>Private photo and video previews</strong><p id="mediaSummary">No media selected on this phone.</p></div></div>
-        <p class="help">Selections exist only in this open page and are not sent, uploaded or saved after reloading. They do not modify the tablet's albums.</p>
-        <button type="button" class="brown full" id="clearMedia">Clear local selections</button>
-      </div>
-      <h2 class="section-heading">Family TV</h2>
-      <div class="settings-card tactile">
-        <a class="settings-row tablet-link" href="../index.html"><svg class="icon lg"><use href="#i-tv"/></svg><div><strong>Open tablet player</strong><p>Use the TV directly on this device.</p></div><svg class="icon"><use href="#i-next"/></svg></a>
-        <p class="help">Phone companion · Design preview. Local demo controls do not change the actual tablet player.</p>
-      </div>
-    </section>
-  </main>
-  <nav aria-label="Phone companion" class="bottom-nav">
-    <div class="nav-inner">
-      <button type="button" data-page="albums" aria-current="page"><svg class="icon"><use href="#i-photo"/></svg><span>Albums</span></button>
-      <button type="button" data-page="remote"><svg class="icon"><use href="#i-remote"/></svg><span>Remote</span></button>
-      <button type="button" data-page="settings"><svg class="icon"><use href="#i-gear"/></svg><span>Settings</span></button>
-    </div>
-  </nav>
-</div>
-<input type="file" id="phoneMedia" accept="image/*,video/*" multiple hidden>
-<dialog id="sheet" class="sheet" aria-labelledby="sheetTitle">
-  <div class="sheet-inner">
-    <header class="sheet-head"><h2 id="sheetTitle"></h2><button type="button" id="closeSheet" class="brown square" aria-label="Close dialog"><svg class="icon"><use href="#i-close"/></svg></button></header>
-    <div id="sheetBody"></div>
+</defs></svg>
+<main>
+ <header class="page-head"><div><h1 id="tvName">Family TV</h1><p class="connection-line" id="status" role="status"><span class="status-dot"></span><span id="statusText">Starting…</span></p></div>
+  <button type="button" id="power" class="power-knob" aria-label="Picture on or off" disabled><svg class="icon"><use href="#i-power"/></svg></button></header>
+ <div class="pair-banner" id="help" hidden><div><strong id="helpTitle"></strong><p id="helpText"></p></div><button type="button" class="brass" id="retry">Try again</button></div>
+ <section id="photosPage">
+  <button type="button" class="brass full big" id="add"><svg class="icon"><use href="#i-plus"/></svg>Choose photos and videos</button>
+  <button type="button" class="brown full" id="addSongs">Add songs for the living pictures</button>
+  <p class="help">Pick as many as you like. They go straight to the TV as one channel, and nothing is posted online. Keep this page open until it says they’re saved.</p>
+  <div id="ask" class="settings-card" hidden>
+   <label for="album" class="ask-label">Name this channel</label><input id="album" type="text" maxlength="40" autocomplete="off">
+   <p class="help" id="askCount"></p>
+   <button type="button" class="brass full" id="send">Send to the TV</button><button type="button" class="brown full" id="cancel">Cancel</button>
   </div>
-</dialog>
-<div id="announcement" class="sr-only" aria-live="polite"></div>
-<noscript><p>JavaScript is required to use the local remote demo. You can still use the <a href="../index.html">tablet player</a>.</p></noscript>
-</body>
-</html>
+  <div id="batches"></div>
+ </section>
+ <section id="remotePage" hidden>
+  <div class="channel-strip tactile">
+   <button type="button" class="channel-btn tactile" data-do="previous"><svg class="icon"><use href="#i-prev"/></svg><span>Previous</span></button>
+   <div class="crt"><strong id="ch">--</strong><span>CHANNEL</span></div>
+   <button type="button" class="channel-btn tactile" data-do="next"><svg class="icon"><use href="#i-next"/></svg><span>Next</span></button>
+  </div>
+  <p id="now" class="now"></p>
+  <div class="two-buttons"><button type="button" class="sage control" data-do="pause" id="pause"><svg class="icon"><use href="#i-pause"/></svg><span>Pause</span></button><button type="button" class="brass control" data-do="mute" id="mute"><svg class="icon"><use href="#i-mute"/></svg><span>Mute</span></button></div>
+  <div class="two-buttons"><button type="button" class="brown control" data-do="turn" id="turn"><svg class="icon"><use href="#i-eye"/></svg><span>Slow pan</span></button><button type="button" class="brown control" data-do="menu" id="menu"><svg class="icon"><use href="#i-tv"/></svg><span>TV menu</span></button></div>
+  <h2 class="section-heading">Sleep timer</h2>
+  <div class="naps" id="naps"><button type="button" data-nap="0">Off</button><button type="button" data-nap="15">15 min</button><button type="button" data-nap="30">30 min</button><button type="button" data-nap="60">1 hour</button><button type="button" data-nap="120">2 hours</button></div>
+  <p class="help">Use the TV’s lower knob or the tablet’s own buttons for loudness. A web page can’t change that.</p>
+  <h2 class="section-heading">Channels</h2><div id="channels" class="channel-list"></div>
+ </section>
+</main>
+<nav class="bottom-nav" aria-label="Pages"><div class="nav-inner two"><button type="button" data-page="photos" aria-current="page"><svg class="icon"><use href="#i-photo"/></svg><span>Photos</span></button><button type="button" data-page="remote"><svg class="icon"><use href="#i-remote"/></svg><span>Remote</span></button></div></nav>
+<input type="file" id="files" accept="image/*,video/*" multiple hidden><input type="file" id="songs" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac" multiple hidden>
+</body></html>

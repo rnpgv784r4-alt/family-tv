@@ -1,317 +1,127 @@
-/* Purely local phone companion UI. The only adapter is a demo transport. */
-(() => {
-  'use strict';
-  const { channels, minutes, createDemoTransport } = window.FamilyTVRemoteModel;
-  const transport = createDemoTransport();
-  const $ = id => document.getElementById(id);
-  const ui = { page: 'albums', sheet: null, album: null, mediaFilter: null, lastChannel: 3, opener: null };
-  const media = { photos: [], videos: [] };
-  let state = transport.snapshot();
-  const mediaInput = $('phoneMedia');
-  const sheet = $('sheet');
-  const title = $('sheetTitle');
-  const body = $('sheetBody');
-  const icon = (name, size = '') => {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
-    svg.setAttribute('class', ('icon ' + size).trim()); svg.setAttribute('aria-hidden','true');
-    const use = document.createElementNS(svg.namespaceURI,'use');
-    use.setAttribute('href','#i-' + name); svg.append(use); return svg;
-  };
-  const node = (tag, className, text) => {
-    const element = document.createElement(tag);
-    if (className) element.className = className;
-    if (text != null) element.textContent = text;
-    return element;
-  };
-  const button = (label, style, action) => {
-    const element = node('button',style,label); element.type = 'button';
-    element.addEventListener('click',action); return element;
-  };
-  const currentChannel = () => channels.find(c => c.id === state.channel);
-  const channelLabel = channel => 'CH ' + String(channel).padStart(2,'0');
-  const announce = text => { $('announcement').textContent = text; };
-  function showPage(page, focus = false) {
-    if (!['albums','remote','settings'].includes(page)) return;
-    ui.page = page;
-    ['albums','remote','settings'].forEach(name => { $(name+'Page').hidden = name !== page; });
-    document.querySelectorAll('[data-page]').forEach(btn => {
-      if (btn.dataset.page === page) btn.setAttribute('aria-current','page');
-      else btn.removeAttribute('aria-current');
-    });
-    window.scrollTo(0,0);
-    if (focus) {
-      const heading = $(page+'Title');
-      heading.tabIndex = -1;
-      heading.focus({ preventScroll: true });
-    }
+// The phone app: picks photos and videos, sends them to the TV, and works as a remote.
+(()=>{
+const $=id=>document.getElementById(id),KEY='family-tv-phone'
+let tv=null,line=null,state=null,trying=false,pages='photos',picked=[],batches=[],pumping=false,waits=new Map(),lock=null,retryTimer
+// The code on the TV opens this page with the TV's address after the #. It never leaves the phone.
+const read=()=>{const p=new URLSearchParams(location.hash.slice(1)),id=p.get('tv'),key=p.get('key');if(/^familytv-[0-9a-f]{24}$/.test(id||'')&&/^[0-9a-f]{32}$/.test(key||''))return {id,key};try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}}
+const HELP={
+ none:['No TV yet','On the TV, open Family TV and tap Remote. Then point your phone’s camera at the code and tap the link.'],
+ 'tv-off':['The TV isn’t answering','Make sure Family TV is open on the tablet and the tablet is online. If it still won’t connect, scan the code on the TV again.'],
+ offline:['No connection','Check that this phone is on the internet, then try again.'],
+ blocked:['The phone found the TV but couldn’t reach it','Put the phone and the TV on the same home Wi-Fi. Guest Wi-Fi and VPNs often block this.'],
+ no:['This code is out of date','Scan the code on the TV again.']}
+function help(why){$('help').hidden=!why;if(why){[$('helpTitle').textContent,$('helpText').textContent]=HELP[why];$('retry').hidden=why==='none'||why==='no'}}
+function paint(){
+ const on=!!line?.ok;$('statusText').textContent=on?'Connected':trying?'Connecting to the TV…':'Not connected';$('status').classList.toggle('demo',on)
+ for(const b of document.querySelectorAll('#power,[data-do],[data-nap],.channel-list button'))b.disabled=!on
+ if(!state)return
+ $('tvName').textContent=state.tv;const c=state.channels[state.at]
+ $('ch').textContent=c?String(state.at+1).padStart(2,'0'):'--';$('now').textContent=!c?'The TV is on its menu':!state.powered?'Picture off':c.name
+ $('power').setAttribute('aria-pressed',String(state.powered&&!!c))
+ const off=!on||!c||!state.powered
+ $('pause').disabled=$('menu').disabled=off;$('turn').disabled=off||!state.scene
+ $('pause').querySelector('span').textContent=state.paused?'Play':'Pause';$('pause').querySelector('use').setAttribute('href',state.paused?'#i-play':'#i-pause')
+ $('mute').querySelector('span').textContent=state.muted?'Sound on':'Mute';$('mute').querySelector('use').setAttribute('href',state.muted?'#i-sound':'#i-mute')
+ $('turn').querySelector('span').textContent=state.turning?'Stop pan':'Slow pan'
+ for(const b of $('naps').children){b.disabled=off;b.setAttribute('aria-pressed',String(state.nap?Math.abs(state.nap-b.dataset.nap)===Math.min(...[15,30,60,120].map(x=>Math.abs(state.nap-x)))&&b.dataset.nap!=='0':b.dataset.nap==='0'))}
+ const names=JSON.stringify(state.channels)
+ if($('channels').dataset.names!==names){$('channels').dataset.names=names;$('channels').replaceChildren(...state.channels.map((c,i)=>{const b=document.createElement('button');b.type='button';const n=document.createElement('span'),t=document.createElement('strong');n.textContent=String(i+1).padStart(2,'0');t.textContent=c.name;b.append(n,t);if(c.count>1){const k=document.createElement('small');k.textContent=c.count+' files';b.append(k)}b.onclick=()=>say('channel',i);return b}));draw()}
+ ;[...$('channels').children].forEach((b,i)=>{b.disabled=!on;b.setAttribute('aria-pressed',String(i===state.at))})
+}
+const say=(d,value)=>line?.ok&&line.say({t:'do',do:d,value})
+async function connect(){
+ clearTimeout(retryTimer)
+ if(line||trying)return
+ tv=read();if(!tv){help('none');paint();return}
+ trying=true;help();paint();let l
+ try{l=await familyLink.call(tv.id)}catch(e){trying=false;help(HELP[e.message]?e.message:'offline');paint();if(!document.hidden)retryTimer=setTimeout(connect,8000);return}
+ line=l
+ l.onclose=()=>{const was=l.ok;line=null;trying=false;for(const f of waits.values())f({t:'gone'});waits.clear();paint();draw();if(l.refused)help('no');else if(!document.hidden)retryTimer=setTimeout(connect,was?800:8000)}
+ l.onwords=o=>{
+  if(o.t==='no'){l.refused=true;l.end();return}
+  if(o.t==='welcome'){l.ok=true;trying=false;try{localStorage.setItem(KEY,JSON.stringify(tv))}catch{}help();paint();pump()}
+  if(o.t==='state'){state=o;paint()}
+  if(['send','got','bad'].includes(o.t)){const f=waits.get(o.id);waits.delete(o.id);f?.(o)}
+  if(o.t==='saved'){const b=batches.find(b=>b.id===o.album);if(b){for(const i of b.items)if(o.ids.includes(i.id)){i.done='saved';i.file=null}b.full=o.full;draw()}waits.get('save'+o.album)?.(o);waits.delete('save'+o.album)}
+ }
+ l.say({t:'hello',key:tv.key})
+}
+// Photos are made TV-sized first, so they send fast and the tablet fills slowly. Videos go as they are.
+async function shrink(file){
+ if(!file.type.startsWith('image/')||file.type==='image/gif')return file
+ const u=URL.createObjectURL(file)
+ try{
+  const im=new Image();im.src=u;await im.decode();const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas')
+  c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height)
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));c.width=c.height=0
+  return b?new File([b],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}):file
+ }catch{return file}finally{URL.revokeObjectURL(u)}
+}
+const hear=(id,ms)=>new Promise(r=>{const t=setTimeout(()=>{waits.delete(id);r({t:'gone'})},ms);waits.set(id,o=>{clearTimeout(t);r(o)})})
+async function sendOne(b,item){
+ const file=await shrink(item.file);let answer=hear(item.id,60000)
+ if(!line?.ok)return 'gone'
+ line.say({t:'file',album:b.id,name:b.name,id:item.id,file:file.name,type:file.type||(/\.(mov|mp4|m4v)$/i.test(file.name)?'video/mp4':''),size:file.size})
+ let o=await answer;if(o.t==='got')return 'got';if(o.t!=='send')return o.why||'gone'
+ const l=line;try{for(let at=0;at<file.size;){const piece=await file.slice(at,at+1048576).arrayBuffer();for(let j=0;j<piece.byteLength;j+=32768)await l.bytes(piece.slice(j,j+32768));at+=piece.byteLength;item.part=at/file.size;draw()}}catch{return 'gone'}
+ answer=hear(item.id,60000);l.say({t:'end',id:item.id});o=await answer
+ return o.t==='got'?'got':o.why||'gone'
+}
+async function pump(){
+ if(pumping)return
+ pumping=true;try{lock=await navigator.wakeLock?.request('screen')}catch{}
+ try{
+  for(const b of batches){
+   for(const i of b.items)if(i.done==='got')i.done='' // reached the TV but wasn't saved there before a break
+   for(const item of b.items){
+    if(item.done||b.stop)continue
+    if(!line?.ok)return
+    b.now=item;item.part=0;draw();const r=await sendOne(b,item)
+    if(r==='got'){item.done=item.done||'got'}else if(r==='gone'){item.part=0;return}
+    else if(r==='full'){b.full=b.stop=true}else if(r==='cut'){item.tries=(item.tries||0)+1;item.done=item.tries>2?'bad':''}else item.done='bad'
+    draw()
+   }
+   if(b.items.some(i=>i.done==='got')&&line?.ok){const w=hear('save'+b.id,120000);line.say({t:'save',album:b.id});await w}
+   b.now=null;draw()
   }
-  function openSheet(heading, kind) {
-    if (!sheet.open) {
-      ui.opener = document.activeElement;
-      if (typeof sheet.showModal === 'function') sheet.showModal();
-      else sheet.setAttribute('open','');
-    }
-    ui.sheet = kind;
-    title.textContent = heading; body.replaceChildren();
-    return body;
-  }
-  function cleanupSheet() {
-    ui.sheet = null; ui.album = null; body.replaceChildren();
-    if (ui.opener instanceof HTMLElement && document.contains(ui.opener)) ui.opener.focus({preventScroll:true});
-    ui.opener = null;
-  }
-  function closeSheet() {
-    if (!sheet.open) return;
-    if (typeof sheet.close === 'function') sheet.close();
-    else { sheet.removeAttribute('open'); cleanupSheet(); }
-  }
-  $('closeSheet').addEventListener('click',closeSheet);
-  sheet.addEventListener('close',cleanupSheet);
-  sheet.addEventListener('click',event => { if (event.target === sheet) closeSheet(); });
-  function beginDemo(channel = 3) {
-    if (transport.startDemo(channel)) {
-      closeSheet(); showPage('remote');
-      announce('Local demo started. No TV connected.');
-    }
-  }
-  function send(action,value) { return transport.send(action,value); }
-  function selectScene(channelId) {
-    const channel = channels.find(c => c.id === channelId);
-    if (!channel || channel.kind !== 'living') return;
-    if (state.mode === 'demo' && state.powered) {
-      send('channel',channelId); showPage('remote');
-      announce('Demo channel ' + channel.name); return;
-    }
-    const panel = openSheet(channel.name,'scene');
-    const img = node('img','sheet-art'); img.src = channel.image; img.alt = channel.name + ', example painted landscape'; panel.append(img);
-    panel.append(node('p',null,channelLabel(channel.id) + ' · Living picture'));
-    panel.append(node('p','help','This is a still-image preview on your phone. No TV is connected, and the interactive camera scene is not running here.'));
-    panel.append(button('Preview remote on this channel','brass full',() => beginDemo(channel.id)));
-  }
-  function mediaElement(entry, detailed = false) {
-    let element;
-    if (entry.kind === 'photos') {
-      element = document.createElement('img'); element.src = entry.url;
-      element.alt = detailed ? entry.name : '';
-      element.addEventListener('error',() => {
-        if (detailed) element.replaceWith(node('p','help','This photo format cannot be previewed by your browser.'));
-      },{once:true});
-    } else {
-      element = document.createElement('video'); element.src = entry.url;
-      element.preload = 'metadata'; element.controls = detailed; element.muted = !detailed;
-      element.playsInline = true;
-      element.setAttribute('aria-label',entry.name);
-      element.addEventListener('error',() => {
-        if (detailed) element.replaceWith(node('p','help','This video format cannot be previewed by your browser.'));
-      },{once:true});
-    }
-    return element;
-  }
-  function renderAlbumThumbs() {
-    ['photos','videos'].forEach(kind => {
-      const isPhoto = kind === 'photos';
-      const list = media[kind];
-      const thumb = $(isPhoto ? 'photoThumb' : 'videoThumb');
-      thumb.replaceChildren();
-      if (list.length) thumb.append(mediaElement(list[0]));
-      else thumb.append(icon(isPhoto?'photo':'play','lg'));
-      $(isPhoto ? 'photoCount' : 'videoCount').textContent =
-        (isPhoto ? 'Photos' : 'Videos') + ' · ' + (list.length || 'Empty');
-    });
-    const count = media.photos.length + media.videos.length;
-    $('mediaSummary').textContent = count
-      ? count + ' local ' + (count===1?'selection':'selections') + ' in this session.'
-      : 'No media selected on this phone.';
-    $('clearMedia').disabled = count === 0;
-  }
-  function openPicker(kind = null) {
-    ui.mediaFilter = kind;
-    mediaInput.accept = kind === 'photos' ? 'image/*' : kind === 'videos' ? 'video/*' : 'image/*,video/*';
-    mediaInput.value = ''; 
-    mediaInput.click();
-  }
-  function removeMedia(entry) {
-    const list = media[entry.kind], i = list.indexOf(entry);
-    if (i !== -1) { list.splice(i,1); URL.revokeObjectURL(entry.url); }
-    renderAlbumThumbs(); renderRemote();
-    if (ui.sheet === 'album') renderAlbum(ui.album);
-    announce('Removed local preview.');
-  }
-  function renderAlbum(kind) {
-    const name = kind === 'photos' ? 'Family memories' : 'Family videos';
-    const panel = openSheet(name,'album'); ui.album = kind;
-    panel.append(node('p','help','Only files you choose on this phone appear here. This does not upload, store, or transfer media.'));
-    if (media[kind].length) {
-      const gallery = node('div','gallery-list');
-      media[kind].forEach(entry => {
-        const item = node('article','media-item');
-        item.append(mediaElement(entry,true),node('p',null,entry.name));
-        item.append(button('Remove preview','remove',() => removeMedia(entry)));
-        gallery.append(item);
-      });
-      panel.append(gallery);
-    } else panel.append(node('p','help','This album is empty.'));
-    panel.append(button(kind==='photos'?'Choose photos':'Choose videos','brass full',() => openPicker(kind)));
-    const channel = kind==='photos'?1:2;
-    panel.append(button('Preview remote on this album','brown full',() => {
-      if (state.mode==='demo' && state.powered) { send('channel',channel); closeSheet(); showPage('remote'); }
-      else beginDemo(channel);
-    }));
-  }
-  function allAlbums() {
-    const panel = openSheet('Your albums','all');
-    panel.append(node('p','help','These albums show media selected locally on this phone. They are separate from the tablet’s albums.'));
-    panel.append(button('Family memories · ' + media.photos.length,'option',() => renderAlbum('photos')));
-    panel.append(button('Family videos · ' + media.videos.length,'option',() => renderAlbum('videos')));
-  }
-  mediaInput.addEventListener('change',() => {
-    const files = Array.from(mediaInput.files || []);
-    let added=0, skipped=0;
-    files.forEach(file => {
-      const kind = file.type.startsWith('image/')?'photos':file.type.startsWith('video/')?'videos':null;
-      if (!kind || (ui.mediaFilter && ui.mediaFilter!==kind)) { skipped++; return; }
-      media[kind].push({ name: file.name, kind, url: URL.createObjectURL(file) }); added++;
-    });
-    mediaInput.value = '';
-    renderAlbumThumbs(); renderRemote();
-    if (ui.sheet === 'album') renderAlbum(ui.album);
-    announce(added + ' media ' + (added===1?'preview':'previews') + ' added locally.' + (skipped?' Some unsupported selections were skipped.':''));
-    if (!ui.sheet && added) {
-      const panel = openSheet('Local previews','added');
-      panel.append(node('p',null,added + ' local ' + (added===1?'selection':'selections') + ' added. Nothing was uploaded.'));
-      if (skipped) panel.append(node('p','help','Some unsupported selections were skipped.'));
-      panel.append(button('Open family memories','brass full',() => renderAlbum('photos')));
-      panel.append(button('Open family videos','brown full',() => renderAlbum('videos')));
-    }
-  });
-  function clearMedia() {
-    media.photos.concat(media.videos).forEach(entry => URL.revokeObjectURL(entry.url));
-    media.photos = []; media.videos = [];
-    renderAlbumThumbs(); renderRemote(); closeSheet(); announce('All local media previews cleared.');
-  }
-  function confirmClear() {
-    const panel = openSheet('Clear previews?','confirm');
-    panel.append(node('p',null,'Remove all media previews selected here? Your original photos and videos will not be changed.'));
-    panel.append(button('Clear local previews','brass full',clearMedia));
-    panel.append(button('Cancel','brown full',closeSheet));
-  }
-  function showSleep() {
-    const panel = openSheet('Sleep timer','sleep');
-    panel.append(node('p','help','This timer turns off the picture in the local demo only.'));
-    minutes.forEach(value => {
-      const choice = button(value ? value+' minutes' : 'Off', 'option' + (value===state.sleep?' active':''),() => {
-        send('sleep',value);closeSheet();
-        announce(value ? 'Demo sleep timer set for '+value+' minutes.' : 'Demo sleep timer off.');
-      });
-      if (value===state.sleep) choice.append(icon('check'));
-      panel.append(choice);
-    });
-  }
-  function showLook() {
-    const panel = openSheet('Look around','look');
-    const img = node('img','sheet-art'); img.src = currentChannel().image;
-    img.alt = currentChannel().name + ' still image'; img.style.height = '145px'; img.style.objectFit='cover';
-    function updateAngle() { img.style.objectPosition = (50+state.look*20)+'% 50%'; }
-    updateAngle(); panel.append(img);
-    panel.append(node('p','help','Pan the still-image crop to preview the control. No 3D rendering, motion tracking, or camera access happens on the phone.'));
-    panel.append(button('Look left','option',() => { send('look',-1); updateAngle(); }));
-    panel.append(button('Center view','option',() => { send('look',0); updateAngle(); }));
-    panel.append(button('Look right','option',() => { send('look',1); updateAngle(); }));
-  }
-  function renderConnection() {
-    const demo = state.mode==='demo';
-    ['albumsStatus','remoteStatus','settingsStatus'].forEach(id => {
-      const line = $(id); line.classList.toggle('demo',demo);
-      line.querySelector('.connection-text').textContent = demo ? 'Demo · no TV connected' : 'No TV connected';
-    });
-    $('settingsPreview').hidden = demo;
-    $('endDemo').hidden = !demo;
-  }
-  function setRemoteImage(channel) {
-    const art = $('remoteArt'), holder = $('previewPlaceholder');
-    const entry = channel.kind==='photos' ? media.photos[0] : null;
-    const source = channel.image || (entry && entry.url);
-    art.hidden = !source;
-    holder.hidden = !!source;
-    if (source) {
-      if (art.getAttribute('src') !== source) art.setAttribute('src',source);
-      art.alt = channel.name + ' still-image preview';
-      art.style.objectPosition = (50+state.look*20)+'% 50%';
-    } else {
-      art.removeAttribute('src');
-      holder.replaceChildren(icon(channel.kind==='videos'?'play':'photo','xl'),
-        node('span',null,media[channel.kind]?.length ? 'Local album preview' : 'Empty local album'));
-    }
-  }
-  function renderRemote() {
-    const demo = state.mode==='demo';
-    const usable = demo && state.powered;
-    const channel = currentChannel();
-    $('previewBanner').hidden = demo;
-    $('pictureState').textContent = !demo ? 'Preview only' : state.powered ? 'Picture on' : 'Picture off';
-    $('power').disabled = !demo;
-    $('power').setAttribute('aria-pressed',String(demo && state.powered));
-    $('power').setAttribute('aria-label','Turn demo picture '+(state.powered?'off':'on'));
-    $('previous').disabled = $('next').disabled = $('pause').disabled = $('mute').disabled = $('volume').disabled = $('sleep').disabled = !usable;
-    $('look').disabled = !usable || channel.kind !== 'living';
-    setRemoteImage(channel);
-    $('previewOff').hidden = !demo || state.powered;
-    $('remoteChannelName').textContent = channel.name;
-    $('remoteChannelInfo').textContent = channelLabel(channel.id)+' · '+(!demo?'Example channel':state.paused?'Demo paused':'Demo preview');
-    const digit = String(channel.id).padStart(2,'0');
-    $('channelNumber').textContent = digit;
-    if (ui.lastChannel!==channel.id) {
-      const display = $('channelNumber').parentElement;
-      display.classList.remove('bump'); void display.offsetWidth; display.classList.add('bump');
-      ui.lastChannel=channel.id;
-    }
-    $('pause').querySelector('span').textContent = state.paused?'Resume':'Pause';
-    $('pause').querySelector('use').setAttribute('href',state.paused?'#i-play':'#i-pause');
-    $('pause').setAttribute('aria-pressed',String(state.paused));
-    $('mute').querySelector('span').textContent = state.muted?'Unmute':'Mute';
-    $('mute').querySelector('use').setAttribute('href',state.muted?'#i-sound':'#i-mute');
-    $('mute').setAttribute('aria-pressed',String(state.muted));
-    $('volume').value = String(state.volume); $('volume').style.setProperty('--fill',state.volume+'%');
-    $('volumeValue').value = state.volume+'%';
-    $('sleepLabel').textContent = state.sleep ? state.sleep+' min' : 'Off';
-    $('remoteHelp').textContent = demo
-      ? 'Local demo only. Look around is available on living-picture channels. No commands go to a TV.'
-      : 'Start a local preview to try channel, picture, and sound controls. Pairing and TV commands are not implemented.';
-  }
-  transport.subscribe(nextState => {
-    state = nextState;
-    renderConnection(); renderRemote();
-  });
-  $('previewRemote').addEventListener('click',()=>beginDemo(state.channel));
-  $('settingsPreview').addEventListener('click',()=>beginDemo(state.channel));
-  $('endDemo').addEventListener('click',()=>{transport.disconnect();announce('Demo ended. No TV connected.');});
-  $('power').addEventListener('click',()=>send('power'));
-  $('previous').addEventListener('click',()=>send('previous'));
-  $('next').addEventListener('click',()=>send('next'));
-  $('pause').addEventListener('click',()=>send('pause'));
-  $('mute').addEventListener('click',()=>send('mute'));
-  $('volume').addEventListener('input',event=>send('volume',Number(event.target.value)));
-  $('sleep').addEventListener('click',showSleep);
-  $('look').addEventListener('click',showLook);
-  $('addMedia').addEventListener('click',()=>openPicker());
-  $('seeAll').addEventListener('click',allAlbums);
-  $('clearMedia').addEventListener('click',confirmClear);
-  document.querySelectorAll('[data-page]').forEach(btn=>btn.addEventListener('click',()=>showPage(btn.dataset.page)));
-  document.querySelectorAll('[data-album]').forEach(btn=>btn.addEventListener('click',()=>renderAlbum(btn.dataset.album)));
-  document.querySelectorAll('[data-channel]').forEach(btn=>btn.addEventListener('click',()=>selectScene(Number(btn.dataset.channel))));
-  // Keyboard shortcuts affect only the demo, and never steal slider/dialog input.
-  document.addEventListener('keydown',event=>{
-    if (state.mode!=='demo'||ui.page!=='remote'||sheet.open||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey) return;
-    if (event.target instanceof HTMLElement && event.target.closest('button,input,textarea,select,a,[contenteditable]')) return;
-    if (event.key==='ArrowLeft'||event.key==='ArrowRight') {
-      event.preventDefault();send(event.key==='ArrowLeft'?'previous':'next');
-    }
-  });
-  const timer = window.setInterval(()=>transport.tick(),1000);
-  window.addEventListener('pagehide',event => {
-    if (event.persisted) return;
-    clearInterval(timer);
-    media.photos.concat(media.videos).forEach(entry=>URL.revokeObjectURL(entry.url));
-  });
-  renderAlbumThumbs();
-})();
+ }finally{pumping=false;lock?.release?.().catch(()=>{});lock=null;draw();if(line?.ok&&batches.some(b=>!b.stop&&b.items.some(i=>!i.done)))setTimeout(pump,500)}
+}
+const files=n=>n+(n===1?' file':' files')
+function draw(){
+ $('batches').replaceChildren(...batches.map(b=>{
+  const total=b.items.length,saved=b.items.filter(i=>i.done==='saved').length,bad=b.items.filter(i=>i.done==='bad'),got=b.items.filter(i=>i.done).length,left=b.items.filter(i=>!i.done).length
+  const el=document.createElement('div');el.className='settings-card batch';const h=document.createElement('strong');h.textContent=b.name;const p=document.createElement('p');p.className='help'
+  const done=saved+bad.length===total
+  p.textContent=b.full?'The TV is out of room. '+files(saved)+' saved.':done?(saved?files(saved)+' saved on the TV.':'Nothing was saved.'):left&&!line?.ok?'Waiting for the TV. '+saved+' of '+total+' saved.':left?'Sending '+(got+1)+' of '+total+'. Keep this page open.':'Saving on the TV…'
+  if(bad.length)p.textContent+=' '+(bad.length===1?'The TV can’t play 1 of them: ':'The TV can’t play '+bad.length+' of them: ')+bad.slice(0,3).map(i=>i.name).join(', ')+(bad.length>3?' and more':'')+'.'
+  const bar=document.createElement('progress');bar.max=total;bar.value=got+(left?b.now?.part||0:0);el.append(h,bar,p);el.dataset.done=String(done)
+  if(done&&saved&&state){const n=state.channels.findLastIndex(c=>c.name===b.name||c.name.startsWith(b.name+' '));if(n>=0){const w=document.createElement('button');w.type='button';w.className='brass full';w.textContent='Watch it now';w.onclick=()=>{say('channel',n);page('remote')};el.append(w)}}
+  return el
+ }))
+}
+$('add').onclick=()=>$('files').click()
+$('files').onchange=e=>{
+ picked=Array.from(e.target.files);if(!picked.length)return
+ $('album').value=new Date().toLocaleDateString([], {month:'long',day:'numeric'})+' photos';const v=picked.filter(f=>f.type.startsWith('video/')).length
+ $('askCount').textContent=files(picked.length)+' picked'+(v?', '+v+(v===1?' of them a video. Videos take longer to send.':' of them videos. Videos take longer to send.'):'.');$('ask').hidden=false;$('ask').scrollIntoView({block:'center'})
+}
+$('addSongs').onclick=()=>$('songs').click()
+$('songs').onchange=e=>{const l=Array.from(e.target.files);e.target.value='';if(l.length)queue('Songs',l)}
+$('cancel').onclick=()=>{picked=[];$('files').value='';$('ask').hidden=true}
+$('send').onclick=()=>{
+ queue($('album').value.trim()||'From my phone',picked);picked=[];$('files').value='';$('ask').hidden=true
+}
+function queue(name,list){
+ batches.unshift({id:familyLink.secret(8),name,items:list.map((file,i)=>({id:familyLink.secret(4)+i,file,name:file.name,done:'',part:0}))})
+ draw();if(line?.ok)pump();else connect()
+}
+function page(p){pages=p;for(const n of ['photos','remote'])$(n+'Page').hidden=n!==p;for(const b of document.querySelectorAll('[data-page]'))b.dataset.page===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0)}
+for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>page(b.dataset.page)
+for(const b of document.querySelectorAll('[data-do]'))b.onclick=()=>say(b.dataset.do)
+for(const b of $('naps').children)b.onclick=()=>say('sleep',Number(b.dataset.nap))
+$('power').onclick=()=>say('power');$('retry').onclick=connect
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)connect()})
+addEventListener('online',connect);addEventListener('hashchange',()=>{line?.end();connect()})
+addEventListener('beforeunload',e=>{if(batches.some(b=>!b.stop&&b.items.some(i=>!i.done||i.done==='got')))e.preventDefault()})
+paint();connect()
+})()

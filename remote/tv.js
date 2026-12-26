@@ -1,0 +1,96 @@
+// TV side of the phone app: shows the code, obeys the phone's buttons, and saves the photos it sends.
+// It uses the player's own functions, so a phone button does the same thing as a knob.
+(()=>{
+const KEY='family-tv-link',box=$('phone-code'),note=$('phone-note')
+let mine=null,ear=null,online='',lines=new Set()
+try{mine=JSON.parse(localStorage.getItem(KEY))}catch{}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(mine))}catch{}}
+const fresh=()=>({id:'familytv-'+familyLink.secret(12),key:familyLink.secret(16),paired:false})
+const address=()=>new URL('remote/',location.href.split('#')[0].replace(/[^/]*$/,'')).href+'#tv='+mine.id+'&key='+mine.key
+function paint(){
+ const names=[...lines].filter(l=>l.ok).length
+ note.textContent=names?names+(names===1?' phone':' phones')+' connected now.':online==='ready'?'Ready. Point your phone’s camera at the code.':online==='offline'?'Can’t reach the internet yet. It keeps trying.':'Getting ready…'
+}
+function draw(){
+ const q=qrcode(0,'M');q.addData(address());q.make()
+ const n=q.getModuleCount(),c=document.createElement('canvas'),k=Math.floor(264/(n+8));c.width=c.height=k*(n+8)
+ const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#000'
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))g.fillRect((x+4)*k,(y+4)*k,k,k)
+ c.setAttribute('role','img');c.setAttribute('aria-label','Code for your phone');c.dataset.link=address();box.replaceChildren(c)
+}
+function start(){if(!ear)ear=familyLink.listen(mine.id,arrive,x=>{online=x;paint()})}
+function openCode(){if(!mine){mine=fresh();keep()}draw();start();paint()}
+$('tile-remote').addEventListener('click',openCode)
+$('phone-forget').onclick=()=>{for(const l of lines)l.end();ear?.stop();ear=null;online='';mine=fresh();keep();draw();start();paint()}
+// What the phone sees
+const kind=c=>hasMovie(c)?'video':c.files?'album':'photo'
+function state(){
+ const playing=!s.hidden
+ return {t:'state',tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?at:-1,
+  paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',
+  channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
+}
+const actions={
+ next:()=>s.hidden?startChannel(0):go(at+1),previous:()=>s.hidden?startChannel(list.length+scenes.length-1):go(at-1),
+ channel:n=>{if(Number.isInteger(n)&&n>=0&&n<list.length+scenes.length)s.hidden?startChannel(n):go(n)},
+ power:()=>s.hidden?startChannel(0):power(!powered),pause:()=>powered&&!s.hidden&&$('pause').onclick(),mute:()=>$('mute').onclick(),
+ menu:()=>{if(!s.hidden)$('exit').onclick()},turn:()=>powered&&isScene()&&$('pan').click(),
+ sleep:m=>{if(NAPS.includes(m)&&!s.hidden){napAt=NAPS.indexOf(m);nap=m?Date.now()+m*60e3:0;message(m?'Sleep timer set from your phone':'Sleep timer off')}}
+}
+const go=n=>{if(!powered)power(true);show(n)}
+// Receiving photos and videos. An album becomes one channel. It's saved every 25 files, at the end, and if the phone drops off.
+const albums=new Map()
+async function commit(album){
+ if(!album.fresh.length)return true
+ const files=album.fresh.splice(0),ids=album.ids.splice(0),scene=current()
+ if(album.channel&&list.includes(album.channel)){album.channel.files.push(...files);list=[...list]}
+ else{let name=album.name,n=2;while(list.some(c=>c.name===name))name=album.name+' '+n++;album.channel={name,files};list=[...list,album.channel]}
+ if(scene)at=list.length+scenes.indexOf(scene)
+ await store(album.channel)
+ if(stored){for(const i of ids)album.saved.add(i);return true}
+ return false
+}
+const song=f=>f.type.startsWith('audio/')||/\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(f.name)
+const works=f=>new Promise(done=>{
+ const music=song(f),movie=!music&&movieFile(f),el=document.createElement(music?'audio':movie?'video':'img'),u=URL.createObjectURL(f),t=setTimeout(()=>end(true),12000)
+ const end=x=>{clearTimeout(t);el.onerror=el.onload=el.onloadedmetadata=null;el.removeAttribute('src');URL.revokeObjectURL(u);done(x)}
+ el.onerror=()=>end(false);if(music){el.preload='metadata';el.onloadedmetadata=()=>end(true)}else if(movie){el.muted=true;el.preload='metadata';el.onloadedmetadata=()=>end(el.videoWidth>0)}else el.onload=()=>end(true)
+ el.src=u
+})
+function arrive(line){
+ lines.add(line);let file=null,parts=[],small=[],size=0,held=0,album=null,busy=Promise.resolve(),shown=''
+ const knock=setTimeout(()=>{if(!line.ok)line.end()},10000)
+ const tell=()=>{const x=JSON.stringify(state());if(x!==shown){shown=x;line.say(JSON.parse(x))}}
+ const timer=setInterval(()=>line.ok&&tell(),500)
+ const saved=async a=>{const good=await commit(a);line.say({t:'saved',album:a.id,ids:[...a.saved],full:!good});tell()}
+ line.onclose=()=>{clearTimeout(knock);clearInterval(timer);lines.delete(line);paint();file=null;if(album)busy=busy.then(()=>commit(album))}
+ line.onbytes=b=>{if(!line.ok||!file)return;size+=b.byteLength;if(size>file.size){file=null;return}small.push(b);held+=b.byteLength;if(held>4e6){parts.push(new Blob(small));small=[];held=0}}
+ line.onwords=o=>{
+  if(!line.ok){
+   if(o.t==='hello'&&typeof o.key==='string'&&o.key===mine.key){line.ok=true;clearTimeout(knock);if(!mine.paired){mine.paired=true;keep()}line.say({t:'welcome'});tell();paint();if(!s.hidden)message('Phone connected')}
+   else{line.say({t:'no'});setTimeout(()=>line.end(),300)}
+   return
+  }
+  if(o.t==='do'){if(Object.hasOwn(actions,o.do))actions[o.do](o.value);tell();return}
+  if(o.t==='file')busy=busy.then(async()=>{
+   if(!albums.has(o.album))albums.set(o.album,{id:o.album,name:String(o.name||'From my phone').slice(0,40),fresh:[],ids:[],saved:new Set(),channel:null})
+   album=albums.get(o.album)
+   if(album.saved.has(o.id)||album.ids.includes(o.id))return line.say({t:'got',id:o.id})
+   const room=await navigator.storage?.estimate?.().catch(()=>null)
+   if(room&&room.quota-room.usage<o.size*1.1+2e7)return line.say({t:'bad',id:o.id,why:'full'})
+   file={id:o.id,size:o.size,name:String(o.file).slice(0,80),type:o.type};parts=[];small=[];size=held=0;line.say({t:'send',id:o.id})
+  })
+  if(o.t==='end')busy=busy.then(async()=>{
+   const f=file;file=null
+   if(!f||f.id!==o.id||size!==f.size)return line.say({t:'bad',id:o.id,why:'cut'})
+   const whole=new File([...parts,...small],f.name,{type:f.type});parts=[];small=[]
+   if(!await works(whole))return line.say({t:'bad',id:f.id,why:'format'})
+   if(song(whole)){musicTV.add([whole]);album.saved.add(f.id);return line.say({t:'got',id:f.id})}
+   album.fresh.push(whole);album.ids.push(f.id);line.say({t:'got',id:f.id})
+   if(album.fresh.length>=25)await saved(album)
+  }).catch(()=>line.say({t:'bad',id:o.id,why:'cut'}))
+  if(o.t==='save')busy=busy.then(()=>album&&album.id===o.album&&saved(album))
+ }
+}
+if(mine?.paired)start()
+})()

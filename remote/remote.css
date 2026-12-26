@@ -173,3 +173,21 @@ h2 { font-size: 18px; font-weight: 700; line-height: 1.24; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Phone app */
+.nav-inner.two { grid-template-columns: repeat(2,1fr); }
+.big { min-height: 64px; font-size: 18px; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 4px; }
+.now { text-align: center; font-weight: 700; font-size: 18px; margin: 12px 0 0; min-height: 26px; }
+.ask-label { display: block; font-weight: 700; margin-bottom: 8px; }
+#album { width: 100%; min-height: 48px; font-size: 17px; border-radius: 10px; border: 1px solid #a08662; background: #191713; color: var(--text); padding: 8px 12px; }
+#ask, .batch { margin-top: 14px; }
+.batch progress { width: 100%; height: 10px; margin-top: 10px; accent-color: var(--gold); }
+.batch .help { margin-top: 6px; font-size: 15px; }
+.naps { display: grid; grid-template-columns: repeat(5,1fr); gap: 7px; }
+.naps button, .channel-list button { min-height: 46px; border: 1px solid var(--line); border-radius: 10px; background: #3a3027; font-size: 13px; font-weight: 700; }
+.naps button[aria-pressed="true"], .channel-list button[aria-pressed="true"] { background: linear-gradient(#d5b276,#ae8551); color: #251c14; border-color: var(--brass-edge); }
+.channel-list { display: grid; gap: 7px; }
+.channel-list button { display: flex; align-items: center; gap: 12px; padding: 10px 13px; text-align: left; font-size: 16px; }
+.channel-list strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.channel-list small { font-weight: 500; }
+.help { font-size: 14px; }
