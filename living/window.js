@@ -1,9 +1,11 @@
 import {street} from './street.mjs'
 import {outdoors,sprites} from './woodland.mjs'
+import {glContext} from './gl.js'
+import {Pace} from './pace.mjs'
 import {Turn,gesture,photoView,Ambient,hands} from './turn.mjs'
 const turn=new Turn(),ambient=new Ambient()
 
-const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false})
+const canvas=document.querySelector('canvas'),ctx=glContext(canvas)||canvas.getContext('2d',{alpha:false}),pace=new Pace()
 const msg=document.querySelector('output'),depth={value:78},reach={value:50}
 const video=document.querySelector('video')
 const channel=location.hash.slice(1)
@@ -12,7 +14,7 @@ let x=0,y=0,u=0,v=0,drag=false,mode='demo',tracker,ready=0,last=0,epoch=0,art,wo
 let paused=false,disposed=false,raf=0,lastCaption='',previous=0,startAt=0,started=false
 const clamp=n=>Math.max(-1,Math.min(1,n))
 function resize(){
- const scale=Math.min(1,1024/innerWidth,700/innerHeight)
+ const scale=Math.min(1,1024/innerWidth,700/innerHeight)*pace.detail
  canvas.width=Math.round(innerWidth*scale)
  canvas.height=Math.round(innerHeight*scale)
 }
@@ -56,7 +58,7 @@ async function camera(){
 }
 function dispose(){
  if(disposed)return
- disposed=true;cancelAnimationFrame(raf);cameraOff();ambient.stop();canvas.width=canvas.height=1
+ disposed=true;cancelAnimationFrame(raf);cameraOff();ambient.stop();ctx.free?.();canvas.width=canvas.height=1
 }
 window.living={
  dispose,camera,
@@ -139,7 +141,9 @@ function landscape(now,w,h){
 }
 function frame(now){
  if(disposed||paused)return
- if(now-previous<32){raf=requestAnimationFrame(frame);return}
+ if(!pace.due(now)){raf=requestAnimationFrame(frame);return}
+ if(pace.changed)resize()
+ if(ctx.begin){if(!ctx.working){raf=requestAnimationFrame(frame);return}ctx.begin()}
  const live=mode==='live'&&track(now)
  const manual=mode==='demo'&&drag
  const pose=live?hands(tracker.marks,tracker.width,tracker.height):'unknown'
@@ -176,6 +180,7 @@ function frame(now){
   ctx.lineWidth=3;ctx.strokeStyle='#13263880';ctx.beginPath();ctx.arc(cx,cy,12,0,7);ctx.stroke()
   ctx.strokeStyle='#fff6d9';ctx.beginPath();ctx.arc(cx,cy,12,-Math.PI/2,Math.PI*((ambient.progress||turn.progress)*2-.5));ctx.stroke()
  }
+ ctx.flush?.()
  raf=requestAnimationFrame(frame)
 }
 
