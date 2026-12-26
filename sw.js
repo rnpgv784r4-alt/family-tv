@@ -57,6 +57,7 @@ async function install(){
  }
  changed.push([home,await get(home)])
  await access('readwrite',s=>{for(const [url,file] of changed)s.put(file,url)})
+ if(self.registration.active)await tell('Update ready • Close and reopen')
  await self.skipWaiting()
 }
 self.addEventListener('install',e=>e.waitUntil(install().catch(async err=>{await tell("Setup incomplete • "+err.message);throw err})))
