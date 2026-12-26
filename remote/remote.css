@@ -193,3 +193,12 @@ h2 { font-size: 18px; font-weight: 700; line-height: 1.24; }
 .help { font-size: 14px; }
 .back { display: flex; align-items: center; justify-content: center; text-decoration: none; color: var(--text); font-weight: 700; min-height: 54px; margin: 0 0 14px; }
 .waiting { display: none; }
+.looks-title { margin-top: 14px !important; }
+.looks { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+.looks button { min-height: 92px; border: 1px solid var(--line); border-radius: 12px; background: #3a3027; font-size: 13px; font-weight: 700; line-height: 1.2; padding: 9px 5px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.looks button[aria-pressed="true"] { border: 2px solid var(--gold); background: #584632; }
+.mini { width: 58px; height: 34px; border-radius: 4px; background: #191713; display: block; position: relative; flex: none; }
+.mini::before, .mini::after { content: ""; position: absolute; background: var(--gold); border-radius: 2px; }
+.mini.one::before { left: 19px; width: 20px; top: 3px; bottom: 3px; }
+.mini.two::before { left: 3px; width: 22px; top: 3px; bottom: 3px; } .mini.two::after { left: 27px; right: 3px; top: 3px; bottom: 3px; background: #a47c48; }
+.mini.pile::before { left: 15px; width: 18px; height: 24px; top: 5px; transform: rotate(-14deg); } .mini.pile::after { left: 25px; width: 18px; height: 24px; top: 5px; transform: rotate(11deg); background: #a47c48; }

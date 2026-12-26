@@ -24,10 +24,16 @@ function paint(){
  $('mute').querySelector('span').textContent=state.muted?'Sound on':'Mute';$('mute').querySelector('use').setAttribute('href',state.muted?'#i-sound':'#i-mute')
  $('turn').querySelector('span').textContent=state.turning?'Stop pan':'Slow pan'
  for(const b of $('naps').children){b.disabled=off;b.setAttribute('aria-pressed',String(state.nap?Math.abs(state.nap-b.dataset.nap)===Math.min(...[15,30,60,120].map(x=>Math.abs(state.nap-x)))&&b.dataset.nap!=='0':b.dataset.nap==='0'))}
+ $('lookBox').hidden=off||!c.look;if(c?.look)mark($('nowLook'),c.look)
  const names=JSON.stringify(state.channels)
  if($('channels').dataset.names!==names){$('channels').dataset.names=names;$('channels').replaceChildren(...state.channels.map((c,i)=>{const b=document.createElement('button');b.type='button';const n=document.createElement('span'),t=document.createElement('strong');n.textContent=String(i+1).padStart(2,'0');t.textContent=c.name;b.append(n,t);if(c.count>1){const k=document.createElement('small');k.textContent=c.count+' files';b.append(k)}b.onclick=()=>say('channel',i);return b}));draw()}
  ;[...$('channels').children].forEach((b,i)=>{b.disabled=!on;b.setAttribute('aria-pressed',String(i===state.at))})
 }
+let askLook='collage'
+const mark=(box,x)=>{for(const b of box.children)b.setAttribute('aria-pressed',String(b.dataset.look===x))}
+for(const b of $('askLook').children)b.onclick=()=>{askLook=b.dataset.look;mark($('askLook'),askLook)}
+for(const b of $('nowLook').children)b.onclick=()=>{mark($('nowLook'),b.dataset.look);say('look',b.dataset.look)}
+mark($('askLook'),askLook)
 const say=(d,value)=>line?.ok&&line.say({t:'do',do:d,value})
 async function connect(){
  clearTimeout(retryTimer)
@@ -61,7 +67,7 @@ const hear=(id,ms)=>new Promise(r=>{const t=setTimeout(()=>{waits.delete(id);r({
 async function sendOne(b,item){
  const file=await shrink(item.file);let answer=hear(item.id,60000)
  if(!line?.ok)return 'gone'
- line.say({t:'file',album:b.id,name:b.name,id:item.id,file:file.name,type:file.type||(/\.(mov|mp4|m4v)$/i.test(file.name)?'video/mp4':''),size:file.size})
+ line.say({t:'file',album:b.id,name:b.name,look:b.look,id:item.id,file:file.name,type:file.type||(/\.(mov|mp4|m4v)$/i.test(file.name)?'video/mp4':''),size:file.size})
  let o=await answer;if(o.t==='got')return 'got';if(o.t!=='send')return o.why||'gone'
  const l=line;try{for(let at=0;at<file.size;){const piece=await file.slice(at,at+1048576).arrayBuffer();for(let j=0;j<piece.byteLength;j+=32768)await l.bytes(piece.slice(j,j+32768));at+=piece.byteLength;item.part=at/file.size;draw()}}catch{return 'gone'}
  answer=hear(item.id,60000);l.say({t:'end',id:item.id});o=await answer
@@ -112,7 +118,7 @@ $('send').onclick=()=>{
  queue($('album').value.trim()||'From my phone',picked);picked=[];$('files').value='';$('ask').hidden=true
 }
 function queue(name,list){
- batches.unshift({id:familyLink.secret(8),name,items:list.map((file,i)=>({id:familyLink.secret(4)+i,file,name:file.name,done:'',part:0}))})
+ batches.unshift({id:familyLink.secret(8),name,look:askLook,items:list.map((file,i)=>({id:familyLink.secret(4)+i,file,name:file.name,done:'',part:0}))})
  draw();if(line?.ok)pump();else connect()
 }
 function page(p){pages=p;for(const n of ['photos','remote'])$(n+'Page').hidden=n!==p;for(const b of document.querySelectorAll('[data-page]'))b.dataset.page===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0)}

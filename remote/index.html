@@ -39,6 +39,7 @@
   <p class="help">Pick as many as you like. They go straight to the TV as one channel, and nothing is posted online. Keep this page open until it says they’re saved.</p>
   <div id="ask" class="settings-card" hidden>
    <label for="album" class="ask-label">Name this channel</label><input id="album" type="text" maxlength="40" autocomplete="off">
+   <p class="ask-label looks-title">How should it look?</p><div class="looks" id="askLook"><button type="button" data-look="single"><i class="mini one"></i>One at a time</button><button type="button" data-look="collage"><i class="mini two"></i>Collage</button><button type="button" data-look="unpack"><i class="mini pile"></i>Unpacking collage</button></div>
    <p class="help" id="askCount"></p>
    <button type="button" class="brass full" id="send">Send to the TV</button><button type="button" class="brown full" id="cancel">Cancel</button>
   </div>
@@ -53,6 +54,7 @@
   <p id="now" class="now"></p>
   <div class="two-buttons"><button type="button" class="sage control" data-do="pause" id="pause"><svg class="icon"><use href="#i-pause"/></svg><span>Pause</span></button><button type="button" class="brass control" data-do="mute" id="mute"><svg class="icon"><use href="#i-mute"/></svg><span>Mute</span></button></div>
   <div class="two-buttons"><button type="button" class="brown control" data-do="turn" id="turn"><svg class="icon"><use href="#i-eye"/></svg><span>Slow pan</span></button><button type="button" class="brown control" data-do="menu" id="menu"><svg class="icon"><use href="#i-tv"/></svg><span>TV menu</span></button></div>
+  <div id="lookBox" hidden><h2 class="section-heading">How this channel looks</h2><div class="looks" id="nowLook"><button type="button" data-look="single"><i class="mini one"></i>One at a time</button><button type="button" data-look="collage"><i class="mini two"></i>Collage</button><button type="button" data-look="unpack"><i class="mini pile"></i>Unpacking collage</button></div></div>
   <h2 class="section-heading">Sleep timer</h2>
   <div class="naps" id="naps"><button type="button" data-nap="0">Off</button><button type="button" data-nap="15">15 min</button><button type="button" data-nap="30">30 min</button><button type="button" data-nap="60">1 hour</button><button type="button" data-nap="120">2 hours</button></div>
   <p class="help">Use the TV’s lower knob or the tablet’s own buttons for loudness. A web page can’t change that.</p>

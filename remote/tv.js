@@ -28,13 +28,14 @@ function state(){
  const playing=!s.hidden
  return {t:'state',tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?at:-1,
   paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',
-  channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
+  channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,look:c.files?.length>1?lookOf(c):undefined})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
 }
 const actions={
  next:()=>s.hidden?startChannel(0):go(at+1),previous:()=>s.hidden?startChannel(list.length+scenes.length-1):go(at-1),
  channel:n=>{if(Number.isInteger(n)&&n>=0&&n<list.length+scenes.length)s.hidden?startChannel(n):go(n)},
  power:()=>s.hidden?startChannel(0):power(!powered),pause:()=>powered&&!s.hidden&&$('pause').onclick(),mute:()=>$('mute').onclick(),
  menu:()=>{if(!s.hidden)$('exit').onclick()},turn:()=>powered&&isScene()&&$('pan').click(),
+ look:x=>list[at]&&!s.hidden&&setLook(list[at],x),
  sleep:m=>{if(NAPS.includes(m)&&!s.hidden){napAt=NAPS.indexOf(m);nap=m?Date.now()+m*60e3:0;message(m?'Sleep timer set from your phone':'Sleep timer off')}}
 }
 const go=n=>{if(!powered)power(true);show(n)}
@@ -44,7 +45,7 @@ async function commit(album){
  if(!album.fresh.length)return true
  const files=album.fresh.splice(0),ids=album.ids.splice(0),scene=current()
  if(album.channel&&list.includes(album.channel)){album.channel.files.push(...files);list=[...list]}
- else{let name=album.name,n=2;while(list.some(c=>c.name===name))name=album.name+' '+n++;album.channel={name,files};list=[...list,album.channel]}
+ else{let name=album.name,n=2;while(list.some(c=>c.name===name))name=album.name+' '+n++;album.channel={name,look:album.look,files};list=[...list,album.channel]}
  if(scene)at=list.length+scenes.indexOf(scene)
  await store(album.channel)
  if(stored){for(const i of ids)album.saved.add(i);return true}
@@ -73,7 +74,7 @@ function arrive(line){
   }
   if(o.t==='do'){if(Object.hasOwn(actions,o.do))actions[o.do](o.value);tell();return}
   if(o.t==='file')busy=busy.then(async()=>{
-   if(!albums.has(o.album))albums.set(o.album,{id:o.album,name:String(o.name||'From my phone').slice(0,40),fresh:[],ids:[],saved:new Set(),channel:null})
+   if(!albums.has(o.album))albums.set(o.album,{id:o.album,name:String(o.name||'From my phone').slice(0,40),fresh:[],ids:[],saved:new Set(),channel:null,look:o.look})
    album=albums.get(o.album)
    if(album.saved.has(o.id)||album.ids.includes(o.id))return line.say({t:'got',id:o.id})
    const room=await navigator.storage?.estimate?.().catch(()=>null)
