@@ -191,3 +191,5 @@ h2 { font-size: 18px; font-weight: 700; line-height: 1.24; }
 .channel-list strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .channel-list small { font-weight: 500; }
 .help { font-size: 14px; }
+.back { display: flex; align-items: center; justify-content: center; text-decoration: none; color: var(--text); font-weight: 700; min-height: 54px; margin: 0 0 14px; }
+.waiting { display: none; }

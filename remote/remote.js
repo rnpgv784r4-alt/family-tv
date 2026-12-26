@@ -10,7 +10,7 @@ const HELP={
  offline:['No connection','Check that this phone is on the internet, then try again.'],
  blocked:['The phone found the TV but couldn’t reach it','Put the phone and the TV on the same home Wi-Fi. Guest Wi-Fi and VPNs often block this.'],
  no:['This code is out of date','Scan the code on the TV again.']}
-function help(why){$('help').hidden=!why;if(why){[$('helpTitle').textContent,$('helpText').textContent]=HELP[why];$('retry').hidden=why==='none'||why==='no'}}
+function help(why){$('help').hidden=!why;$('isTV').hidden=why!=='none';$('photosPage').classList.toggle('waiting',why==='none');if(why){[$('helpTitle').textContent,$('helpText').textContent]=HELP[why];$('retry').hidden=why==='none'||why==='no'}}
 function paint(){
  const on=!!line?.ok;$('statusText').textContent=on?'Connected':trying?'Connecting to the TV…':'Not connected';$('status').classList.toggle('demo',on)
  for(const b of document.querySelectorAll('#power,[data-do],[data-nap],.channel-list button'))b.disabled=!on
