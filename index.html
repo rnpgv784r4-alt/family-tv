@@ -1,0 +1,475 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#221f1b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Family TV"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Family TV</title>
+<style>
+@font-face{font-family:DM Sans;src:url('ui/DMSans_400Regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:DM Sans;src:url('ui/DMSans_700Bold.ttf') format('truetype');font-style:normal;font-weight:700;font-display:swap}
+:root{color-scheme:dark;--espresso:#221f1b;--deep:#191714;--surface:#332d27;--edge:#65513c;--brass:#dbb36f;--warm:#f4ece0;--muted:#bfb4a5;--sage:#6d8a77;--coral:#ae7966;--radius:12px;--font:'DM Sans',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+*{box-sizing:border-box}
+html{background:var(--espresso);min-height:100%;-webkit-text-size-adjust:100%;color:var(--warm)}
+body{margin:0;min-height:100vh;background:linear-gradient(180deg,#2d251e 0%,#201d1a 100%);font:16px var(--font);color:var(--warm)}
+button,input,select,a{font:inherit}
+button,.button{border:1px solid #816843;border-radius:9px;background:linear-gradient(#554333,#3d2e24);padding:12px 18px;color:var(--warm);font-weight:700;cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:inset 0 1px #ffffff0b,0 2px 3px #0002;transition:transform .13s ease,filter .13s ease,border-color .13s ease;-webkit-tap-highlight-color:transparent}
+button:hover,.button:hover{border-color:var(--brass);filter:brightness(1.08)}
+button:active,.button:active{transform:translateY(1px) scale(.987)}
+button:focus-visible,.button:focus-visible,summary:focus-visible, input:focus-visible,select:focus-visible{outline:3px solid var(--brass);outline-offset:3px}
+button:disabled{opacity:.5;cursor:default;transform:none}
+[hidden]{display:none!important}
+button.primary,.button.primary{background:linear-gradient(#cfac70,#ad844d);border-color:#edc88d;color:#2c241b}
+button.sage{background:linear-gradient(#526657,#3f5144);color:#e2eee2;border-color:#839680}
+button.coral{background:linear-gradient(#714b3d,#51382f);border-color:#976b55;color:#ffe9d8}
+button.plain{background:transparent;border-color:transparent;text-decoration:underline;box-shadow:none;color:var(--muted)}
+.icon{width:1em;height:1em;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.svg-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+#home{padding:0 max(25px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(25px,env(safe-area-inset-left));max-width:1480px;margin:auto;min-height:100vh;display:flex;flex-direction:column}
+.home-head{height:80px;display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid #65503a;flex-shrink:0;padding:0 0 1px;min-width:0}
+.brand{display:flex;align-items:center;gap:12px;margin-left:4px;white-space:nowrap}
+.brand .icon{color:var(--brass);width:38px;height:38px;stroke-width:1.5}
+.brand{min-width:0;flex:1 1 auto}.brand .icon{flex:none}.home-meta{flex:none}
+.brand h1{font-size:27px;line-height:1.2;margin:0;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.home-meta{display:flex;align-items:center;justify-content:flex-end;gap:28px;min-width:0;font-size:13px;font-weight:700;color:#c5c9b0;text-align:right}
+#home-clock{color:var(--muted);font-size:18px;font-weight:700;white-space:nowrap;min-width:62px}
+#offline{margin:0;line-height:1.2;max-width:330px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#offline::before{content:'●';color:#c3a77e;margin-right:7px}
+#offline[data-ready="true"]::before{color:#a0c4a5}
+#install{margin:12px 0 0;padding:9px 13px;background:#453526;border:1px solid #8e714a;border-radius:9px;color:var(--warm);font-size:13px;text-align:left}
+.home-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) repeat(2,minmax(0,1.53fr));grid-template-rows:minmax(0,1fr) minmax(0,1fr) minmax(0,1.18fr);gap:13px;margin-top:20px;height:clamp(380px,calc(100vh - 138px),700px);height:clamp(380px,calc(100svh - 138px),700px)}
+.tile{border:1px solid #776149;border-radius:13px;min-height:0;min-width:0;padding:0;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;background:linear-gradient(160deg,#44382d,#332a23);box-shadow:inset 0 1px #fff1,0 3px 7px #0001;gap:7px;color:var(--warm);white-space:normal}
+.tile:hover{z-index:1}
+.tile .icon{width:clamp(33px,6vw,66px);height:clamp(33px,6vw,66px);color:var(--brass);stroke-width:1.5}
+.tile-title{font-size:clamp(16px,2.2vw,22px);font-weight:700;text-align:center;line-height:1.12;display:block;max-width:100%;padding:0 8px}
+.tile.coral{background:linear-gradient(155deg,#714b3d,#51382f)}
+.tile.coral .icon{color:#f3d1c0}
+.tile.sage{background:linear-gradient(155deg,#496153,#33493f)}
+.tile.sage .icon{color:#d6eadb}
+.tile.primary{background:linear-gradient(155deg,#c5a061,#a77b45);color:#2c241b}
+.tile.primary .icon{color:#2c241b}
+#tile-albums{grid-column:1/4;grid-row:1/3;align-items:stretch;justify-content:space-between;padding:20px 23px 8px;gap:12px}
+.album-collage{width:100%;min-height:0;flex:1;display:grid;grid-template-columns:1.07fr 1fr;grid-template-rows:1fr 1.09fr;gap:11px}
+.album-thumb{min-width:0;min-height:0;display:grid;place-items:center;border-radius:9px;position:relative;border:1px solid #80694d;background:linear-gradient(150deg,#5b4b3f,#382f28);background-size:cover;background-position:center;overflow:hidden}
+.album-thumb:first-child{grid-row:1/3}
+.album-thumb:nth-child(2){background-image:linear-gradient(150deg,#665346,#382f28)}
+.album-thumb:nth-child(3){background-image:linear-gradient(150deg,#4a4035,#382f28)}
+.album-thumb .icon{width:36px;height:36px;color:#d3b689}
+.album-thumb.has-media .icon{opacity:0}
+.album-thumb:not(:first-child) .icon{width:27px;height:27px}
+.album-thumb.has-video .icon{opacity:1;border-radius:50%;background:#211c17b8;padding:6px;width:42px;height:42px;color:var(--warm)}
+.tile-albums-bottom{display:flex;align-items:center;justify-content:space-between;padding-top:5px;gap:8px}
+.tile-albums-bottom .tile-title{text-align:left;font-size:clamp(20px,2.8vw,29px);padding:0;white-space:nowrap}
+.tile-albums-bottom .arrow{font-size:27px;line-height:1;color:var(--brass)}
+#tile-scenes{grid-column:4;grid-row:1/3;background:#49382a url(ui/winter.jpg) center/cover;align-items:stretch;justify-content:flex-end;padding:13px;text-align:left;border-color:#74614c}
+#tile-scenes::before{content:'';position:absolute;inset:0;background:linear-gradient(transparent 44%,#1a151068 70%,#211a14de 100%);z-index:0;pointer-events:none}
+#tile-scenes .tile-caption{position:relative;display:flex;flex-direction:column;gap:4px}
+#tile-scenes .tile-title{font-size:clamp(18px,2.3vw,23px);text-align:left;padding:0;line-height:1.1}
+#tile-scenes .tile-subtitle{font-size:12px;color:#e5cda8;font-weight:400;line-height:1.2}
+#tile-music{grid-column:5;grid-row:1}
+#tile-remote{grid-column:5;grid-row:2}
+#tile-add{grid-column:1;grid-row:3}
+#tile-sleep{grid-column:2;grid-row:3}
+#tile-settings{grid-column:3;grid-row:3}
+#tile-videos{grid-column:4;grid-row:3}
+#tile-all{grid-column:5;grid-row:3}
+@media(min-width:651px){.home-meta{margin-right:14px}}
+@media(max-width:650px){.brand{white-space:normal}#offline{max-width:91px!important;text-overflow:clip!important}}
+@media(max-width:374px){#offline{max-width:12px!important;text-overflow:clip!important}}
+.home-foot{text-align:center;margin:9px 0 0;font-size:12px;color:var(--muted);line-height:1.3;min-height:20px}
+/* Utility panes retain the warm texture, large targets, and standard browser accessibility. */
+dialog{padding:18px 22px;border:1px solid #957347;border-radius:17px;background:linear-gradient(#332a22,#251f1b);box-shadow:0 16px 50px #0008;color:var(--warm);width:min(780px,calc(100% - 40px));max-width:calc(100% - 20px);max-height:calc(100vh - 32px);overflow:auto;overscroll-behavior:contain;font:16px var(--font);text-align:left}
+dialog::backdrop{background:#100c09b8}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.dialog-head h2{font-size:clamp(21px,3vw,28px);line-height:1.1;margin:0;color:var(--warm)}
+.dialog-head button{padding:8px 14px}
+.dialog-content h3{margin:12px 0 8px;color:var(--warm);font-size:18px}
+.dialog-content p{margin:9px 0;line-height:1.45}
+.dialog-content .small,dialog small{color:var(--muted);font-size:14px;line-height:1.4}
+.dialog-content .section-space{margin-top:18px}
+.actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:12px 0}
+.empty-card{padding:22px 15px;border:1px dashed #80694d;border-radius:12px;color:var(--muted);background:#231d19;text-align:center;margin:8px 0}
+.channel-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.channel-choice{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:0;min-width:0;text-align:left;border-radius:12px;overflow:hidden;padding:0;background:linear-gradient(#4b392d,#322820)}
+.channel-preview{width:100%;height:95px;background-size:cover;background-position:center;display:grid;place-items:center;background-color:#493a2d;overflow:hidden}
+.channel-preview .icon{width:33px;height:33px;color:var(--brass)}
+.channel-preview.has-photo .icon{opacity:0}
+.channel-caption{padding:9px 10px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.channel-caption strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.channel-caption small{color:#e5cda8;font-size:12px}
+#choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0}
+#choices .scene-choice{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;min-width:0;min-height:132px;position:relative;overflow:hidden;padding:0;text-align:left;border-color:#8b6e49;border-radius:12px;background-size:cover;background-position:center}
+.scene-choice::before{content:'';position:absolute;inset:0;background:linear-gradient(transparent 28%,#1a1510ce 85%);pointer-events:none}
+.scene-choice .channel-caption{position:relative}
+summary{min-height:44px;line-height:1.4;display:flex;align-items:center;cursor:pointer;color:var(--brass);font-weight:700;padding:9px 0}
+.media-action{font-size:18px;justify-content:flex-start;text-align:left}
+.media-action input{display:none}
+.media-action .icon{width:22px;height:22px}
+.media-card{margin:10px 0;padding:13px;border:1px solid #66503a;border-radius:11px;background:#201b17}
+.media-card > p{margin:7px 0 0}
+.media-card .button{width:100%;justify-content:flex-start}
+#status{font-size:14px;color:#e4c8a3;margin:10px 0 5px}
+.times{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.times label{display:flex;flex-direction:column;align-items:flex-start;gap:6px;color:var(--muted);font-size:14px}
+input[type=time],select{display:block;min-height:44px;max-width:100%;border:1px solid #806343;border-radius:8px;background:#191613;color:var(--warm);padding:8px 13px;color-scheme:dark;font-size:17px}
+input[type=text]{display:block;width:100%;max-width:360px;min-height:44px;box-sizing:border-box;border:1px solid #806343;border-radius:8px;background:#191613;color:var(--warm);padding:8px 13px;font:inherit;font-size:17px}
+input[type=range]{accent-color:var(--brass);max-width:100%}
+#home-naps{display:flex;flex-wrap:wrap;gap:8px}
+#home-naps button[aria-pressed="true"]{background:linear-gradient(#b9945b,#927042);color:#211b15;border-color:#e1b671}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}
+.settings-grid button{justify-content:flex-start}
+#screen{background:black;position:fixed;inset:0}
+#screen>video,#screen>img{width:100%;height:100%;object-fit:contain;display:block}
+#tag{position:absolute;top:max(5%,env(safe-area-inset-top));left:max(5%,env(safe-area-inset-left));color:#f0c883;font:bold clamp(16px,3vw,28px) var(--font);text-shadow:0 1px 4px black;background:#1b1611a6;border-radius:6px;padding:3px 8px;pointer-events:none}
+#tag:empty{display:none}
+#off{position:fixed;inset:0;background:#000}
+#bar{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:max(18px,env(safe-area-inset-left));right:max(18px,env(safe-area-inset-right));background:linear-gradient(#392e25f3,#261f1aee);border:1px solid #a48153;border-radius:13px;padding:8px;max-height:73%;overflow:auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:7px;box-shadow:0 9px 30px #0008}
+#bar button{padding:10px 14px;min-height:44px;font-size:14px;line-height:1.1;white-space:nowrap}
+#extra{display:contents}
+#living,#living iframe{position:absolute;inset:0;border:none;width:100%;height:100%;touch-action:none}
+#living iframe,#snow{pointer-events:none}
+#playlist{width:min(520px,calc(100% - 28px));max-height:88vh;padding:16px}
+#playlist header,#playlist footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#playlist h2,#playlist p{margin:6px 0}
+#playlist small{display:block;margin-bottom:8px}
+#playlist select{width:100%;height:44px;font-size:16px}
+#playlist label{background:none;color:inherit;padding:8px 0}
+#playlist button{font-size:14px;padding:8px 13px;margin:3px 0}
+@media(max-height:510px) and (min-width:650px){#home{padding-inline:20px}.home-head{height:58px}.brand h1{font-size:23px}.brand .icon{width:30px;height:30px}.home-grid{margin-top:11px;height:clamp(260px,calc(100vh - 100px),410px);height:clamp(260px,calc(100svh - 100px),410px);gap:9px}#tile-albums{padding:12px 15px 6px;gap:5px}.album-collage{gap:7px}.tile .icon{width:40px;height:40px}.tile-title{font-size:16px}#tile-scenes{padding:8px}.tile-albums-bottom .tile-title{font-size:22px}#tile-scenes .tile-title{font-size:18px}#tile-scenes .tile-subtitle{font-size:11px}.home-foot{margin-top:8px}.dialog-head h2{font-size:21px}dialog{padding:13px 16px;max-height:calc(100vh - 16px)}#choices .scene-choice{min-height:107px}.channel-preview{height:64px}}
+@media(max-width:650px){#home{padding:0 max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left))}.home-head{height:66px;gap:8px}.brand{margin-left:0;gap:7px}.brand h1{font-size:22px}.brand .icon{width:30px;height:30px}.home-meta{gap:8px;font-size:11px}#offline{max-width:112px}#home-clock{font-size:13px;min-width:0}.home-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:220px repeat(4,118px);height:auto;margin-top:14px;gap:10px}.tile{border-radius:11px}#tile-albums{grid-column:1/3;grid-row:1;padding:13px 16px 8px}.tile-albums-bottom .tile-title{font-size:24px}#tile-scenes{grid-column:1;grid-row:2/4}#tile-scenes .tile-title{font-size:20px}#tile-music{grid-column:2;grid-row:2}#tile-remote{grid-column:2;grid-row:3}#tile-add{grid-column:1;grid-row:4}#tile-sleep{grid-column:2;grid-row:4}#tile-settings{grid-column:1;grid-row:5}#tile-videos{grid-column:2;grid-row:5}#tile-all{grid-column:1/3;grid-row:6;min-height:78px;flex-direction:row;justify-content:center;gap:12px}.tile-title{font-size:18px}#tile-all .icon{width:29px;height:29px}.tile .icon{width:35px;height:35px}.album-thumb .icon{width:29px;height:29px}.home-foot{font-size:11px}.channel-list,#choices{grid-template-columns:1fr 1fr}#choices .scene-choice{min-height:112px}dialog{width:calc(100% - 22px);max-height:calc(100vh - 18px);padding:13px}.settings-grid{grid-template-columns:1fr}.times{gap:5px}input[type=time]{font-size:16px;padding:8px}.dialog-content p.small{font-size:13px}#bar button{font-size:13px;padding:8px 11px}}
+@media(prefers-reduced-motion:reduce){button,.button{transition:none}}
+</style>
+<svg xmlns="http://www.w3.org/2000/svg" class="svg-defs" aria-hidden="true"><defs>
+ <symbol id="i-tv" viewBox="0 0 48 48"><rect x="3" y="7" width="42" height="34" rx="10"/><rect x="8" y="12" width="26" height="24" rx="5" fill="#5f4d36" stroke="none"/><circle cx="39" cy="17" r="2" fill="currentColor" stroke="none"/><circle cx="39" cy="27" r="2" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="i-photo" viewBox="0 0 48 48"><rect x="6" y="9" width="36" height="30" rx="1" stroke-width="2.5"/><path d="m9 34 11-12 8 7 5-5 6 7" stroke-width="2.5"/><circle cx="32" cy="18" r="4" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="i-video" viewBox="0 0 48 48"><path d="m14 8 28 16-28 16Z" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="i-music" viewBox="0 0 48 48"><path d="M21 33V12L43 6v23" stroke-width="2.5"/><ellipse cx="13" cy="34" rx="9" ry="7" fill="currentColor" stroke="none"/><ellipse cx="35" cy="30" rx="9" ry="7" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="i-remote" viewBox="0 0 48 48"><rect x="13" y="3" width="22" height="42" rx="4" stroke-width="2.2"/><circle cx="24" cy="14" r="4" fill="currentColor" stroke="none"/><circle cx="24" cy="25" r="2.7" fill="currentColor" stroke="none"/><path d="M17 34h14" stroke-width="2.2"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 48 48"><path d="M24 7v34M7 24h34" stroke-width="1.8"/></symbol>
+ <symbol id="i-moon" viewBox="0 0 48 48"><path d="M31.5 2.5a19.5 19.5 0 1 0 14 27.8A19.5 19.5 0 0 1 31.5 2.5Z" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="i-gear" viewBox="0 0 48 48"><circle cx="24" cy="24" r="14" stroke-width="2"/><circle cx="24" cy="24" r="5" fill="currentColor" stroke="none"/><path d="M24 3v6m0 30v6M3 24h6m30 0h6M9 9l4 4m22 22 4 4M9 39l4-4m22-22 4-4" stroke-width="2.1"/></symbol>
+ <symbol id="i-grid" viewBox="0 0 48 48"><rect x="5" y="5" width="16" height="16" rx="1"/><rect x="27" y="5" width="16" height="16" rx="1"/><rect x="5" y="27" width="16" height="16" rx="1"/><rect x="27" y="27" width="16" height="16" rx="1"/></symbol>
+ <symbol id="i-folder" viewBox="0 0 48 48"><path d="M4 11h16l4 5h20v24H4Z" stroke-width="2.1"/><path d="M6 20h36"/></symbol>
+</defs></svg>
+<main id="home" aria-label="Family TV home">
+ <header class="home-head">
+  <div class="brand"><svg class="icon" aria-hidden="true"><use href="#i-tv"/></svg><h1 id="tv-name">Family TV</h1></div>
+  <div class="home-meta"><p id="offline" class="small" role="status">Offline setup unavailable</p><time id="home-clock" aria-label="Current time"></time></div>
+ </header>
+ <p id="install" hidden></p>
+ <div class="home-grid" aria-label="TV features">
+  <button type="button" class="tile" id="tile-albums"><span class="album-collage" aria-hidden="true"><span id="thumb-a" class="album-thumb"><svg class="icon"><use href="#i-photo"/></svg></span><span id="thumb-b" class="album-thumb"><svg class="icon"><use href="#i-photo"/></svg></span><span id="thumb-c" class="album-thumb"><svg class="icon"><use href="#i-video"/></svg></span></span><span class="tile-albums-bottom"><span class="tile-title">Family albums</span><span class="arrow" aria-hidden="true">›</span></span></button>
+  <button type="button" class="tile" id="tile-scenes"><span class="tile-caption"><span class="tile-title">Living pictures</span><span id="scene-count" class="tile-subtitle">4 interactive channels</span></span></button>
+  <button type="button" class="tile primary" id="tile-music"><svg class="icon" aria-hidden="true"><use href="#i-music"/></svg><span class="tile-title">Music</span></button>
+  <button type="button" class="tile" id="tile-remote"><svg class="icon" aria-hidden="true"><use href="#i-remote"/></svg><span class="tile-title">Remote</span></button>
+  <button type="button" class="tile coral" id="tile-add"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span class="tile-title">Add media</span></button>
+  <button type="button" class="tile sage" id="tile-sleep"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg><span class="tile-title">Sleep timer</span></button>
+  <button type="button" class="tile" id="tile-settings"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg><span class="tile-title">Settings</span></button>
+  <button type="button" class="tile coral" id="tile-videos"><svg class="icon" aria-hidden="true"><use href="#i-video"/></svg><span class="tile-title">Videos</span></button>
+  <button type="button" class="tile" id="tile-all"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><span class="tile-title">All channels</span></button>
+ </div>
+ <p class="home-foot">Tap a tile or turn the channel dial.</p>
+</main>
+<dialog id="home-panel" aria-labelledby="panel-title">
+ <header class="dialog-head"><h2 id="panel-title">Family TV</h2><button id="panel-close" type="button">Done</button></header>
+ <div class="dialog-content">
+  <section id="panel-library" hidden>
+   <p id="library-summary" class="small"></p>
+   <div id="library-channels" class="channel-list"></div>
+   <div class="actions"><button id="start" class="primary" hidden>Play full screen</button><button id="library-add" type="button">＋ Add media</button></div>
+  </section>
+  <section id="builtins" hidden>
+   <h3 id="builtins-heading">Living pictures</h3><div id="choices"></div>
+   <details><summary>How to look around</summary><p class="small">Drag and hold at a side for 2 seconds, or tap Slow pan. For hands-free control, tap Track me and allow the front camera. Stand centered with shoulders visible. Step to a side for 2 seconds, or extend one arm sideways for 1 second. Move back or lower your arm to stop. Hold both hands overhead for 3 seconds to toggle slow pan. Lower both before repeating. Camera images stay on this device. Changing channels stops tracking.</p></details>
+  </section>
+  <section id="panel-add" hidden>
+   <p class="small">Pick photos and videos from this device. Family TV remembers them; existing channels stay as they are unless you choose Replace or Remove below.</p>
+   <div class="media-card"><label class="button primary media-action" for="add-files" tabindex="0" role="button"><svg class="icon" aria-hidden="true"><use href="#i-photo"/></svg>Add photos &amp; videos<input id="add-files" type="file" accept="image/*,video/*" multiple hidden></label><p class="small">Add each selected file as its own channel.</p></div>
+   <div class="media-card"><label class="button media-action" for="folder" tabindex="0" role="button"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>Add a folder channel<input id="folder" type="file" accept="image/*,video/*" multiple hidden></label><p class="small">One extra channel plays everything you pick, in name and number order.</p></div>
+   <p id="status" role="status">0 channels</p>
+   <div class="actions"><button id="show-library" type="button">View all channels</button></div>
+   <details><summary>Manage existing media</summary><p class="small">Replacing or removing channels affects only imported media, never the built-in living pictures.</p><div class="actions"><label class="button media-action coral" for="files" tabindex="0" role="button">Replace all media channels<input id="files" type="file" accept="image/*,video/*" multiple hidden></label><button id="clear" class="plain" hidden>Remove all channels</button></div><p class="small">Replace starts a new set of channels, in name and number order. Remove requires a second tap.</p></details>
+  </section>
+  <section id="panel-times" hidden>
+   <h3>Sleep &amp; wake each day</h3><p class="small">Choose a time to switch the picture off and back on while Family TV is open.</p>
+   <div class="times"><label for="sleepAt">Sleep every day at<input id="sleepAt" type="time"></label><label for="wakeAt">Awake every day at<input id="wakeAt" type="time"></label></div>
+   <h3 class="section-space">Sleep timer</h3><p class="small">The selected countdown starts on the next channel you watch.</p><div id="home-naps"><button type="button" data-nap="0" aria-pressed="true">Off</button><button type="button" data-nap="15" aria-pressed="false">15 min</button><button type="button" data-nap="30" aria-pressed="false">30 min</button><button type="button" data-nap="60" aria-pressed="false">1 hour</button><button type="button" data-nap="120" aria-pressed="false">2 hours</button></div><p id="nap-summary" class="small" role="status">Timer off</p>
+  </section>
+  <section id="panel-settings" hidden>
+   <p class="small">Picture controls, offline playback and setup for your wooden Family TV.</p>
+   <div class="settings-grid"><button type="button" data-panel="add">＋ Manage media</button><button type="button" data-panel="times">Sleep &amp; wake</button><button type="button" id="settings-music">Music &amp; volume</button><button type="button" data-panel="remote">Remote setup</button></div>
+   <h3><label for="owner">Whose TV is it?</label></h3><input id="owner" type="text" maxlength="24" placeholder="Family" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><p class="small">Type a name, like Sam, and the menu says <strong id="owner-sample">Family TV</strong>. Leave it blank for Family TV.</p>
+   <h3>Controls</h3><p class="small">Tap the picture for controls. Use ◀ / ▶ or turn the top dial to change channels. Tap Picture off or press the dial to sleep. Tap to wake.</p>
+   <h3>Privacy &amp; offline</h3><p class="small">Photos, videos, music and camera pictures remain on this device. Camera tracking is off until you tap Track me. Install the app to use offline after setup is ready.</p>
+  </section>
+  <section id="panel-remote" hidden>
+   <div class="empty-card"><strong>Not paired</strong><p>Phone remote device pairing is not implemented in this build. You can review the matching phone remote interface first.</p></div><div class="actions"><a href="remote/index.html" class="button primary">Open remote preview →</a></div><p class="small">The physical channel knob and playback controls on this screen are ready to use independently.</p>
+  </section>
+ </div>
+</dialog>
+
+<section id="screen" hidden><video loop playsinline hidden></video><img hidden alt="Family photo"><div id="living" hidden></div><canvas id="snow" width="320" height="188" hidden style="position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated"></canvas><div id="tag"></div>
+<div id="bar" hidden><button id="prev">◀ Previous</button><button id="pause">Play / pause</button><button id="next">Next ▶</button><button id="mute">Sound</button><button id="nap" class="sage">Sleep timer</button><span id="extra" hidden><button id="camera">Track me</button><button id="center">Recenter</button><button id="behind">Look behind</button><button id="pan">Slow pan</button><button class="music">Music</button></span><button id="dark">Picture off</button><button id="exit">Menu</button></div><div id="off" hidden></div></section><dialog id="playlist" aria-labelledby="playlistTitle">
+<header class="dialog-head"><h2 id="playlistTitle">Your playlist</h2><button id="pl-done">Done</button></header>
+<small>Tap Add music to choose your own songs. They stay on this device.</small>
+<input hidden multiple type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" id="pl-songs">
+<small id="savedMusic"></small><select id="pl-tracks" aria-label="Track"></select>
+<p id="pl-playing" role="status"></p>
+<div><button id="pl-add">Add music</button><button id="pl-play">Play</button><button id="pl-next">Next</button><button id="pl-mute">Mute</button></div>
+<footer><label>Volume<input type="range" id="pl-volume" value="22" min="0" max="100"></label><button id="pl-clear">Clear imports</button></footer>
+</dialog>
+<script src="music/playlist.js"></script><script src="living/music.js"></script><script>
+const $=id=>document.getElementById(id),v=document.querySelector('video'),img=document.querySelector('img'),s=$('screen')
+let list=[],at=0,url,timer,hide
+const inOrder=l=>l.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}))
+// Channel memory: a copy of every file is kept in this browser, so a restart doesn't lose them
+const box=()=>new Promise((ok,no)=>{const q=indexedDB.open('family-tv',1);q.onupgradeneeded=()=>q.result.createObjectStore('channels');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})
+// A channel is one file, or a folder: {name, files}. Adding a folder leaves the channels already saved untouched
+const pack=c=>c.files?{name:c.name,files:c.files.map(pack)}:{name:c.name,type:c.type,data:c}
+const unpack=r=>r.files?{name:r.name,files:r.files.map(unpack)}:new File([r.data],r.name,{type:r.type})
+async function save(l,added){const db=await box();try{await new Promise((ok,no)=>{const t=db.transaction('channels','readwrite'),c=t.objectStore('channels');t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)
+try{if(!added)c.clear();l.forEach((f,i)=>{if(!added||f==added)c.put(pack(f),i)})}catch(x){t.abort();no(x)}})}finally{db.close()}}
+async function recall(){const db=await box();try{return await new Promise((ok,no)=>{const q=db.transaction('channels').objectStore('channels').getAll();q.onsuccess=()=>ok(q.result.map(unpack));q.onerror=()=>no(q.error)})}finally{db.close()}}
+function count(note=''){$('status').textContent=list.length+(list.length==1?' channel':' channels')+note;$('start').hidden=$('clear').hidden=!list.length;$('clear').textContent='Remove all channels';refreshGuide()}
+let stored=false,saving=Promise.resolve()
+async function store(added){const l=list;count(', saving. Please wait before unplugging.')
+saving=saving.catch(()=>{}).then(async()=>{const quick=stored&&added;stored=false;await save(l,quick);stored=true})
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});await saving;if(list==l)count(', saved')}
+catch(x){if(list==l)count('. They play now, but there was no room to save them, so choose them again after a restart.')}}
+const picked=e=>{const l=inOrder(Array.from(e.target.files));e.target.value='';return l}
+$('files').onchange=e=>{const l=picked(e);if(l.length){list=l;store()}}
+$('folder').onchange=e=>{const l=picked(e);if(!l.length)return;const c={name:'Folder '+(list.filter(x=>x.files).length+1),files:l};list=[...list,c];store(c)}
+$('clear').onclick=()=>{if($('clear').textContent!='Tap again to remove them all')return $('clear').textContent='Tap again to remove them all';list=[];store().then(()=>{if(!list.length)$('status').textContent='No channels yet'})}
+function message(t,sticky=false){clearTimeout(timer);$('tag').textContent=t;if(!sticky)timer=setTimeout(()=>$('tag').textContent='',1800)}
+function clearMedia(){v.pause();v.removeAttribute('src');v.load();img.removeAttribute('src');if(url)URL.revokeObjectURL(url)}
+const badFile=()=>message('Cannot play this file. Try another channel.',true)
+let quiet=false,powered=true,resume=false
+function play(){const src=v.src;v.play().catch(e=>{if(v.src!=src||e.name=='AbortError'||!powered)return
+if(e.name=='NotAllowedError'&&!v.muted){quiet=v.muted=true;message('Turn a knob or tap for sound',true);v.play().catch(()=>{})}
+else if(e.name=='NotAllowedError')message('Tap to play',true);else badFile()})}
+// Browsers keep a page silent until someone touches it. The first tap or knob turn brings the sound back
+function touched(){try{if(!ac)ac=new AudioContext();ac.resume()}catch(e){}
+if(quiet){quiet=v.muted=false;message('')}
+if(!full&&!s.hidden&&!asApp()){full=true;if(s.requestFullscreen)s.requestFullscreen().catch(()=>{full=false})}}
+let full=false
+const asApp=()=>navigator.standalone===true||['fullscreen','standalone'].some(m=>matchMedia('(display-mode:'+m+')').matches&&!document.fullscreenElement)
+function power(on){if(on==powered)return;powered=on;$('off').hidden=on
+if(!on){shutdownScene();nap=0;clearTimeout(slide);cancelTune();resume=!v.hidden&&!v.paused;v.pause();$('bar').hidden=true}else if(isScene()){mountScene()}else if(resume)play();else if(v.hidden||v.error)later()}
+// The imported list stays exactly as stored. Built-ins occupy a virtual suffix.
+const scenes=location.protocol==='file:'?[]:[
+ {id:'winter',name:'Winter Window'},{id:'street',name:'Lantern Lane'},
+ {id:'porch',name:'Lakeside Porch'},{id:'river',name:'Ember Bend'}
+]
+const current=()=>scenes[at-list.length],isScene=()=>!!current()
+let frame=null,launch,dragged=false,drag=null,wake=null,waiting=false,wakeTimer
+const sceneAPI=()=>frame?.contentWindow?.living
+const dropLock=()=>{clearTimeout(wakeTimer);wake?.release().catch(()=>{});wake=null}
+async function awake(){
+ if(!navigator.wakeLock||s.hidden||document.hidden||waiting||wake)return
+ waiting=true
+ try{
+  const lock=await navigator.wakeLock.request('screen')
+  if(s.hidden||document.hidden){lock.release().catch(()=>{});return}
+  wake=lock
+  lock.addEventListener('release',()=>{
+   if(wake===lock){wake=null;clearTimeout(wakeTimer);wakeTimer=setTimeout(awake,1800)}
+  })
+ }catch{}finally{waiting=false}
+}
+function shutdownScene(){
+ clearTimeout(launch);drag=null;dragged=false
+ if(frame){
+  try{sceneAPI()?.dispose()}catch{}
+  frame.remove();frame=null
+ }
+ musicTV.active(false)
+ $('extra').hidden=$('living').hidden=true
+ $('camera').textContent='Track me';$('pan').textContent='Slow pan'
+}
+function mountScene(){
+ if(frame||!powered||s.hidden||document.hidden||!current())return
+ v.hidden=img.hidden=true
+ $('living').hidden=$('extra').hidden=false
+ const active=document.createElement('iframe')
+ active.title=current().name;active.tabIndex=-1
+ active.allow="camera 'self'"
+ active.src='living/index.html#'+current().id
+ frame=active
+ $('living').append(active)
+ musicTV.mute(v.muted);musicTV.active(!hold)
+ launch=setTimeout(()=>{if(frame===active)message('Scene is still loading. Reopen online to finish setup.',true)},14000)
+}
+window.addEventListener('message',e=>{
+ if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin||!e.data)return
+ const d=e.data
+ if(d.ready||d.failed)clearTimeout(launch)
+ if(d.failed)message('Scene unavailable. Try another channel.',true)
+ if(d.ready&&hold)sceneAPI()?.pause(true)
+ if(typeof d.camera==='boolean')$('camera').textContent=d.camera?'Stop tracking':'Track me'
+ if(['Slow pan','Stop pan'].includes(d.caption))$('pan').textContent=d.caption
+})
+$('tile-scenes').disabled=!scenes.length
+$('scene-count').textContent=scenes.length?scenes.length+' interactive channels':'Requires hosted app'
+scenes.forEach((scene,i)=>{
+ const b=document.createElement('button');b.type='button';b.id='scene-'+scene.id;b.className='scene-choice';b.style.backgroundImage='url(ui/'+scene.id+'.jpg)';b.onclick=()=>startChannel(list.length+i)
+ const cap=document.createElement('span');cap.className='channel-caption';const name=document.createElement('strong');name.textContent=scene.name;const number=document.createElement('small');number.id='scene-number-'+scene.id;number.textContent='CH '+String(list.length+i+1).padStart(2,'0');cap.append(name,number);b.append(cap);$('choices').append(b)
+})
+$('dark').onclick=()=>power(false)
+for(const action of ['camera','center','behind','pan']){
+ $(action).onclick=()=>{
+  if(hold)return message('Press Play to resume')
+  const api=sceneAPI()
+  if(api)api[action]()
+  else message('Preparing scene…')
+ }
+}
+const surface=$('living')
+surface.onpointerdown=e=>{
+ drag=[e.clientX,e.clientY];dragged=false;surface.setPointerCapture(e.pointerId)
+}
+surface.onpointermove=e=>{
+ if(!drag)return
+ const dx=e.clientX-drag[0],dy=e.clientY-drag[1]
+ if(Math.hypot(dx,dy)>5)dragged=true
+ if(dragged)sceneAPI()?.move(dx/innerWidth,dy/innerHeight,true)
+}
+surface.onpointerup=surface.onpointercancel=()=>{drag=null;sceneAPI()?.move(0,0,false)}
+function hideScene(){if(isScene()){shutdownScene();cancelTune()}}
+function restoreScene(){if(!document.hidden&&isScene())mountScene()}
+document.addEventListener('visibilitychange',()=>document.hidden?hideScene():restoreScene())
+window.addEventListener('pagehide',hideScene)
+window.addEventListener('pageshow',restoreScene)
+
+document.addEventListener('visibilitychange',awake)
+let ac,fx,raf,until=0
+const snow=$('snow'),ctx=snow.getContext('2d'),data=ctx.createImageData(320,188)
+function cancelTune(){cancelAnimationFrame(raf);snow.hidden=true;if(fx){try{fx.stop()}catch(e){}fx=null}}
+function tune(){
+ cancelTune();snow.hidden=false;until=performance.now()+200
+ function paint(now){
+ if(now>=until){snow.hidden=true;return}
+ for(let i=0;i<data.data.length;i+=4){
+ const l=(25+Math.random()*168)*((Math.floor(i/1280)+Math.floor(now*.65))%188<14 ? .48 : 1)
+ data.data[i]=data.data[i+1]=data.data[i+2]=l;data.data[i+3]=255}
+ ctx.putImageData(data,0,0);raf=requestAnimationFrame(paint)}
+ paint(performance.now())
+ if(ac&&!v.muted){
+ const b=ac.createBuffer(1,Math.floor(ac.sampleRate*.2),ac.sampleRate),d=b.getChannelData(0)
+ for(let i=0;i<d.length;i++){let t=i/ac.sampleRate;d[i]=(Math.random()-.5)*(.09*Math.sin(t*15.708)+.42*Math.exp(-t*220))+.21*Math.sin(3267*t)*Math.exp(-t*94)}
+ fx=ac.createBufferSource();fx.buffer=b;fx.connect(ac.destination);fx.start()}
+}
+// Folder channels: each photo stays 8 seconds, each video plays to its end, and each folder keeps its place
+const PHOTO=8000,place=new Map();let slide,hold=false
+const inFolder=()=>list[at]&&list[at].files&&list[at].files.length>1
+function later(ms=PHOTO){clearTimeout(slide);if(inFolder()&&powered&&!hold)slide=setTimeout(advance,ms)}
+function advance(){const c=list[at];place.set(c,((place.get(c)||0)+1)%c.files.length);load()}
+function load(){clearTimeout(slide);shutdownScene();clearMedia();if(isScene()){mountScene();return}const c=list[at],f=c.files?c.files[place.get(c)||0]:c;url=URL.createObjectURL(f);const movie=f.type.startsWith('video/')||/\.(mp4|webm|m4v|mov)$/i.test(f.name);img.hidden=movie;v.hidden=!movie;v.loop=!inFolder()
+if(movie){v.src=url;play()}else{img.src=url;later()}}
+function show(i){const total=list.length+scenes.length;if(!total)return;if((url||isScene())&&total>1)tune();at=(i+total)%total;hold=false;message('CH '+String(at+1).padStart(2,'0')+(isScene()?' · '+current().name:''));load()}
+v.onended=()=>{if(inFolder())advance()}
+v.onerror=img.onerror=e=>{if(e.target.hasAttribute('src')){badFile();later(2500)}}
+// Timers. The daily times are kept for next time; the sleep button counts down once
+let nap=0,last=Date.now();const NAPS=[0,15,30,60,120]
+const clock=(t,now)=>{if(!t)return 0;const d=new Date(now),[h,m]=t.split(':');d.setHours(h,m,0,0);if(d>now)d.setDate(d.getDate()-1);return +d}
+// What should happen between two looks at the clock: true = awake, false = sleep, null = nothing
+function due(from,to,sleepAt,wakeAt,nap){const e=[[clock(sleepAt,to),false],[nap,false],[clock(wakeAt,to),true]].filter(x=>x[0]>from&&x[0]<=to).sort((a,b)=>a[0]-b[0]).pop();return e?e[1]:null}
+function tick(now=Date.now()){const d=due(last,now,$('sleepAt').value,$('wakeAt').value,nap);last=now;if(nap&&nap<=now)nap=0;if(d!==null&&!s.hidden){power(d);if(d)awake()}}
+setInterval(tick,1000)
+try{const t=JSON.parse(localStorage.getItem('family-tv-timers')||'{}');$('sleepAt').value=t.sleep||'';$('wakeAt').value=t.wake||''}catch(e){}
+$('sleepAt').onchange=$('wakeAt').onchange=()=>{try{localStorage.setItem('family-tv-timers',JSON.stringify({sleep:$('sleepAt').value,wake:$('wakeAt').value}))}catch(e){}}
+// The TV's name. "Sam" shows as "Sam's TV", and a blank name shows as "Family TV"
+function tvName(who){who=who.trim().replace(/\s+/g,' ').replace(/\s*TV$/i,'').replace(/['\u2019]$/,'').replace(/['\u2019]s$/i,'')
+if(!who||/^(the )?family$/i.test(who))return 'Family TV'
+if(/ family$/i.test(who))return who+' TV'
+return who+(/^the .*s$/i.test(who)?'\u2019':'\u2019s')+' TV'}
+function fitName(){const h=$('tv-name');h.style.fontSize='';for(let n=parseFloat(getComputedStyle(h).fontSize);(h.scrollWidth>h.clientWidth||h.offsetHeight>50)&&n>13;)h.style.fontSize=--n+'px'}
+function showName(){const n=tvName($('owner').value);$('tv-name').textContent=$('owner-sample').textContent=document.title=n;const m=document.querySelector('meta[name=apple-mobile-web-app-title]');if(m)m.content=n;fitName()}
+try{$('owner').value=localStorage.getItem('family-tv-name')||''}catch(e){}
+$('owner').oninput=()=>{showName();try{localStorage.setItem('family-tv-name',$('owner').value.trim())}catch(e){}}
+$('owner').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();$('owner').blur()}}
+showName();addEventListener('resize',fitName);if(document.fonts)document.fonts.ready.then(fitName)
+new MutationObserver(fitName).observe($('offline'),{childList:true,characterData:true,subtree:true})
+let napAt=0
+$('nap').onclick=()=>{napAt=nap?(napAt+1)%NAPS.length:1;const m=NAPS[napAt];nap=m?Date.now()+m*60e3:0;message(m?'Sleep in '+(m<60?m+' minutes':m/60+(m==60?' hour':' hours')):'Sleep timer off');keepBar()}
+const keepBar=()=>{clearTimeout(hide);hide=setTimeout(()=>$('bar').hidden=true,4500)}
+function begin(index=0){closeHomePanel();modalClose($('playlist'));$('home').hidden=true;s.hidden=false;power(true);show(index);if(pendingNap){napAt=NAPS.indexOf(pendingNap);nap=Date.now()+pendingNap*60e3;pendingNap=0;for(const b of $('home-naps').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.nap==='0'));$('nap-summary').textContent='Timer off'}awake()}
+$('start').onclick=()=>{const first=visibleMedia()[0];if(first)startChannel(first.i);else if(scenes.length)startChannel(list.length)}
+$('exit').onclick=()=>{full=true;nap=0;power(true);shutdownScene();cancelTune();clearTimeout(slide);clearMedia();s.hidden=true;dropLock();$('bar').hidden=true;$('home').hidden=false;if(document.fullscreenElement)document.exitFullscreen()}
+$('prev').onclick=()=>show(at-1);$('next').onclick=()=>show(at+1)
+$('pause').onclick=()=>{if(isScene()){hold=!hold;sceneAPI()?.pause(hold);musicTV.active(!hold);message(hold?'Paused':'');keepBar();return}if(!v.hidden){if(v.paused)play();else v.pause()}else if(inFolder()){hold=!hold;later();message(hold?'Paused':'')}}
+$('mute').onclick=()=>{quiet=false;v.muted=!v.muted;musicTV.mute(v.muted);if(v.muted&&fx)fx.stop();message(v.muted?'Muted':'Sound on')}
+s.onclick=e=>{if(e.target.closest('#playlist'))return;if(e.target.closest('button')){keepBar();return}if(dragged){dragged=false;return}touched();if(!powered)return power(true);$('bar').hidden=!$('bar').hidden;keepBar()}
+window.onkeydown=e=>{if(s.hidden){if($('home-panel').open||$('playlist').open||!['ArrowLeft','ArrowRight'].includes(e.key))return;const total=list.length+scenes.length;if(!total||e.repeat)return;e.preventDefault();startChannel(e.key==='ArrowLeft'?total-1:0);return}if(e.target.closest?.('#playlist input,#playlist select'))return;const k={ArrowLeft:()=>show(at-1),ArrowRight:()=>show(at+1),' ':()=>power(!powered),m:()=>$('mute').onclick()}[e.key];if(!k)return
+e.preventDefault();if(e.repeat)return;touched();if(powered||e.key==' ')k()}
+// Home guide, utility panes, and safe media management. Playback state remains in the existing player.
+let panelMode='',pendingNap=0,homeThumbURLs=[],libraryThumbURLs=[]
+const panel=$('home-panel'),panelIds=['panel-library','builtins','panel-add','panel-times','panel-settings','panel-remote']
+const movieFile=f=>f&&(f.type.startsWith('video/')||/\.(mp4|webm|m4v|mov)$/i.test(f.name))
+const photoFile=f=>f&&(f.type.startsWith('image/')||/\.(jpe?g|png|webp|heic|heif|gif|avif|bmp)$/i.test(f.name))
+const mediaFiles=ch=>ch.files||[ch]
+const firstPhoto=ch=>mediaFiles(ch).find(photoFile)
+const hasMovie=ch=>mediaFiles(ch).some(movieFile)
+function uiIcon(name){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('icon');svg.setAttribute('aria-hidden','true');const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#i-'+name);svg.append(use);return svg}
+function clearURLs(urls){for(const u of urls)URL.revokeObjectURL(u);urls.length=0}
+function setThumb(el,file,urls){if(!file)return;const u=URL.createObjectURL(file);urls.push(u);el.style.backgroundImage='url('+JSON.stringify(u)+')';el.classList.add('has-media')}
+function updateHomeThumbs(){
+ clearURLs(homeThumbURLs);const photos=[];let videos=false
+ for(const ch of list)for(const f of mediaFiles(ch)){if(photos.length<3&&photoFile(f))photos.push(f);if(movieFile(f))videos=true}
+ for(const [i,id] of ['thumb-a','thumb-b','thumb-c'].entries()){
+  const el=$(id);el.style.backgroundImage='';el.classList.remove('has-media','has-video');const use=el.querySelector('use');use.setAttribute('href',i===2&&(videos||!photos[i])?'#i-video':'#i-photo');
+  if(i===2&&videos){el.classList.add('has-video');continue}
+  setThumb(el,photos[i],homeThumbURLs)
+ }
+}
+function visibleMedia(){return list.map((ch,i)=>({ch,i})).filter(({ch})=>panelMode!=='videos'||hasMovie(ch))}
+function startChannel(index){full=false;begin(index);touched()}
+function renderLibrary(){
+ clearURLs(libraryThumbURLs);const host=$('library-channels');host.replaceChildren();const items=visibleMedia()
+ $('start').hidden=!items.length;$('library-summary').textContent=items.length+(items.length===1?' saved channel':' saved channels')+(panelMode==='videos'?' with video':'')
+ if(!items.length){const empty=document.createElement('div');empty.className='empty-card';empty.style.gridColumn='1/-1';empty.textContent=panelMode==='videos'?'No video channels yet. Add a video to begin.':'Your family albums are ready for memories. Add photos and videos to create channels.';host.append(empty);return}
+ const frag=document.createDocumentFragment()
+ for(const [n,{ch,i}] of items.entries()){
+  const b=document.createElement('button');b.type='button';b.className='channel-choice';b.onclick=()=>startChannel(i)
+  const preview=document.createElement('span');preview.className='channel-preview';preview.append(uiIcon(hasMovie(ch)?'video':ch.files?'folder':'photo'));const sample=firstPhoto(ch)
+  if(sample&&n<48){setThumb(preview,sample,libraryThumbURLs);preview.classList.add('has-photo')}
+  const cap=document.createElement('span');cap.className='channel-caption';const title=document.createElement('strong');title.textContent=ch.name.replace(/\.[^.]+$/,'');const sub=document.createElement('small');sub.textContent='CH '+String(i+1).padStart(2,'0')+(ch.files?' · '+ch.files.length+' files':hasMovie(ch)?' · Video':' · Photo');cap.append(title,sub);b.append(preview,cap);frag.append(b)
+ }
+ host.append(frag)
+}
+const modalOpen=d=>{if(!d.open){if(d.showModal)d.showModal();else d.setAttribute('open','')}}
+const modalClose=d=>{if(d.open){if(d.close)d.close();else d.removeAttribute('open')}}
+function openPanel(mode){
+ if(mode!=='add')$('clear').textContent='Remove all channels'
+ panelMode=mode;const title={albums:'Family albums',videos:'Videos',all:'All channels',scenes:'Living pictures',add:'Add media',times:'Sleep timer',settings:'Settings',remote:'Phone remote'}[mode]||'Family TV';$('panel-title').textContent=title
+ for(const id of panelIds)$(id).hidden=true
+ const library=['albums','videos','all'].includes(mode),living=scenes.length&&['scenes','all'].includes(mode)
+ if(library){$('panel-library').hidden=false;renderLibrary()}
+ if(living){$('builtins').hidden=false;$('builtins-heading').hidden=mode==='scenes';updateSceneLabels()}
+ if(['add','times','settings','remote'].includes(mode))$('panel-'+mode).hidden=false
+ modalOpen(panel);panel.scrollTop=0
+}
+function closeHomePanel(){modalClose(panel);clearURLs(libraryThumbURLs);$('clear').textContent='Remove all channels';panelMode=''}
+panel.addEventListener('close',()=>{if(!panel.open){clearURLs(libraryThumbURLs);$('clear').textContent='Remove all channels';panelMode=''}});
+function updateSceneLabels(){scenes.forEach((sc,i)=>{const n=$('scene-number-'+sc.id);if(n)n.textContent='CH '+String(list.length+i+1).padStart(2,'0')})}
+function refreshGuide(){updateHomeThumbs();updateSceneLabels();if(panel.open&&['albums','all','videos'].includes(panelMode))renderLibrary()}
+for(const [tile,mode] of Object.entries({'tile-albums':'albums','tile-scenes':'scenes','tile-add':'add','tile-sleep':'times','tile-settings':'settings','tile-videos':'videos','tile-all':'all','tile-remote':'remote'}))$(tile).onclick=()=>openPanel(mode)
+$('panel-close').onclick=closeHomePanel;$('library-add').onclick=()=>openPanel('add');$('show-library').onclick=()=>openPanel('all')
+for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>openPanel(b.dataset.panel)
+function openHomeMusic(){closeHomePanel();musicTV.active(true);modalOpen($('playlist'))}
+$('tile-music').onclick=$('settings-music').onclick=openHomeMusic
+$('playlist').addEventListener('close',()=>{if(s.hidden)musicTV.active(false)})
+$('add-files').onchange=e=>{const files=picked(e);if(files.length){list=[...list,...files];store()}}
+for(const label of document.querySelectorAll('label.media-action'))label.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();label.querySelector('input')?.click()}})
+for(const b of $('home-naps').querySelectorAll('button'))b.onclick=()=>{
+ pendingNap=Number(b.dataset.nap)||0;for(const item of $('home-naps').querySelectorAll('button'))item.setAttribute('aria-pressed',String(item===b));$('nap-summary').textContent=pendingNap?'Sleep after '+(pendingNap<60?pendingNap+' minutes':pendingNap/60+' hour'+(pendingNap===60?'':'s'))+' of viewing.':'Timer off'
+}
+function homeTime(){const t=new Date();$('home-clock').textContent=t.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});$('home-clock').dateTime=t.toISOString()}
+homeTime();setInterval(homeTime,15000)
+const offline=$('offline');const offlineState=()=>{offline.dataset.ready=String(/Ready offline/.test(offline.textContent))};new MutationObserver(offlineState).observe(offline,{childList:true,subtree:true,characterData:true});offlineState()
+window.addEventListener('pagehide',()=>{clearURLs(homeThumbURLs);clearURLs(libraryThumbURLs)})
+
+// iPad: the Home Screen app keeps its own storage, so photos must be chosen there and not in the Safari tab
+if(/iPad|iPhone/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)){if(!asApp()){$('install').hidden=false;$('install').textContent='First, tap Share, then Add to Home Screen. Open Family TV from its new icon and choose your photos there.'}}
+// App version: works offline, and looks for a new version at each start and every six hours
+if('serviceWorker' in navigator&&location.protocol!='file:'){const look=()=>navigator.serviceWorker.ready.then(r=>r.active.postMessage('look for updates'))
+$('offline').textContent='Preparing offline files…';navigator.serviceWorker.register('sw.js').then(look).catch(()=>{$('offline').textContent='Offline setup incomplete. Reopen online.'});navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.offline)$('offline').textContent=e.data.offline;if(e.data==='family-tv:ready')$('offline').textContent='Ready offline · Living pictures included'});setInterval(look,6*3600e3);addEventListener('online',look)}
+// After a restart, go straight back to the saved channels
+count();recall().then(l=>{if(l.length&&!list.length){let chosen=current();list=l;stored=true;count(', saved');if(s.hidden)begin();else if(chosen)at=list.length+scenes.indexOf(chosen)}}).catch(()=>{})
+</script></html>
