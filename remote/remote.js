@@ -28,6 +28,7 @@ function paint(){
  for(const k of ['volume','softer','louder'])$(k).disabled=!on
  if(Date.now()-moved>1200)showVolume(state.loud??100)
  $('adjust').disabled=off||state.scene;if(off&&!$('adjustBox').hidden)closeAdjust()
+ for(const k of ['wakeAt','sleepAt']){$(k).disabled=!on||state[k]===undefined;if(document.activeElement!==$(k)&&Date.now()-timed>1500)$(k).value=state[k]||''}dailyNote()
  for(const k of ['songs','beside']){$(k+'On').disabled=!on;$(k+'On').checked=!!state[k]}
  if(document.activeElement!==$('zip'))$('zip').value=state.zip||'';$('zipNote').textContent=state.zipNote||'Add a place to see the temperature on the TV.';$('zipSet').disabled=!on
  const names=JSON.stringify(state.channels)
@@ -37,6 +38,13 @@ function paint(){
 const LOOKS=[['single','One at a time','one'],['collage','Collage','two']],STYLES=[['collage','Still','two'],['unpack','Pile','pile'],['slide','Slide in','slide'],['unfold','Unfold','fold'],['pop','Pop in','pop'],['mix','Surprise mix','mix']]
 let moved=0,volumeWait=0
 const showVolume=x=>{$('volume').value=x;$('volume').style.setProperty('--fill',x+'%');$('volumeValue').textContent=x}
+let timed=0
+const said=t=>{const [h,m]=t.split(':');return (h%12||12)+':'+m+(h<12?' AM':' PM')}
+function dailyNote(){
+ const on=$('wakeAt').value,off=$('sleepAt').value
+ $('dailyNote').textContent=state?.wakeAt===undefined?'Update the TV to use daily times.':on&&on===off?'Pick two different times.':on&&off?'The picture comes on at '+said(on)+' and goes off at '+said(off)+' every day.':on?'The picture comes on at '+said(on)+' every day.':off?'The picture goes off at '+said(off)+' every day.':'No daily times set.'
+ $('dailyClear').hidden=!(on||off);$('dailyClear').disabled=!line?.ok
+}
 let askLook='collage'
 // Two choices first. Collage then opens a second row with the ways photos can arrive
 function lookPicker(box,pick){
@@ -157,6 +165,9 @@ function queue(name,list){
 function page(p){pages=p;for(const n of ['photos','remote'])$(n+'Page').hidden=n!==p;for(const b of document.querySelectorAll('[data-page]'))b.dataset.page===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0)}
 for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>page(b.dataset.page)
 for(const b of document.querySelectorAll('[data-do]'))b.onclick=()=>say(b.dataset.do)
+const sendTimes=()=>{timed=Date.now();dailyNote();say('times',{wake:$('wakeAt').value,sleep:$('sleepAt').value})}
+for(const k of ['wakeAt','sleepAt'])$(k).onchange=sendTimes
+$('dailyClear').onclick=()=>{$('wakeAt').value=$('sleepAt').value='';sendTimes()}
 for(const b of $('naps').children)b.onclick=()=>say('sleep',Number(b.dataset.nap))
 $('power').onclick=()=>say('power');$('retry').onclick=connect
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)connect()})

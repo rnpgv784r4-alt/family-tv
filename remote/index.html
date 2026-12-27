@@ -68,6 +68,8 @@
   </div>
   <h2 class="section-heading">Sleep timer</h2>
   <div class="naps" id="naps"><button type="button" data-nap="0">Off</button><button type="button" data-nap="15">15 min</button><button type="button" data-nap="30">30 min</button><button type="button" data-nap="60">1 hour</button><button type="button" data-nap="120">2 hours</button></div>
+  <div class="daily"><label>Turn on every day at<input id="wakeAt" type="time"></label><label>Turn off every day at<input id="sleepAt" type="time"></label></div>
+  <p id="dailyNote" class="ask-label" role="status"></p><button type="button" class="brown full" id="dailyClear" hidden>Stop the daily times</button>
   <h2 class="section-heading">Extras</h2>
   <div class="settings-card"><label class="switch"><input type="checkbox" id="songsOn"><span>Play my songs with photos</span></label><p class="help">Songs stop for videos that have sound, then carry on.</p>
    <label class="switch"><input type="checkbox" id="besideOn"><span>Clock and weather beside videos</span></label>
