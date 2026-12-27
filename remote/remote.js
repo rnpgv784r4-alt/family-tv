@@ -28,7 +28,7 @@ function paint(){
  for(const k of ['volume','softer','louder'])$(k).disabled=!on
  if(Date.now()-moved>1200)showVolume(state.loud??100)
  $('adjust').disabled=off||state.scene;if(off&&!$('adjustBox').hidden)closeAdjust()
- takeTimes();showRoom()
+ takeTimes();showRoom();showLight()
  $('tvUpdate').disabled=!on||state.canUpdate===undefined;if(!asked)$('tvUpdateNote').textContent=on&&state.canUpdate===undefined?'This TV needs one update by hand: close Family TV on the tablet and open it again.':'';else if(on)$('tvUpdateNote').textContent=/^(Update ready|Preparing)/.test(state.canUpdate)?'Updating. The TV restarts by itself…':Date.now()-asked>25e3?'The TV is up to date.':'Looking for an update…'
  for(const k of ['songs','beside','shuffle']){$(k+'On').disabled=!on||state[k]===undefined;$(k+'On').checked=!!state[k]}
  if(document.activeElement!==$('zip'))$('zip').value=state.zip||'';$('zipNote').textContent=state.zipNote||'Add a place to see the temperature on the TV.';$('zipSet').disabled=!on
@@ -60,6 +60,18 @@ function showTimes(){
 }
 const setTimes=x=>{times={...times,...x};sent=0;holdTimes({...times});takeTimes()}
 for(const [k,title,first] of [['wakeAt','Turn on every day at','07:00'],['sleepAt','Turn off every day at','22:00']])$(k).onclick=()=>timeDial(title,times[k],first,t=>setTimes({[k]:t}))
+// Brightness for day and night
+let light={day:100,night:100,dayAt:'07:00',nightAt:'20:00'},lit=0,lightWait=0,lightNext={}
+function showLight(){
+ const able=!!line?.ok&&!!state?.light;if(state?.light&&Date.now()-lit>1200)light={...state.light}
+ for(const k of ['day','night']){const r=$(k+'Light');r.value=light[k];r.style.setProperty('--fill',(light[k]-10)/.9+'%');$(k+'Value').textContent=light[k]+'%';$(k+'Now').hidden=!able||light.now!==k;$(k+'At').textContent=timeDial.said(light[k+'At']);for(const e of [r,$(k+'Less'),$(k+'More'),$(k+'At')])e.disabled=!able}
+ $('lightNote').textContent=line?.ok&&state&&!state.light?'Update the TV to use this.':'100% is as bright as the tablet itself is set. This can only go darker than that.'
+}
+const setLight=o=>{light={...light,...o};lit=Date.now();showLight();Object.assign(lightNext,o);if(!lightWait)lightWait=setTimeout(()=>{lightWait=0;say('light',lightNext);lightNext={}},80)}
+for(const k of ['day','night']){
+ const go=x=>setLight({[k]:Math.max(10,Math.min(100,x))});$(k+'Light').oninput=()=>go(+$(k+'Light').value);$(k+'Less').onclick=()=>go(light[k]-10);$(k+'More').onclick=()=>go(light[k]+10)
+ $(k+'At').onclick=()=>timeDial(k==='day'?'Day starts at':'Night starts at',light[k+'At'],'07:00',t=>{if(t)setLight({[k+'At']:t})})
+}
 let askLook='collage'
 // Two choices first. Collage then opens a second row with the ways photos can arrive
 function lookPicker(box,pick){
@@ -219,5 +231,5 @@ async function newer(){
  }catch{}
 }
 document.addEventListener('visibilitychange',newer);setTimeout(newer,1500);setInterval(newer,5*60e3)
-showTimes();paint();connect()
+showTimes();showLight();paint();connect()
 })()

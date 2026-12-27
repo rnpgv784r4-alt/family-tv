@@ -201,6 +201,7 @@ input[type=range]{accent-color:var(--brass);max-width:100%}
    <div class="settings-grid"><button type="button" data-panel="add">＋ Manage media</button><button type="button" data-panel="times">Sleep &amp; wake</button><button type="button" id="settings-music">Music &amp; volume</button><button type="button" data-panel="remote">Remote setup</button></div>
    <h3><label for="owner">Whose TV is it?</label></h3><input id="owner" type="text" maxlength="24" placeholder="Family" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><p class="small">Type a name, like Sam, and the menu says <strong id="owner-sample">Family TV</strong>. Leave it blank for Family TV.</p>
    <h3>Controls</h3><p class="small">Tap the picture for controls. Use ◀ / ▶ or turn the top dial to change channels. Tap Picture off or press the dial to sleep. Tap to wake.</p>
+   <h3>Brightness</h3><div class="times"><div><span>Day</span><input type="range" id="dayLight" min="10" max="100" aria-label="Day brightness"></div><div><span>Night</span><input type="range" id="nightLight" min="10" max="100" aria-label="Night brightness"></div><div><span>Day starts at</span><button type="button" id="dayAt"></button></div><div><span>Night starts at</span><button type="button" id="nightAt"></button></div></div><p class="small">This only makes the picture darker than the tablet’s own brightness, so keep that turned up to your brightest daytime level.</p>
    <h3>Photos</h3><label class="check"><input type="checkbox" id="color"> Auto color</label><p class="small">Gently corrects light and color on screen. Your photos aren’t changed. To adjust one photo by hand, use the phone app.</p>
    <label class="check"><input type="checkbox" id="beside"> Clock and weather beside videos that don’t fill the screen</label>
    <label for="zip" class="small">Weather for (ZIP code or city)</label><br><input id="zip" type="text" maxlength="40" autocomplete="off" enterkeyhint="done"><p class="small" id="zip-note" role="status"></p>
@@ -224,7 +225,7 @@ input[type=range]{accent-color:var(--brass);max-width:100%}
 <div><button id="pl-add">Add music</button><button id="pl-play">Play</button><button id="pl-next">Next</button><button id="pl-mute">Mute</button></div>
 <footer><label>Volume<input type="range" id="pl-volume" value="22" min="0" max="100"></label><button id="pl-clear">Clear imports</button></footer>
 </dialog>
-<script src="ui/dial.js"></script><script src="ui/wall.js"></script><script src="ui/bars.js"></script><script src="ui/color.js"></script><script src="ui/info.js"></script><script src="music/playlist.js"></script><script src="living/music.js"></script><script>
+<script src="ui/dial.js"></script><script src="ui/light.js"></script><script src="ui/wall.js"></script><script src="ui/bars.js"></script><script src="ui/color.js"></script><script src="ui/info.js"></script><script src="music/playlist.js"></script><script src="living/music.js"></script><script>
 const $=id=>document.getElementById(id),v=document.querySelector('video'),img=document.querySelector('img'),s=$('screen')
 let list=[],at=0,url,timer,hide
 const inOrder=l=>l.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}))
@@ -419,6 +420,8 @@ if(Object.keys(clean).length)f.fix=clean;else delete f.fix;for(const e of [img,.
 const flag=k=>{try{return localStorage.getItem('family-tv-'+k)!=='off'}catch(e){return true}}
 function setFlag(k,on){try{localStorage.setItem('family-tv-'+k,on?'on':'off')}catch(e){}$(k).checked=on;if(k==='songs')soundtrack();if(k==='beside'&&!s.hidden&&!isScene()&&url&&list[at]){const c=list[at];fillScreen(c,c.files?c.files[place.get(c)||0]:c,!v.hidden,true)}}
 for(const k of ['beside','songs','shuffle']){$(k).checked=flag(k);$(k).onchange=()=>setFlag(k,$(k).checked)}
+for(const k of ['day','night']){$(k+'Light').oninput=()=>lightTV.set({[k]:+$(k+'Light').value});$(k+'At').onclick=()=>timeDial(k==='day'?'Day starts at':'Night starts at',lightTV.state[k+'At'],'07:00',t=>{if(t)lightTV.set({[k+'At']:t})})}
+lightTV.on(()=>{const l=lightTV.state;for(const k of ['day','night']){if(+$(k+'Light').value!==l[k])$(k+'Light').value=l[k];$(k+'At').textContent=timeDial.said(l[k+'At'])}})
 const zipNote=()=>{$('zip-note').textContent=infoTV.status||'Type a ZIP code to add the temperature.'};$('zip').value=infoTV.text;$('zip').onchange=()=>{$('zip-note').textContent='Looking…';infoTV.place($('zip').value)};infoTV.on(()=>{zipNote();if(document.activeElement!==$('zip'))$('zip').value=infoTV.text});zipNote()
 // Family TV's own loudness, from the phone. It works underneath the tablet's volume, which the lower knob changes
 let loud=100;try{const x=localStorage.getItem('family-tv-loud');if(x!==null&&x!==''&&+x>=0&&+x<=100)loud=+x}catch(e){}

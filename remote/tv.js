@@ -28,7 +28,7 @@ const kind=c=>hasMovie(c)?'video':c.files?'album':'photo'
 function state(){
  const playing=!s.hidden
  return {t:'state',tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?at:-1,
-  paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',loud,beside:flag('beside'),songs:flag('songs'),shuffle:flag('shuffle'),anySongs:musicTV.any,zip:infoTV.text,zipNote:infoTV.status,wakeAt:$('wakeAt').value,sleepAt:$('sleepAt').value,canUpdate:$('offline').textContent,canAdd:true,room:room(),
+  paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',loud,beside:flag('beside'),songs:flag('songs'),shuffle:flag('shuffle'),anySongs:musicTV.any,zip:infoTV.text,zipNote:infoTV.status,wakeAt:$('wakeAt').value,sleepAt:$('sleepAt').value,canUpdate:$('offline').textContent,canAdd:true,light:lightTV.state,room:room(),
   channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,album:!!c.files,look:c.files?.length>1?lookOf(c):undefined})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
 }
 // Space. Chrome always answers "10 GB free" to protect privacy, so the total is an estimate until someone types the real free space
@@ -46,7 +46,7 @@ const actions={
  volume:x=>{setLoud(x);if(x>0&&v.muted)$('mute').onclick()},beside:x=>setFlag('beside',!!x),songs:x=>setFlag('songs',!!x),shuffle:x=>setFlag('shuffle',!!x),zip:x=>infoTV.place(String(x||'').slice(0,40)),
  fix:x=>{const c=list[x?.ch],f=c&&(c.files?c.files[x.n]:c);if(f&&photoFile(f))setFix(c,f,x.fix)},
  look:x=>list[at]&&!s.hidden&&setLook(list[at],x),
- update:()=>window.lookNow?.(),
+ light:x=>{if(x&&typeof x==='object')lightTV.set(x)},update:()=>window.lookNow?.(),
  times:x=>{const good=t=>t===''||/^([01]\d|2[0-3]):[0-5]\d$/.test(t);if(x&&good(x.wake)&&good(x.sleep)){$('wakeAt').value=x.wake;$('sleepAt').value=x.sleep;$('sleepAt').onchange();if(!s.hidden)message('Daily times saved')}},
  sleep:m=>{if(NAPS.includes(m)&&!s.hidden){napAt=NAPS.indexOf(m);nap=m?Date.now()+m*60e3:0;message(m?'Sleep timer set from your phone':'Sleep timer off')}}
 }

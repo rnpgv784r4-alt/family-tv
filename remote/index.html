@@ -69,6 +69,11 @@
    </div>
    <button type="button" class="brass full" id="adjustDone">Done</button>
   </div>
+  <h2 class="section-heading">Brightness</h2>
+  <div class="volume-panel tactile"><button type="button" class="step" id="dayLess" aria-label="Day darker">−</button><div><label for="dayLight">Day brightness <small id="dayNow" hidden>on now</small></label><div class="range-row"><input id="dayLight" type="range" min="10" max="100" value="100"><output id="dayValue" for="dayLight">100%</output></div></div><button type="button" class="step" id="dayMore" aria-label="Day brighter">+</button></div>
+  <div class="volume-panel tactile"><button type="button" class="step" id="nightLess" aria-label="Night darker">−</button><div><label for="nightLight">Night brightness <small id="nightNow" hidden>on now</small></label><div class="range-row"><input id="nightLight" type="range" min="10" max="100" value="100"><output id="nightValue" for="nightLight">100%</output></div></div><button type="button" class="step" id="nightMore" aria-label="Night brighter">+</button></div>
+  <div class="daily"><div><span id="dayAtName">Day starts at</span><button type="button" class="brown time" id="dayAt" aria-describedby="dayAtName"></button></div><div><span id="nightAtName">Night starts at</span><button type="button" class="brown time" id="nightAt" aria-describedby="nightAtName"></button></div></div>
+  <p class="help" id="lightNote"></p>
   <h2 class="section-heading">Sleep timer</h2>
   <div class="naps" id="naps"><button type="button" data-nap="0">Off</button><button type="button" data-nap="15">15 min</button><button type="button" data-nap="30">30 min</button><button type="button" data-nap="60">1 hour</button><button type="button" data-nap="120">2 hours</button></div>
   <div class="daily"><div><span id="wakeName">Turn on every day at</span><button type="button" class="brown time" id="wakeAt" aria-describedby="wakeName">Set a time</button></div><div><span id="sleepName">Turn off every day at</span><button type="button" class="brown time" id="sleepAt" aria-describedby="sleepName">Set a time</button></div></div>
