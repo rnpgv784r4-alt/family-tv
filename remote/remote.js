@@ -162,5 +162,19 @@ $('power').onclick=()=>say('power');$('retry').onclick=connect
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)connect()})
 addEventListener('online',connect);addEventListener('hashchange',()=>{line?.end();connect()})
 addEventListener('beforeunload',e=>{if(batches.some(b=>!b.stop&&b.items.some(i=>!i.done||i.done==='got')))e.preventDefault()})
+// Looks for a newer version when the app opens or comes back, and switches to it unless something is being sent
+let looked=0
+async function newer(){
+ if(document.hidden||Date.now()-looked<60e3||batches.some(b=>!b.stop&&b.items.some(i=>i.done!=='saved'&&i.done!=='bad'))||!$('ask').hidden||!$('adjustBox').hidden)return
+ looked=Date.now()
+ try{
+  const files=['./','remote.js','remote.css','link.js'],get=(f,cache)=>fetch(f,{cache}).then(r=>{if(!r.ok)throw 0;return r.text()})
+  const mine=await Promise.all(files.map(f=>get(f,'force-cache'))),now=await Promise.all(files.map(f=>get(f,'no-cache')))
+  if(!now[0].includes('id="statusText"')||mine.every((x,i)=>x===now[i])||!$('ask').hidden||batches.length&&pumping)return
+  if(Date.now()-(+sessionStorage.getItem('family-tv-new')||0)<30e3)return
+  sessionStorage.setItem('family-tv-new',Date.now());location.reload()
+ }catch{}
+}
+document.addEventListener('visibilitychange',newer);setTimeout(newer,1500);setInterval(newer,5*60e3)
 paint();connect()
 })()
