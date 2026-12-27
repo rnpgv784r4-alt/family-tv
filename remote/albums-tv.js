@@ -30,7 +30,7 @@ async function thumb(f){
  }catch(e){}
  if(pic)small.set(f,pic);return pic
 }
-const copyOf=f=>{const c=new File([f],f.name,{type:f.type});if(f.fix)c.fix={...f.fix};if(f.cut)c.cut={...f.cut};if(f.zoom)c.zoom=f.zoom.map(p=>({...p}));if(f.soft)c.soft=true;return c}
+const copyOf=f=>{const c=new File([f],f.name,{type:f.type});if(f.fix)c.fix={...f.fix};if(f.cut)c.cut={...f.cut};if(f.zoom)c.zoom=f.zoom.map(p=>({...p}));if(f.soft)c.soft=true;if(f.hushed)c.hushed=true;return c}
 // Puts the picture and the counters right after files came or went
 function settle(scene,playing,cur,file){
  if(scene)at=list.length+scenes.indexOf(scene);else{const i=list.indexOf(cur);at=i>=0?i:Math.min(at,list.length+scenes.length-1)}
@@ -101,14 +101,40 @@ async function zoom(f,points,soft){
  setZoom(c,f,l,!!soft);await store(c);if(stored)return {ok:true,own:!!l};setZoom(c,f,before,wasSoft);return {ok:false,why:'full'}
 }
 let wantFrame=0,wantAlbum=0
-window.albumTV={idOf,
+// Songs for one album. They play only there. No list means the shared songs, an empty list means no music
+const songsOf=id=>{const c=channel(id);return {t:'songs',id,gone:!c,pick:c?.songs??null,list:musicTV.songs.map(f=>({k:musicTV.songKey(f),name:f.name.replace(/\.[^.]+$/,''),also:list.filter(x=>x!==c&&x.songs?.includes(musicTV.songKey(f))).map(x=>x.name)}))}}
+async function tune(id,pick){
+ const c=channel(id);if(!c?.files)return false;if(Array.isArray(pick))c.songs=[...new Set(pick.map(String))].slice(0,500);else delete c.songs
+ if(!Array.isArray(pick)||pick.length){musicTV.wish();if(!flag('songs'))setFlag('songs',true)}
+ if(!s.hidden){if(isScene())musicTV.only(null,taken());else soundtrack()}await store(c);return true
+}
+// The list of all songs: which album each belongs to, and whether it can play
+let sampling=null
+const songList=()=>({t:'songlist',now:sampling,list:musicTV.songs.map(f=>{const k=musicTV.songKey(f);return {k,name:f.name.replace(/\.[^.]+$/,''),fixed:!!f.local,albums:list.filter(c=>c.songs?.includes(k)).map(c=>idOf(c))}})})
+async function sendSongs(line){const o=songList();line.say(o);const bad=[];for(const f of [...musicTV.songs])if(await musicTV.test(f))bad.push(musicTV.songKey(f));if(bad.length)line.say({t:'songbad',bad})}
+const retune=()=>{if(s.hidden)return;if(isScene())musicTV.only(null,taken());else soundtrack()}
+// One song goes to one album, or back to the shared songs. An album whose last song leaves goes back to the shared songs too
+async function songTo(k,id){
+ const changed=[];for(const c of list){if(!c.files)continue;const own=idOf(c)===id,has=c.songs?.includes(k);if(own&&!has){c.songs=[...(c.songs||[]),k];changed.push(c)}else if(!own&&has){c.songs=c.songs.filter(x=>x!==k);if(!c.songs.length)delete c.songs;changed.push(c)}}
+ if(id){musicTV.wish();if(!flag('songs'))setFlag('songs',true)}if(!sampling)retune();if(changed.length)await store(changed)
+}
+function endSample(){if(!sampling)return;sampling=null;musicTV.leave();if(s.hidden)musicTV.active(false);else if(isScene())musicTV.active(!hold);else soundtrack()}
+async function hush(o){const l=[].concat(o.files||[]);let n=0,ok=true;for(const c of list){const m=(c.files||[c]).filter(f=>l.includes(idOf(f))&&movieFile(f));if(m.length){n+=m.length;ok=await setHushed(c,m,!!o.on)&&ok}}return {t:'hushed',files:l,on:!!o.on,ok:ok&&n>0,n,songs:musicTV.any}}
+window.albumTV={idOf,async addSong(id,k,line){if(await tune(id,[...(channel(id)?.songs||[]),k]))line.say(songsOf(id))},
  // Returns true when the message was one of ours
  hear(o,line,tell){
   const find=id=>{for(const c of list){const f=c.files?c.files.find(f=>idOf(f)===id):idOf(c)===id?c:null;if(f)return f}}
-  if(o.t==='album'){const turn=++wantAlbum;queue(async()=>{if(turn!==wantAlbum)return;const l=filesIn(o.id),items=[];for(const f of l.slice(o.at,o.at+4))items.push({f:idOf(f),name:f.name,movie:movieFile(f),cut:f.cut||null,pic:await thumb(f)});line.say({t:'album',id:o.id,at:o.at,total:l.length,items})});return true}
+  if(o.t==='album'){const turn=++wantAlbum;queue(async()=>{if(turn!==wantAlbum)return;const l=filesIn(o.id),items=[];for(const f of l.slice(o.at,o.at+4))items.push({f:idOf(f),name:f.name,movie:movieFile(f),cut:f.cut||null,hushed:!!f.hushed,pic:await thumb(f)});line.say({t:'album',id:o.id,at:o.at,total:l.length,items})});return true}
   if(o.t==='album-done'){wantAlbum++;wantFrame++;wantSpots++;queue(closeFilm);return true}
   if(o.t==='film'){const f=find(o.f),turn=++wantFrame;queue(async()=>{if(turn!==wantFrame)return;if(!f||!(await openFilm(f)).good)return line.say({t:'film',f:o.f,bad:true});line.say({t:'film',f:o.f,len:film.el.duration,cut:f.cut||null})});return true}
   if(o.t==='frame'){const f=find(o.f),turn=++wantFrame;queue(async()=>{if(f&&turn===wantFrame)line.say({t:'frame',f:o.f,at:o.at,pic:await still(f,o.at,420,false)})});return true}
+  if(o.t==='songlist'){sendSongs(line);return true}
+  if(o.t==='song-to'){songTo(o.k,o.id||0).then(()=>{tell?.();line.say(songList())});return true}
+  if(o.t==='song-del'){(async()=>{if(sampling===o.k)endSample();if(musicTV.remove(o.k))await songTo(o.k,0);tell?.();line.say(songList())})();return true}
+  if(o.t==='song-play'){if(o.k&&o.k!==sampling){sampling=o.k;musicTV.sample(o.k)}else endSample();line.say(songList());return true}
+  if(o.t==='hush'){hush(o).catch(()=>({t:'hushed',ok:false,files:[]})).then(r=>{tell?.();line.say(r)});return true}
+  if(o.t==='songs'){line.say(songsOf(o.id));return true}
+  if(o.t==='tune'){tune(o.id,o.pick).then(()=>{tell?.();line.say({...songsOf(o.id),saved:true})});return true}
   if(o.t==='spots'){spots(find(o.f),line);return true}
   if(o.t==='spots-done'){wantSpots++;queue(closeFilm);return true}
   if(o.t==='zoom'){zoom(find(o.f),o.points,o.soft).catch(()=>({ok:false})).then(r=>line.say({t:'zoomed',f:o.f,...r}));return true}

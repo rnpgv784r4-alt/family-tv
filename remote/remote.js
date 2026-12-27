@@ -28,7 +28,7 @@ function paint(){
  for(const k of ['volume','softer','louder'])$(k).disabled=!on
  if(Date.now()-moved>1200)showVolume(state.loud??100)
  $('adjust').disabled=off||state.scene;if(off&&!$('adjustBox').hidden)closeAdjust()
- takeTimes();showRoom();showLight();$('musicRow').hidden=!on||state?.music===undefined;if(!$('musicRow').hidden&&Date.now()-musicAt>1500)showMusic(state.music);jog.show(on&&!!state.canStep,!!state.film,state.sought)
+ takeTimes();showRoom();showLight();$('musicRow').hidden=!on||state?.music===undefined;if(!$('musicRow').hidden&&Date.now()-musicAt>1500)showMusic(state.music);$('overIt').disabled=!on||!state.film;$('overIt').setAttribute('aria-pressed',String(!!state.over));$('overIt').textContent=state.over?'♫ Music plays over this video':'♫ Play music over this video';jog.show(on&&!!state.canStep,!!state.film,state.sought)
  $('tvUpdate').disabled=!on||state.canUpdate===undefined;if(!asked)$('tvUpdateNote').textContent=on&&state.canUpdate===undefined?'This TV needs one update by hand: close Family TV on the tablet and open it again.':'';else if(on)$('tvUpdateNote').textContent=/^(Update ready|Preparing)/.test(state.canUpdate)?'Updating. The TV restarts by itself…':Date.now()-asked>25e3?'The TV is up to date.':'Looking for an update…'
  for(const k of ['songs','beside','shuffle','even']){$(k+'On').disabled=!on||state[k]===undefined;$(k+'On').checked=!!state[k]}
  if(document.activeElement!==$('zip'))$('zip').value=state.zip||'';$('zipNote').textContent=state.zipNote||'Add a place to see the temperature on the TV.';$('zipSet').disabled=!on
@@ -88,7 +88,7 @@ function lookPicker(box,pick){
 lookPicker($('askLook'),x=>askLook=x);lookPicker($('nowLook'),x=>say('look',x));$('askLook').mark(askLook)
 const say=(d,value)=>line?.ok&&line.say({t:'do',do:d,value})
 jog.turn=(k,n)=>say(k,n)
-window.phoneLink={send:o=>line?.ok&&line.say(o),get state(){return state},get ok(){return !!line?.ok}}
+window.phoneLink={songsFor(id){songsFor=id;choosing=Date.now();$('songs').click()},send:o=>line?.ok&&line.say(o),get state(){return state},get ok(){return !!line?.ok}}
 async function connect(){
  clearTimeout(retryTimer)
  if(line||trying)return
@@ -122,7 +122,7 @@ const hear=(id,ms)=>new Promise(r=>{const t=setTimeout(()=>{waits.delete(id);r({
 async function sendOne(b,item){
  const file=await shrink(item.file);let answer=hear(item.id,60000)
  if(!line?.ok)return 'gone'
- line.say({t:'file',album:b.id,name:b.name,look:b.look,into:b.into,id:item.id,file:file.name,type:file.type||(/\.(mov|mp4|m4v)$/i.test(file.name)?'video/mp4':''),size:file.size})
+ line.say({t:'file',album:b.id,name:b.name,look:b.look,into:b.into,tune:item.tune,id:item.id,file:file.name,type:file.type||(/\.(mov|mp4|m4v)$/i.test(file.name)?'video/mp4':''),size:file.size})
  let o=await answer;if(o.t==='got')return 'got';if(o.t!=='send')return o.why||'gone'
  const l=line;try{for(let at=0;at<file.size;){const piece=await file.slice(at,at+1048576).arrayBuffer();for(let j=0;j<piece.byteLength;j+=32768)await l.bytes(piece.slice(j,j+32768));at+=piece.byteLength;item.part=at/file.size;draw()}}catch{return 'gone'}
  answer=hear(item.id,60000);l.say({t:'end',id:item.id});o=await answer
@@ -202,8 +202,11 @@ $('files').onchange=e=>{
  $('askTitle').textContent=files(picked.length)+' ready, not sent yet';fillInto();$('album').value=new Date().toLocaleDateString([], {month:'long',day:'numeric'})+' photos';const v=picked.filter(f=>f.type.startsWith('video/')).length
  $('askCount').textContent=files(picked.length)+' picked'+(v?', '+v+(v===1?' of them a video. Videos take longer to send.':' of them videos. Videos take longer to send.'):'.');$('ask').hidden=false;$('ask').scrollIntoView({block:'center'})
 }
-$('addSongs').onclick=()=>{choosing=Date.now();$('songs').click()}
-$('songs').onchange=e=>{const l=Array.from(e.target.files);e.target.value='';if(l.length)queue('Songs',l)}
+let songsFor=0 // an album's own songs, or 0 for everyone
+$('songs').addEventListener('cancel',()=>songsFor=0)
+$('overIt').onclick=()=>say('over',!state?.over)
+$('addSongs').onclick=()=>{songsFor=0;choosing=Date.now();$('songs').click()}
+$('songs').onchange=e=>{const l=Array.from(e.target.files);e.target.value='';if(l.length)queue('Songs',l,undefined,songsFor);songsFor=0}
 $('cancel').onclick=()=>{picked=[];$('files').value='';$('ask').hidden=true}
 $('send').onclick=()=>{
  if(!picked.length)return
@@ -227,8 +230,8 @@ $('freeSet').onclick=()=>{const g=parseFloat($('freeGB').value.replace(',','.'))
 $('freeGB').onkeydown=e=>{if(e.key==='Enter')$('freeSet').click()}
 // The same photos sent again to the same album are skipped, for example after a second tap
 const same=f=>f.name+'|'+f.size+'|'+f.type
-function queue(name,list,into){
- const seen=new Set(),items=list.filter(f=>!seen.has(same(f))&&seen.add(same(f))).map((file,i)=>({id:familyLink.secret(4)+i,file,name:file.name,key:same(file),weight:Math.max(1,file.type.startsWith('image/')?Math.min(file.size,5e5):file.size),done:'',part:0}))
+function queue(name,list,into,tune){
+ const seen=new Set(),items=list.filter(f=>!seen.has(same(f))&&seen.add(same(f))).map((file,i)=>({id:familyLink.secret(4)+i,file,name:file.name,key:same(file)+(tune?'|'+tune:''),tune,weight:Math.max(1,file.type.startsWith('image/')?Math.min(file.size,5e5):file.size),done:'',part:0}))
  const old=batches.find(b=>b.name===name&&!b.stop&&(open_(b)||name==='Songs'||state?.channels.some(c=>c.album&&c.name===name)))
  if(old){const had=new Set(old.items.filter(i=>i.done!=='bad').map(i=>i.key)),more=items.filter(i=>!had.has(i.key));old.skipped=(old.skipped||0)+list.length-more.length;old.items.push(...more)}
  else batches.unshift({id:familyLink.secret(8),name,into,look:askLook,skipped:list.length-items.length,items})

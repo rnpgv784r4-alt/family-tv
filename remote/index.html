@@ -36,7 +36,7 @@
  <section id="photosPage">
   <button type="button" class="brass full big" id="add"><svg class="icon"><use href="#i-plus"/></svg>Choose photos and videos</button>
   <div id="waiting" class="settings-card" role="status" hidden><strong>Your phone is getting them ready</strong><div class="busy"><i></i></div><p class="help">Tap the blue checkmark only once, then wait. Phones don’t show a counter for this step, and a big pick with videos can take a few minutes. Sending starts after that, and it does have a counter.</p></div>
-  <button type="button" class="brown full" id="addSongs">Add songs</button>
+  <button type="button" class="brown full" id="openSongs">♫ Songs</button>
   <p class="help">Pick as many as you like. They go straight to the TV, into a new album or one you already have, and nothing is posted online. After the blue checkmark your phone needs a moment to get them ready, so 20 or 30 at a time goes smoothest. Keep this page open until it says they’re saved.</p>
   <div id="ask" class="settings-card" hidden>
    <strong id="askTitle"></strong>
@@ -65,6 +65,7 @@
    <p id="jogNote" class="help" role="status"></p>
    <div class="two-buttons" id="jogModes" role="group" aria-label="What the dial moves"><button type="button" class="brown" id="jogItems" aria-pressed="true">Photos and videos</button><button type="button" class="brown" id="jogFilm" aria-pressed="false">Inside this video</button></div></div>
   <div class="two-buttons"><button type="button" class="sage control" data-do="pause" id="pause"><svg class="icon"><use href="#i-pause"/></svg><span>Pause</span></button><button type="button" class="brass control" data-do="mute" id="mute"><svg class="icon"><use href="#i-mute"/></svg><span>Mute</span></button></div>
+  <button type="button" class="brown full" id="overIt" aria-pressed="false" disabled>♫ Play music over this video</button>
   <div class="volume-panel tactile"><button type="button" class="step" id="softer" aria-label="Quieter">−</button><div><label for="volume">Volume</label><div class="range-row"><input id="volume" type="range" min="0" max="100" value="100"><output id="volumeValue" for="volume">100</output></div></div><button type="button" class="step" id="louder" aria-label="Louder">+</button></div>
   <div class="two-buttons"><button type="button" class="brown control" data-do="turn" id="turn"><svg class="icon"><use href="#i-eye"/></svg><span>Slow pan</span></button><button type="button" class="brown control" data-do="menu" id="menu"><svg class="icon"><use href="#i-tv"/></svg><span>TV menu</span></button></div>
   <div id="lookBox" hidden><h2 class="section-heading">How this channel looks</h2><div id="nowLook"></div></div>
@@ -98,10 +99,17 @@
  </section>
 </main>
 <dialog id="albumBox" class="sheet" aria-labelledby="albumTitle"><header><h2 id="albumTitle"></h2><button type="button" class="brown" id="albumClose">Done</button></header>
- <div class="sheetBody"><p id="albumHint" class="help" role="status"></p><div id="albumGrid"></div></div>
+ <div class="sheetBody"><button type="button" class="brown full" id="tuneIt" hidden>♫ Songs for this album: <b id="tuneSaid"></b></button><p id="albumHint" class="help" role="status"></p><div id="albumGrid"></div></div>
  <footer><p id="albumNote" class="ask-label" role="status"></p>
-  <div id="albumButtons"><button type="button" class="brass" id="moveIt">Move</button><button type="button" class="brass" id="copyIt">Copy</button><button type="button" class="brown" id="trimIt">Trim video</button><button type="button" class="brown" id="zoomIt">Close-up</button><button type="button" class="brown" id="showIt">Show on TV</button></div>
+  <div id="albumButtons"><button type="button" class="brass" id="moveIt">Move</button><button type="button" class="brass" id="copyIt">Copy</button><button type="button" class="brown" id="trimIt">Trim video</button><button type="button" class="brown" id="zoomIt">Close-up</button><button type="button" class="brown" id="hushIt">Mute video</button><button type="button" class="brown" id="showIt">Show on TV</button></div>
   <div id="sortBox" hidden><label class="ask-label" for="sortTo" id="sortLabel"></label><select id="sortTo"></select><div id="sortNameBox"><label class="ask-label" for="sortName">Name of the new album</label><input id="sortName" type="text" maxlength="40" autocomplete="off"></div><div class="two-buttons"><button type="button" class="brass" id="sortGo"></button><button type="button" class="brown" id="sortCancel">Cancel</button></div></div></footer></dialog>
+<dialog id="songBox" class="sheet" aria-labelledby="songTitle"><header><h2 id="songTitle">Songs</h2><button type="button" class="brown" id="songClose">Done</button></header>
+ <div class="sheetBody"><button type="button" class="brass full" id="addSongs">Add songs</button><p class="help" id="songHelp">A song given to an album plays only there. Shared songs play with every album that has none of its own.</p><div id="songList"></div></div>
+ <footer><p id="songNote" class="ask-label" role="status"></p></footer></dialog>
+<dialog id="tuneBox" class="sheet" aria-labelledby="tuneTitle"><header><h2 id="tuneTitle">Songs for this album</h2><button type="button" class="brown" id="tuneClose">Done</button></header>
+ <div class="sheetBody"><div class="looks" id="tuneModes" role="group" aria-label="What plays with this album"><button type="button" data-tune="all">Shared songs</button><button type="button" data-tune="some">Only these</button><button type="button" data-tune="none">No music</button></div>
+  <div id="tuneList"></div><button type="button" class="brown full" id="tuneAdd">Add new songs to this album</button><p class="help">Songs you tick play only with this album. Albums on Shared songs play all the songs that don’t belong to an album.</p></div>
+ <footer><p id="tuneNote" class="ask-label" role="status"></p></footer></dialog>
 <dialog id="trimBox" class="sheet" aria-labelledby="trimTitle"><header><h2 id="trimTitle">Trim video</h2><button type="button" class="brown" id="trimCancel">Cancel</button></header>
  <div class="sheetBody"><div class="trimFrame"><img id="trimPic" alt="The video at this moment"></div>
   <label for="trimFrom" class="ask-label">Start <b id="fromText"></b></label><div class="range-row"><input id="trimFrom" type="range" min="0" max="1" value="0"></div><div class="nudge"><button type="button" class="brown" data-nudge="from -1">−1 s</button><button type="button" class="brown" data-nudge="from -0.1">−0.1</button><button type="button" class="brown" data-nudge="from 0.1">+0.1</button><button type="button" class="brown" data-nudge="from 1">+1 s</button></div>

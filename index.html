@@ -233,8 +233,8 @@ const inOrder=l=>l.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:tr
 // Channel memory: a copy of every file is kept in this browser, so a restart doesn't lose them
 const box=()=>new Promise((ok,no)=>{const q=indexedDB.open('family-tv',1);q.onupgradeneeded=()=>q.result.createObjectStore('channels');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})
 // A channel is one file, or a folder: {name, files}. Adding a folder leaves the channels already saved untouched
-const pack=c=>c.files?{name:c.name,look:c.look,from:c.from,files:c.files.map(pack)}:{name:c.name,type:c.type,data:c,fix:c.fix,cut:c.cut,zoom:c.zoom,soft:c.soft}
-const unpack=r=>r.files?{name:r.name,look:r.look,from:r.from,files:r.files.map(unpack)}:Object.assign(new File([r.data],r.name,{type:r.type}),r.fix?{fix:r.fix}:{},r.cut?{cut:r.cut}:{},r.zoom?{zoom:r.zoom}:{},r.soft?{soft:true}:{})
+const pack=c=>c.files?{name:c.name,look:c.look,from:c.from,songs:c.songs,files:c.files.map(pack)}:{name:c.name,type:c.type,data:c,fix:c.fix,cut:c.cut,zoom:c.zoom,soft:c.soft,hushed:c.hushed}
+const unpack=r=>r.files?{name:r.name,look:r.look,from:r.from,...(Array.isArray(r.songs)?{songs:r.songs}:{}),files:r.files.map(unpack)}:Object.assign(new File([r.data],r.name,{type:r.type}),r.fix?{fix:r.fix}:{},r.cut?{cut:r.cut}:{},r.zoom?{zoom:r.zoom}:{},r.soft?{soft:true}:{},r.hushed?{hushed:true}:{})
 // Each saved channel keeps its own number, so changing or removing some leaves the rest alone. New ones go last
 const slots=new WeakMap();let nextSlot=0
 async function save(l,added,gone=[]){const db=await box();try{await new Promise((ok,no)=>{const t=db.transaction('channels','readwrite'),c=t.objectStore('channels');t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)
@@ -310,7 +310,7 @@ function mountScene(){
  active.src='living/index.html#'+current().id
  frame=active
  $('living').append(active)
- musicTV.mute(v.muted);musicTV.active(!hold)
+ musicTV.only?.(null,taken());musicTV.mute(v.muted);musicTV.active(!hold)
  launch=setTimeout(()=>{if(frame===active)message('Scene is still loading. Reopen online to finish setup.',true)},14000)
 }
 window.addEventListener('message',e=>{
@@ -448,10 +448,13 @@ setLoud(loud,false)
 levelTV.start(v,()=>[...list.flatMap(c=>c.files||[c]),...(musicTV.songs||[])])
 // Songs with photos. A video stops the song at once, and if the video turns out to be silent the song carries on
 let listen
+// Silences one video for good, so the music carries on over it
+async function setHushed(c,l,on){for(const f of l)if(on)f.hushed=true;else delete f.hushed;if(on&&musicTV.any){musicTV.wish();if(!flag('songs'))setFlag('songs',true)}levelTV.refresh();if(!s.hidden&&!isScene())soundtrack();await store(c);return stored}
+const taken=()=>[...new Set(list.flatMap(c=>c.songs||[]))]
 function soundtrack(){
  clearTimeout(listen);if(isScene())return
  if(s.hidden||!powered||!flag('songs')||!url){musicTV.active(false);return}
- musicTV.mute(v.muted&&!quiet);const movie=!v.hidden;if(movie||hold)musicTV.hush(true);musicTV.active(true,movie||hold)
+ musicTV.only?.(list[at]?.songs,taken());musicTV.mute(v.muted&&!quiet);const movie=!v.hidden&&!(list[at]?.files?list[at].files[place.get(list[at])||0]:list[at])?.hushed;if(movie||hold)musicTV.hush(true);musicTV.active(true,movie||hold)
  if(movie){const mine=v.src,start=v.webkitAudioDecodedByteCount||0;const check=n=>{if(v.src!==mine||v.hidden)return;if((v.webkitAudioDecodedByteCount||0)>start||v.muted&&quiet)return;if(v.currentTime>.6){if(!hold)musicTV.hush(false)}else if(n<20)listen=setTimeout(()=>check(n+1),400)};listen=setTimeout(()=>check(0),900)}
 }
 const still=e=>{for(const a of e.getAnimations?.()||[])if(a.id==='drift')a.cancel()}
@@ -665,7 +668,7 @@ function refreshGuide(){updateHomeThumbs();updateSceneLabels();if(panel.open&&['
 for(const [tile,mode] of Object.entries({'tile-albums':'albums','tile-scenes':'scenes','tile-add':'add','tile-sleep':'times','tile-settings':'settings','tile-videos':'videos','tile-all':'all','tile-remote':'remote'}))$(tile).onclick=()=>openPanel(mode)
 $('panel-close').onclick=closeHomePanel;$('library-add').onclick=()=>openPanel('add');$('show-library').onclick=()=>openPanel('all')
 for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>openPanel(b.dataset.panel)
-function openHomeMusic(){closeHomePanel();musicTV.active(true);modalOpen($('playlist'))}
+function openHomeMusic(){closeHomePanel();musicTV.only?.(null);musicTV.active(true);modalOpen($('playlist'))}
 $('tile-music').onclick=$('settings-music').onclick=openHomeMusic
 $('playlist').addEventListener('close',()=>{if(s.hidden)musicTV.active(false)})
 $('add-files').onchange=async e=>{const files=picked(e);await remembered;if(files.length){list=[...list,...files];store(files)}}

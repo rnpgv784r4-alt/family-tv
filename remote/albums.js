@@ -12,16 +12,17 @@ function openAlbum(a){open=a;items=[];total=a.count;picked.clear();mode='';busy=
 const ask=at=>{clearTimeout(waitT);link.send({t:'album',id:open.id,at});waitT=setTimeout(()=>open&&items.length<total&&ask(items.length),20000)}
 function closeAlbum(){open=null;clearTimeout(waitT);if($('albumBox').open)$('albumBox').close();link.send({t:'album-done'})}
 function paint(){
+ const here=link.state?.channels.find(c=>c.id===open?.id);$('tuneIt').hidden=!link.state?.canTune||!here?.album;$('tuneSaid').textContent=tuneWords(here?.tune)
  const one=picked.size===1?items.find(i=>picked.has(i.f)):null
  $('albumHint').textContent=picked.size?picked.size+' picked':total?'Tap photos or videos to pick them.'+(items.length<total?' Loading '+items.length+' of '+total+'…':''):'This album is empty.'
  for(const b of $('albumGrid').children)b.setAttribute('aria-pressed',String(picked.has(+b.dataset.f)))
- $('moveIt').disabled=$('copyIt').disabled=!picked.size||busy;$('trimIt').disabled=!one?.movie||busy;$('zoomIt').disabled=!one||busy;$('showIt').disabled=!one||busy
+ $('moveIt').disabled=$('copyIt').disabled=!picked.size||busy;$('trimIt').disabled=!one?.movie||busy;$('zoomIt').disabled=!one||busy;const films=items.filter(i=>picked.has(i.f)&&i.movie),quiet=films.length>0&&films.every(i=>i.hushed);$('hushIt').disabled=!films.length||busy;$('hushIt').textContent=(quiet?'Unmute ':'Mute ')+(films.length>1?films.length+' videos':'video');$('showIt').disabled=!one||busy
  $('sortBox').hidden=!mode;$('albumButtons').hidden=!!mode
 }
 function tile(i){
  const b=document.createElement('button');b.type='button';b.dataset.f=i.f;b.setAttribute('aria-label',(i.movie?'Video ':'Photo ')+i.name)
  if(i.pic){const p=new Image();p.src=i.pic;p.alt='';b.append(p)}else{const t=document.createElement('span');t.className='noPic';t.textContent=i.name;b.append(t)}
- if(i.movie){const t=document.createElement('span');t.className='film';t.textContent=i.cut?'▶ trimmed':'▶';b.append(t)}
+ if(i.movie){const t=document.createElement('span');t.className='film';t.textContent='▶'+(i.cut?' trimmed':'')+(i.hushed?' muted':'');b.append(t)}
  b.onclick=()=>{if(busy)return;picked.has(i.f)?picked.delete(i.f):picked.add(i.f);paint()};return b
 }
 function choose(m){
@@ -46,6 +47,45 @@ for(const b of document.querySelectorAll('[data-nudge]'))b.onclick=()=>{const [k
 const sendCut=(from,to)=>{for(const b of ['trimSave','trimWhole'])$(b).disabled=true;$('trimNote').textContent='Saving on the TV…';link.send({t:'cut',f:trim.f,from,to})}
 $('trimSave').onclick=()=>trim.from<.05&&trim.to>trim.len-.05?sendCut(0,0):sendCut(trim.from,trim.to);$('trimWhole').onclick=()=>sendCut(0,0)
 const closeTrim=()=>{trim=null;if($('trimBox').open)$('trimBox').close()};$('trimCancel').onclick=closeTrim;$('trimBox').addEventListener('cancel',()=>trim=null)
+$('hushIt').onclick=()=>{const l=items.filter(i=>picked.has(i.f)&&i.movie);if(link.state?.canSongs===undefined){$('albumNote').textContent=UPDATE;return}$('albumNote').textContent='Saving on the TV…';link.send({t:'hush',files:l.map(i=>i.f),on:!l.every(i=>i.hushed)})}
+function heardHush(o){if(!open)return;if(!o.ok){$('albumNote').textContent='That didn’t work. Try again.';return}for(const i of items)if(o.files.includes(i.f)&&i.movie){i.hushed=o.on;$('albumGrid').querySelector(`[data-f="${i.f}"]`)?.replaceWith(tile(i))}paint();$('albumNote').textContent=!o.on?'Its own sound is back.':o.songs?'Muted. Your music plays over it.':'Muted. Add songs and they play over it.'}
+const UPDATE='The TV needs its update first. Tap Done, then Remote, then Update the TV now under Extras.'
+// All songs: hear one, give it to an album, or delete it
+let songs=null,sure='',songN=-1
+$('openSongs').onclick=()=>{songs={list:[],bad:new Set(),now:null};sure='';$('songList').replaceChildren();$('songNote').textContent=!link.ok?'Not connected to the TV.':link.state?.canSongs===undefined?UPDATE:'Asking the TV…';$('songBox').showModal();if(link.state?.canSongs!==undefined){songN=link.state.canSongs;link.send({t:'songlist'})}}
+const closeSongs=()=>{if(!songs)return;if(songs.now)link.send({t:'song-play',k:null});songs=null;if($('songBox').open)$('songBox').close()};$('songClose').onclick=closeSongs;$('songBox').addEventListener('cancel',e=>{e.preventDefault();closeSongs()})
+function paintSongs(){
+ const albums=(link.state?.channels||[]).filter(c=>c.album)
+ $('songList').replaceChildren(...songs.list.map(x=>{
+  const d=document.createElement('div'),n=document.createElement('strong'),p=document.createElement('button'),r=document.createElement('div'),s=document.createElement('select'),del=document.createElement('button');d.className='song';d.dataset.k=x.k;n.textContent=x.name
+  if(songs.bad.has(x.k)){const b=document.createElement('span');b.className='bad';b.textContent=' Can’t play';n.append(b)}
+  p.type=del.type='button';p.className=del.className='brown';p.textContent=songs.now===x.k?'■ Stop':'▶ Play';p.setAttribute('aria-pressed',String(songs.now===x.k));p.onclick=()=>link.send({t:'song-play',k:songs.now===x.k?null:x.k})
+  s.setAttribute('aria-label','Where '+x.name+' plays');s.append(new Option('Shared songs','0'),...albums.map(a=>new Option('Only '+a.name,a.id)));if(x.albums.length>1)s.append(new Option(x.albums.length+' albums','many'));s.value=x.albums.length>1?'many':String(x.albums[0]||0)
+  s.onchange=()=>{if(s.value==='many')return;$('songNote').textContent='Saving on the TV…';songs.said=s.value==='0'?'Saved. It’s a shared song now.':'Saved. It plays only with '+s.selectedOptions[0].text.slice(5)+'.';link.send({t:'song-to',k:x.k,id:+s.value})}
+  del.textContent=sure===x.k?'Delete for good?':'Delete';del.classList.toggle('sure',sure===x.k);del.hidden=x.fixed;del.onclick=()=>{if(sure!==x.k){sure=x.k;$('songNote').textContent='Tap again to delete '+x.name+' from the TV.';paintSongs();return}sure='';songs.said='Deleted '+x.name+'.';link.send({t:'song-del',k:x.k})}
+  r.className='row';r.append(s,del);d.append(n,p,r);return d}))
+}
+function heardSongList(o){if(!songs)return;if(o.t==='songbad'){songs.bad=new Set(o.bad);paintSongs();if(o.bad.length)$('songNote').textContent=o.bad.length+(o.bad.length===1?' song can’t play here.':' songs can’t play here.')+' You can delete '+(o.bad.length===1?'it.':'them.');return}songs.list=o.list;songs.now=o.now;$('songNote').textContent=songs.said||(o.list.length?'':'No songs on the TV yet.');songs.said='';paintSongs()}
+function songsMoved(){if(songs&&link.state?.canSongs!==undefined&&link.state.canSongs!==songN){songN=link.state.canSongs;link.send({t:'songlist'})}}
+document.getElementById('songs').addEventListener('change',()=>{if(songs)songs.said='',$('songNote').textContent='Sending. New songs show up here as they arrive. Keep this app open.'})
+// Songs for this album. Every tap is saved right away
+let tune=null
+const tuneWords=n=>n===undefined?'shared songs':n===0?'none':n+(n===1?' song':' songs')
+$('tuneIt').onclick=()=>{tune={id:open.id,mode:'',list:[],pick:null};$('tuneList').replaceChildren();$('tuneNote').textContent='Asking the TV…';$('tuneBox').showModal();link.send({t:'songs',id:tune.id})}
+const closeTune=()=>{tune=null;if($('tuneBox').open)$('tuneBox').close()};$('tuneClose').onclick=closeTune;$('tuneBox').addEventListener('cancel',()=>tune=null)
+function paintTune(){
+ for(const b of $('tuneModes').children){b.setAttribute('aria-pressed',String(b.dataset.tune===tune.mode));b.disabled=b.dataset.tune==='some'&&!tune.list.length}
+ $('tuneList').hidden=tune.mode!=='some';$('tuneList').replaceChildren(...tune.list.map(x=>{const l=document.createElement('label'),i=document.createElement('input'),n=document.createElement('span');l.className='switch';i.type='checkbox';i.checked=!!tune.pick?.includes(x.k);n.textContent=x.name+(x.also?.length?' (also with '+x.also.join(', ')+')':'');i.onchange=()=>{const p=new Set(tune.pick||[]);i.checked?p.add(x.k):p.delete(x.k);tune.pick=[...p];if(p.size)sendTune(tune.pick);else $('tuneNote').textContent='Tick at least one song, or choose No music.'};l.append(i,n);return l}))
+}
+const sendTune=pick=>{$('tuneNote').textContent='Saving on the TV…';link.send({t:'tune',id:tune.id,pick})}
+for(const b of $('tuneModes').children)b.onclick=()=>{tune.mode=b.dataset.tune;if(tune.mode==='all'){tune.pick=null;sendTune(null)}else if(tune.mode==='none'){tune.pick=[];sendTune([])}else $('tuneNote').textContent=tune.pick?.length?'':'Tick the songs for this album.';paintTune()}
+$('tuneAdd').onclick=()=>link.songsFor(tune.id)
+document.getElementById('songs').addEventListener('change',()=>{if(tune)$('tuneNote').textContent='Sending. New songs show up here, already ticked. Keep this app open.'})
+function heardSongs(o){
+ if(!tune||o.id!==tune.id)return;if(o.gone){$('tuneNote').textContent=WHY.gone;return}
+ tune.list=o.list;const choosing=tune.mode==='some'&&!o.pick?.length&&!o.saved;tune.pick=o.pick;if(!choosing)tune.mode=o.pick===null?'all':o.pick.length?'some':'none'
+ $('tuneNote').textContent=o.saved?'Saved. '+(tune.mode==='all'?'This album plays the shared songs.':tune.mode==='none'?'This album has no music.':'Only these play here, and they play nowhere else.'):!o.list.length?'There are no songs on the TV yet.':'';paintTune()
+}
 // Close-ups. Shows pictures from the video, each with a box where the TV zooms in. Drag the box to move it
 let zoom=null,zoomT,zoomBeat
 const say=t=>$('zoomNote').textContent=t,lock=x=>{for(const b of ['zoomSave','zoomAuto','zoomAll','zoomSize','zoomSoft','zoomSplit','zoomFull'])$(b).disabled=x}
@@ -84,8 +124,11 @@ function heardZoom(o){
  if(o.t==='zoomed'){if(!o.ok){lock(false);showZoom();say(WHY[o.why]||'That didn’t work. Try again.');return}const zoomedSplit=zoom.spots.some(p=>!p.full);closeZoom();$('albumNote').textContent=o.own?'Saved. '+($('zoomSoft').checked&&zoomedSplit?'The close-up is blurred.':'The TV zooms in where you put the box.'):'Saved. The TV decides by itself again.';link.send({t:'spots-done'})}
 }
 const WHY={full:'There isn’t enough room on the TV for that. Nothing was changed.',gone:'That isn’t on the TV anymore. Close this and open the album again.'}
-window.phoneAlbums={get open(){return !!open},paint:listAlbums,lost(){closeTrim();closeZoom();if(open){open=null;clearTimeout(waitT);if($('albumBox').open)$('albumBox').close()}listAlbums()},
+window.phoneAlbums={get open(){return !!open},paint(){listAlbums();songsMoved();if(open)paint()},lost(){closeTrim();closeZoom();closeTune();if(songs){songs=null;if($('songBox').open)$('songBox').close()};if(open){open=null;clearTimeout(waitT);if($('albumBox').open)$('albumBox').close()}listAlbums()},
  hear(o){
+  if(o.t==='songs')return heardSongs(o)
+  if(o.t==='songlist'||o.t==='songbad')return heardSongList(o)
+  if(o.t==='hushed')return heardHush(o)
   if(['spots','spot','zoomed'].includes(o.t))return heardZoom(o)
   if(o.t==='album'){if(!open||o.id!==open.id||o.at!==items.length)return;total=o.total;items.push(...o.items);$('albumGrid').append(...o.items.map(tile));paint();if(o.items.length&&items.length<total)ask(items.length);else clearTimeout(waitT)}
   if(o.t==='shifted'){busy=false;if(!open)return;if(!o.ok){$('albumNote').textContent=WHY[o.why]||'That didn’t work. Try again.';paint();return}

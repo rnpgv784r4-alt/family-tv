@@ -35,8 +35,20 @@ function detach(){
  if(url.startsWith('blob:'))URL.revokeObjectURL(url)
  url=''
 }
+// An album can have its own songs, and those play nowhere else. picked: the keys of this album's songs, or null for the shared ones. taken: songs that belong to some album
+const songKey=f=>f.name+'|'+(f.size||0)
+let picked=null,taken=[]
+const shared=()=>files.filter(f=>!taken.includes(songKey(f)))
+const allowed=()=>picked===null?shared():picked.length?(l=>l.length?l:shared())(files.filter(f=>picked.includes(songKey(f)))):[]
+const after=i=>{const l=allowed();if(!l.length)return -1;for(let k=1;k<=files.length;k++){const j=(i+k)%files.length;if(l.includes(files[j]))return j}return -1}
+function only(keys,others=[]){
+ keys=Array.isArray(keys)?keys:null;if(JSON.stringify([keys,others])===JSON.stringify([picked,taken]))return
+ picked=keys;taken=others;if(files.length&&allowed().includes(files[index])){if(wanted&&enabled&&!hushed&&audio.paused)start();return}
+ detach();const n=after(files.length-1);if(n>=0)index=n;render();if(wanted)start()
+}
 async function start(){
- if(!enabled||hushed||!files.length)return
+ if(!enabled||hushed||!allowed().length)return
+ if(!url&&!allowed().includes(files[index])){index=after(index);render()}
  const id=++request
  try{
   const Engine=window.AudioContext||window.webkitAudioContext
@@ -66,7 +78,7 @@ function choose(i,resume){
  if(resume)start()
 }
 function advance(){
- if(enabled&&files.length)choose((index+1)%files.length,true)
+ const n=after(index);if(enabled&&n>=0)choose(n,true)
 }
 audio.onended=()=>{if(audio.ended)advance()}
 audio.onpause=()=>{if(audio.paused&&!audio.error&&!audio.ended)render()}
@@ -122,8 +134,22 @@ function save(){
  }).catch(()=>status.textContent='Storage unavailable. Changes apply only to this tab.')
 }
 transact(false).then(data=>{if(!dirty&&data?.length){files.push(...data);list();wanted=true;start()}}).catch(()=>status.textContent='Audio storage unavailable. This tab only.')
+// Songs that turned out not to play, by key
+const broken=new Map()
+async function test(f){const k=songKey(f);if(!broken.has(k))broken.set(k,await new Promise(r=>{const a=new Audio(),u=f.local||URL.createObjectURL(f),end=x=>{clearTimeout(t);a.onerror=a.onloadedmetadata=null;a.removeAttribute('src');if(!f.local)URL.revokeObjectURL(u);r(x)},t=setTimeout(()=>end(false),8000);a.preload='metadata';a.onloadedmetadata=()=>end(false);a.onerror=()=>end(true);a.src=u}));return broken.get(k)}
+function remove(k){
+ const i=files.findIndex(f=>songKey(f)===k);if(i<0||files[i].local)return false
+ const here=i===index,going=!audio.paused;if(here)detach();files.splice(i,1);if(i<index)index--;if(index>=files.length)index=0;save();list()
+ if(here&&going)advanceFrom(index-1);return true
+}
+const advanceFrom=i=>{const n=after((i+files.length)%Math.max(1,files.length));if(enabled&&n>=0)choose(n,true);else render()}
+// Plays one song right now to hear what it is. leave() goes back to what belongs here
+function sample(k){const i=files.findIndex(f=>songKey(f)===k);if(i<0)return;detach();index=i;enabled=true;hushed=false;wanted=true;url=files[i].local||URL.createObjectURL(files[i]);audio.src=url;start()}
+function leave(){detach();const n=after(files.length-1);if(n>=0)index=n;render()}
 window.musicTV={
- add,
+ add,only,songKey,test,remove,sample,leave,
+ // Songs picked on the phone should play, even after Pause was tapped in the playlist
+ wish(){wanted=true},get now(){return audio.paused?null:files[index]?.name},
  // Photos: hush(true) stops the song where it is, and hush(false) carries on from there
  hush(on){hushed=on;if(on){++request;audio.pause()}else if(wanted&&audio.paused)start()},
  loud(x){master=x;level()},level,balance,get level100(){return Number(volume.value)},get songs(){return files},

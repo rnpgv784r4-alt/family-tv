@@ -28,8 +28,8 @@ const kind=c=>hasMovie(c)?'video':c.files?'album':'photo'
 function state(){
  const playing=!s.hidden
  return {t:'state',tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?at:-1,
-  paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',loud,beside:flag('beside'),songs:flag('songs'),shuffle:flag('shuffle'),even:flag('even'),music:musicTV.level100,anySongs:musicTV.any,zip:infoTV.text,zipNote:infoTV.status,wakeAt:$('wakeAt').value,sleepAt:$('sleepAt').value,canUpdate:$('offline').textContent,canAdd:true,canSort:true,canStep:true,film:playing&&powered&&!isScene()&&!v.hidden,sought,canZoom:canTrim,light:lightTV.state,room:room(),
-  channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,album:!!c.files,id:albumTV.idOf(c),look:c.files?.length>1?lookOf(c):undefined})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
+  paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',loud,beside:flag('beside'),songs:flag('songs'),shuffle:flag('shuffle'),even:flag('even'),music:musicTV.level100,anySongs:musicTV.any,zip:infoTV.text,zipNote:infoTV.status,wakeAt:$('wakeAt').value,sleepAt:$('sleepAt').value,canUpdate:$('offline').textContent,canAdd:true,canSort:true,canStep:true,canTune:true,canSongs:musicTV.songs.length,over:!!(playing&&!isScene()&&(list[at]?.files?list[at].files[place.get(list[at])||0]:list[at])?.hushed),film:playing&&powered&&!isScene()&&!v.hidden,sought,canZoom:canTrim,light:lightTV.state,room:room(),
+  channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,album:!!c.files,id:albumTV.idOf(c),tune:c.songs?c.songs.length:undefined,look:c.files?.length>1?lookOf(c):undefined})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
 }
 // Space. Chrome always answers "10 GB free" to protect privacy, so the total is an estimate until someone types the real free space
 const SPACE='family-tv-space';let used=0,space=null
@@ -41,6 +41,7 @@ const actions={
  space:async g=>{if(!(g>0&&g<2000))return;await measure();space={free:g*1e9,used};try{localStorage.setItem(SPACE,JSON.stringify(space))}catch{}},
  next:()=>s.hidden?startChannel(0):go(at+1),previous:()=>s.hidden?startChannel(list.length+scenes.length-1):go(at-1),
  step,wind,
+ over:x=>{const c=list[at];if(s.hidden||isScene()||v.hidden||!c)return;setHushed(c,[c.files?c.files[place.get(c)||0]:c],!!x)},
  channel:n=>{if(Number.isInteger(n)&&n>=0&&n<list.length+scenes.length)s.hidden?startChannel(n):go(n)},
  power:()=>s.hidden?startChannel(0):power(!powered),pause:()=>powered&&!s.hidden&&$('pause').onclick(),mute:()=>$('mute').onclick(),
  menu:()=>{if(!s.hidden)$('exit').onclick()},turn:()=>powered&&isScene()&&$('pan').click(),
@@ -109,14 +110,14 @@ function arrive(line){
    if((Number.isInteger(o.into)||album.again)&&album.channel?.files.some(f=>f.name===String(o.file).slice(0,80)&&f.size===o.size)){album.saved.add(o.id);return line.say({t:'got',id:o.id})}
    const room=await navigator.storage?.estimate?.().catch(()=>null)
    if(room&&room.quota-room.usage<o.size*1.1+2e7)return line.say({t:'bad',id:o.id,why:'full'})
-   file={id:o.id,size:o.size,name:String(o.file).slice(0,80),type:o.type};parts=[];small=[];size=held=0;line.say({t:'send',id:o.id})
+   file={id:o.id,size:o.size,name:String(o.file).slice(0,80),type:o.type,tune:Number.isInteger(o.tune)?o.tune:0};parts=[];small=[];size=held=0;line.say({t:'send',id:o.id})
   })
   if(o.t==='end')busy=busy.then(async()=>{
    const f=file;file=null
    if(!f||f.id!==o.id||size!==f.size)return line.say({t:'bad',id:o.id,why:'cut'})
    const whole=new File([...parts,...small],f.name,{type:f.type});parts=[];small=[]
    if(!await works(whole))return line.say({t:'bad',id:f.id,why:'format'})
-   if(song(whole)){musicTV.add([whole]);album.saved.add(f.id);return line.say({t:'got',id:f.id})}
+   if(song(whole)){const k=musicTV.songKey(whole);if(!musicTV.songs.some(x=>musicTV.songKey(x)===k))musicTV.add([whole]);album.saved.add(f.id);if(f.tune)await albumTV.addSong(f.tune,k,line);return line.say({t:'got',id:f.id})}
    if(album.saved.has(f.id)||album.ids.includes(f.id))return line.say({t:'got',id:f.id})
    album.fresh.push(whole);album.ids.push(f.id);line.say({t:'got',id:f.id})
    if(album.fresh.length>=25)await saved(album)
