@@ -25,6 +25,8 @@ function paint(){
  $('turn').querySelector('span').textContent=state.turning?'Stop pan':'Slow pan'
  for(const b of $('naps').children){b.disabled=off;b.setAttribute('aria-pressed',String(state.nap?Math.abs(state.nap-b.dataset.nap)===Math.min(...[15,30,60,120].map(x=>Math.abs(state.nap-x)))&&b.dataset.nap!=='0':b.dataset.nap==='0'))}
  $('lookBox').hidden=off||!c.look;if(c?.look)$('nowLook').mark(c.look)
+ for(const k of ['volume','softer','louder'])$(k).disabled=!on
+ if(Date.now()-moved>1200)showVolume(state.loud??100)
  $('adjust').disabled=off||state.scene;if(off&&!$('adjustBox').hidden)closeAdjust()
  for(const k of ['songs','beside']){$(k+'On').disabled=!on;$(k+'On').checked=!!state[k]}
  if(document.activeElement!==$('zip'))$('zip').value=state.zip||'';$('zipNote').textContent=state.zipNote||'Add a place to see the temperature on the TV.';$('zipSet').disabled=!on
@@ -33,6 +35,8 @@ function paint(){
  ;[...$('channels').children].forEach((b,i)=>{b.disabled=!on;b.setAttribute('aria-pressed',String(i===state.at))})
 }
 const LOOKS=[['single','One at a time','one'],['collage','Collage','two']],STYLES=[['collage','Still','two'],['unpack','Pile','pile'],['slide','Slide in','slide'],['unfold','Unfold','fold'],['pop','Pop in','pop'],['mix','Surprise mix','mix']]
+let moved=0,volumeWait=0
+const showVolume=x=>{$('volume').value=x;$('volume').style.setProperty('--fill',x+'%');$('volumeValue').textContent=x}
 let askLook='collage'
 // Two choices first. Collage then opens a second row with the ways photos can arrive
 function lookPicker(box,pick){
@@ -130,6 +134,8 @@ for(const r of document.querySelectorAll('[data-fix]'))r.oninput=()=>{const v=Ma
 $('fixAuto').onclick=()=>{fixing.fix={auto:true};sendFix(true)};$('fixNone').onclick=()=>{fixing.fix={auto:false};sendFix(true)}
 $('adjust').onclick=()=>{if(!line?.ok)return;$('thumbs').textContent='Getting the photos from the TV…';$('sliders').hidden=true;$('adjustBox').hidden=false;$('adjust').hidden=true;line.say({t:'photos'})}
 $('adjustDone').onclick=closeAdjust
+const setVolume=x=>{x=Math.max(0,Math.min(100,Math.round(x)));moved=Date.now();showVolume(x);if(!volumeWait)volumeWait=setTimeout(()=>{volumeWait=0;say('volume',+$('volume').value)},80)}
+$('volume').oninput=()=>setVolume(+$('volume').value);$('softer').onclick=()=>setVolume(+$('volume').value-10);$('louder').onclick=()=>setVolume(+$('volume').value+10)
 for(const k of ['songs','beside'])$(k+'On').onchange=()=>say(k,$(k+'On').checked)
 const setZip=()=>{$('zip').blur();$('zipNote').textContent='Looking…';say('zip',$('zip').value)};$('zipSet').onclick=setZip;$('zip').onkeydown=e=>{if(e.key==='Enter')setZip()}
 $('add').onclick=()=>$('files').click()

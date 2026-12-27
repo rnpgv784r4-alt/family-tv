@@ -53,6 +53,7 @@
   </div>
   <p id="now" class="now"></p>
   <div class="two-buttons"><button type="button" class="sage control" data-do="pause" id="pause"><svg class="icon"><use href="#i-pause"/></svg><span>Pause</span></button><button type="button" class="brass control" data-do="mute" id="mute"><svg class="icon"><use href="#i-mute"/></svg><span>Mute</span></button></div>
+  <div class="volume-panel tactile"><button type="button" class="step" id="softer" aria-label="Quieter">−</button><div><label for="volume">Volume</label><div class="range-row"><input id="volume" type="range" min="0" max="100" value="100"><output id="volumeValue" for="volume">100</output></div></div><button type="button" class="step" id="louder" aria-label="Louder">+</button></div>
   <div class="two-buttons"><button type="button" class="brown control" data-do="turn" id="turn"><svg class="icon"><use href="#i-eye"/></svg><span>Slow pan</span></button><button type="button" class="brown control" data-do="menu" id="menu"><svg class="icon"><use href="#i-tv"/></svg><span>TV menu</span></button></div>
   <div id="lookBox" hidden><h2 class="section-heading">How this channel looks</h2><div id="nowLook"></div></div>
   <button type="button" class="brass full" id="adjust">Adjust a photo</button>
@@ -67,7 +68,6 @@
   </div>
   <h2 class="section-heading">Sleep timer</h2>
   <div class="naps" id="naps"><button type="button" data-nap="0">Off</button><button type="button" data-nap="15">15 min</button><button type="button" data-nap="30">30 min</button><button type="button" data-nap="60">1 hour</button><button type="button" data-nap="120">2 hours</button></div>
-  <p class="help">Use the TV’s lower knob or the tablet’s own buttons for loudness. A web page can’t change that.</p>
   <h2 class="section-heading">Extras</h2>
   <div class="settings-card"><label class="switch"><input type="checkbox" id="songsOn"><span>Play my songs with photos</span></label><p class="help">Songs stop for videos that have sound, then carry on.</p>
    <label class="switch"><input type="checkbox" id="besideOn"><span>Clock and weather beside videos</span></label>

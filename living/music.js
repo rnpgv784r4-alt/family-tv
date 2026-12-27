@@ -6,7 +6,7 @@ const launchers=document.querySelectorAll('.music')
 const audio=new Audio()
 audio.preload='none'
 const defaults=(window.FAMILY_TV_TRACKS||[]).filter(name=>/^[^/\\:?#]+\.(mp3|wav|m4a|ogg|aac|flac)$/i.test(name)).map(name=>({name:({'snowflake.mp3':'Snowflake','winter-jazz.mp3':'Winter Jazz'})[name]||name,local:'music/'+encodeURIComponent(name)}))
-let files=[...defaults],index=0,url='',context,gain,request=0
+let master=1,files=[...defaults],index=0,url='',context,gain,request=0
 function render(message=''){
  const empty=!files.length
  for(const el of [play,mute,tracks,byId('pl-next'),byId('pl-clear')])el.disabled=empty
@@ -22,7 +22,7 @@ function list(){
  render()
 }
 function level(){
- const v=Number(volume.value)/100
+ const v=Number(volume.value)/100*master
  if(gain)gain.gain.setTargetAtTime(v,context.currentTime,.025)
  else audio.volume=v
 }
@@ -122,6 +122,7 @@ window.musicTV={
  add,
  // Photos: hush(true) stops the song where it is, and hush(false) carries on from there
  hush(on){hushed=on;if(on){++request;audio.pause()}else if(wanted&&audio.paused)start()},
+ loud(x){master=x;level()},
  wake(){if(wanted&&audio.paused)start()},
  get any(){return files.length>0},get playing(){return !audio.paused},
  active(on,quietly=false){
