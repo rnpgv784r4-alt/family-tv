@@ -7,7 +7,7 @@ const album=()=>list.find(c=>c.demo),home=()=>base&&list.includes(base)?list.ind
 // What there is to show right now. Only pictures put in Demo are used, so nobody's other albums turn up in it
 function plan(){
  const c=album(),films=(c?.files||[]).filter(movieFile),photos=(c?.files||[]).filter(f=>!movieFile(f)),places=scenes.map((x,i)=>({scene:i,text:['Living pictures, for any time of day','Your phone is the remote','Send photos, videos and songs from your phone','Photos and videos stay on this TV'][i]||x.name,secs:12}))
- const looks=photos.length>1?[['collage','Photos that fit together'],['unpack','Or land in a pile'],['slide','Or slide in'],['unfold','Or unfold'],['pop','Or pop in']].map(([look,text],i)=>({file:photos[i%photos.length],look,text,secs:9})):photos.map(file=>({file,look:'single',text:'',secs:8}))
+ const looks=photos.length>1?[['spatial','Photos with depth'],['collage','Photos that fit together'],['unpack','Or land in a pile'],['slide','Or slide in'],['unfold','Or unfold'],['pop','Or pop in']].map(([look,text],i)=>({file:photos[i%photos.length],look,text,secs:9})):photos.map(file=>({file,look:'single',text:'',secs:8}))
  const show=[];for(let i=0;i<Math.max(places.length,looks.length);i++){if(places[i])show.push(places[i]);if(looks[i])show.push(looks[i])}
  const all=[];for(let i=0;i<Math.max(show.length,films.length);i++){if(show.length)all.push(show[i%show.length]);if(films.length)all.push({file:films[i%films.length],look:'single',text:'',secs:Infinity})}
  return all

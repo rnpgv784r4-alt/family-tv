@@ -73,7 +73,7 @@ for(const b of $('soundClean').children)b.onclick=()=>{snd.clean=+b.dataset.clea
 $('soundBox').addEventListener('close',()=>{if(!snd)return;clearTimeout(sndT);sendSound(true);if(snd.touched)snd.done?.(snd.g||snd.clean?{g:snd.g,clean:snd.clean}:null);snd=null});$('soundClose').onclick=()=>$('soundBox').close()
 // --- Settings: one section open at a time, and each says how it's set
 const parts=[...document.querySelectorAll('details[name=set]')];for(const d of parts)d.addEventListener('toggle',()=>{if(d.open)for(const x of parts)if(x!==d)x.open=false})
-const LOOK={single:'One at a time',collage:'Still',unpack:'Pile',slide:'Slide in',unfold:'Unfold',pop:'Pop in',closeup:'Close-up',mix:'Surprise mix'}
+const LOOK={single:'One at a time',spatial:'3D photos',collage:'Still',unpack:'Pile',slide:'Slide in',unfold:'Unfold',pop:'Pop in',closeup:'Close-up',mix:'Surprise mix'}
 function sums(){
  const s=state,t=(id,x)=>{$(id).textContent=x||''},c=s?.channels[s.at];if(!s)return
  t('sumPicture',LOOK[c?.look]||'');t('sumLight',s.light?'Day '+s.light.day+'%, night '+s.light.night+'%':'');t('sumPower',s.wakeAt&&s.sleepAt?timeDial.said(s.wakeAt)+' to '+timeDial.said(s.sleepAt):s.wakeAt?'On at '+timeDial.said(s.wakeAt):s.sleepAt?'Off at '+timeDial.said(s.sleepAt):'Off')

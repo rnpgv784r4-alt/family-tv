@@ -26,7 +26,7 @@ function paint(){
  $('mute').querySelector('span').textContent=state.muted?'Sound on':'Mute';$('mute').querySelector('use').setAttribute('href',state.muted?'#i-sound':'#i-mute')
  $('turn').querySelector('span').textContent=state.turning?'Stop pan':'Slow pan'
  for(const b of $('naps').children){b.disabled=off;b.setAttribute('aria-pressed',String(state.nap?Math.abs(state.nap-b.dataset.nap)===Math.min(...[15,30,60,120].map(x=>Math.abs(state.nap-x)))&&b.dataset.nap!=='0':b.dataset.nap==='0'))}
- $('lookBox').hidden=off||!c.look;if(c?.look)$('nowLook').mark(c.look)
+ $('deepNote').textContent=state.deepNote||'';$('lookBox').hidden=off||!c.look;if(c?.look)$('nowLook').mark(c.look)
  for(const k of ['volume','softer','louder'])block($(k),!on)
  if(Date.now()-moved>1200)showVolume(state.loud??100)
  $('adjust').disabled=off||state.scene;$('adjust').textContent=state.film?'Adjust this video':'Adjust a photo';$('pictureNote').hidden=!off;if(off&&!$('adjustBox').hidden)closeAdjust()
@@ -37,7 +37,7 @@ function paint(){
  window.shell?.paint(state,on)
  const names=JSON.stringify(state.channels);if(names!==named){named=names;draw()}
 }
-const LOOKS=[['single','One at a time','one'],['collage','Collage','two']],STYLES=[['collage','Still','two'],['unpack','Pile','pile'],['slide','Slide in','slide'],['unfold','Unfold','fold'],['pop','Pop in','pop'],['closeup','Close-up','near'],['mix','Surprise mix','mix']]
+const LOOKS=[['single','One at a time','one'],['spatial','3D photos','deep'],['collage','Collage','two']],STYLES=[['collage','Still','two'],['unpack','Pile','pile'],['slide','Slide in','slide'],['unfold','Unfold','fold'],['pop','Pop in','pop'],['closeup','Close-up','near'],['mix','Surprise mix','mix']]
 let moved=0,volumeWait=0,named=''
 const showVolume=x=>{$('volume').value=x;$('volume').style.setProperty('--fill',x+'%');$('volumeValue').textContent=x}
 // Daily times. Kept on the phone until the TV has taken them, so they aren't lost if it is off or on an older version
@@ -83,8 +83,8 @@ function lookPicker(box,pick){
  const tile=([id,name,pic],on)=>{const b=document.createElement('button'),i=document.createElement('i');b.type='button';i.className='mini '+pic;b.append(i,name);b.dataset.look=id;b.onclick=()=>on(id);return b}
  const top=document.createElement('div'),sub=document.createElement('div'),h=document.createElement('p');top.className='looks pairs';sub.className='looks';h.className='ask-label looks-title';h.textContent='How should the photos arrive?'
  let last='collage';const go=id=>{box.mark(id);pick(id)}
- top.append(...LOOKS.map(l=>tile(l,id=>go(id==='single'?id:last))));sub.append(...STYLES.map(l=>tile(l,go)));box.append(top,h,sub)
- box.mark=id=>{if(id!=='single')last=id;top.children[0].setAttribute('aria-pressed',String(id==='single'));top.children[1].setAttribute('aria-pressed',String(id!=='single'));sub.hidden=h.hidden=id==='single';for(const b of sub.children)b.setAttribute('aria-pressed',String(b.dataset.look===id))}
+ top.append(...LOOKS.map(l=>tile(l,id=>go(id==='collage'?last:id))));sub.append(...STYLES.map(l=>tile(l,go)));box.append(top,h,sub)
+ box.mark=id=>{const lone=id==='single'||id==='spatial';if(!lone)last=id;for(const b of top.children)b.setAttribute('aria-pressed',String(b.dataset.look===(lone?id:'collage')));top.children[1].hidden=!window.phoneLink?.state?.canDeep;sub.hidden=h.hidden=lone;for(const b of sub.children)b.setAttribute('aria-pressed',String(b.dataset.look===id))}
 }
 window.lookPicker=lookPicker;lookPicker($('askLook'),x=>askLook=x);lookPicker($('nowLook'),x=>say('look',x));$('askLook').mark(askLook)
 const say=(d,value)=>line?.ok&&line.say({t:'do',do:d,value})
@@ -201,7 +201,7 @@ let choosing=0;for(const k of ['files','songs']){const over=()=>{choosing=0;$('w
 $('add').onclick=()=>{choosing=Date.now();$('waiting').hidden=false;$('files').click()}
 $('files').onchange=e=>{
  picked=Array.from(e.target.files);if(!picked.length)return
- $('askTitle').textContent=files(picked.length)+' ready, not sent yet';fillInto();$('album').value=new Date().toLocaleDateString([], {month:'long',day:'numeric'})+' photos';const v=picked.filter(f=>f.type.startsWith('video/')).length
+ $('askTitle').textContent=files(picked.length)+' ready, not sent yet';fillInto();$('askLook').mark(askLook);$('album').value=new Date().toLocaleDateString([], {month:'long',day:'numeric'})+' photos';const v=picked.filter(f=>f.type.startsWith('video/')).length
  $('askCount').textContent=files(picked.length)+' picked'+(v?', '+v+(v===1?' of them a video. Videos take longer to send.':' of them videos. Videos take longer to send.'):'.');$('ask').hidden=false;$('ask').scrollIntoView({block:'center'})
 }
 let songsFor=0 // an album's own songs, or 0 for everyone
