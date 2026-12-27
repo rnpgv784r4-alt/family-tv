@@ -28,7 +28,8 @@ function paint(){
  for(const k of ['volume','softer','louder'])$(k).disabled=!on
  if(Date.now()-moved>1200)showVolume(state.loud??100)
  $('adjust').disabled=off||state.scene;if(off&&!$('adjustBox').hidden)closeAdjust()
- for(const k of ['wakeAt','sleepAt']){$(k).disabled=!on||state[k]===undefined;if(document.activeElement!==$(k)&&Date.now()-timed>1500)$(k).value=state[k]||''}dailyNote()
+ takeTimes()
+ $('tvUpdate').disabled=!on||state.canUpdate===undefined;if(!asked)$('tvUpdateNote').textContent=on&&state.canUpdate===undefined?'This TV needs one update by hand: close Family TV on the tablet and open it again.':'';else if(on)$('tvUpdateNote').textContent=/^(Update ready|Preparing)/.test(state.canUpdate)?'Updating. The TV restarts by itself…':Date.now()-asked>25e3?'The TV is up to date.':'Looking for an update…'
  for(const k of ['songs','beside']){$(k+'On').disabled=!on;$(k+'On').checked=!!state[k]}
  if(document.activeElement!==$('zip'))$('zip').value=state.zip||'';$('zipNote').textContent=state.zipNote||'Add a place to see the temperature on the TV.';$('zipSet').disabled=!on
  const names=JSON.stringify(state.channels)
@@ -38,13 +39,27 @@ function paint(){
 const LOOKS=[['single','One at a time','one'],['collage','Collage','two']],STYLES=[['collage','Still','two'],['unpack','Pile','pile'],['slide','Slide in','slide'],['unfold','Unfold','fold'],['pop','Pop in','pop'],['mix','Surprise mix','mix']]
 let moved=0,volumeWait=0
 const showVolume=x=>{$('volume').value=x;$('volume').style.setProperty('--fill',x+'%');$('volumeValue').textContent=x}
-let timed=0
-const said=t=>{const [h,m]=t.split(':');return (h%12||12)+':'+m+(h<12?' AM':' PM')}
-function dailyNote(){
- const on=$('wakeAt').value,off=$('sleepAt').value
- $('dailyNote').textContent=state?.wakeAt===undefined?'Update the TV to use daily times.':on&&on===off?'Pick two different times.':on&&off?'The picture comes on at '+said(on)+' and goes off at '+said(off)+' every day.':on?'The picture comes on at '+said(on)+' every day.':off?'The picture goes off at '+said(off)+' every day.':'No daily times set.'
- $('dailyClear').hidden=!(on||off);$('dailyClear').disabled=!line?.ok
+// Daily times. Kept on the phone until the TV has taken them, so they aren't lost if it is off or on an older version
+const TKEY='family-tv-times';let times={wakeAt:'',sleepAt:''},waiting=null,asked=0
+try{waiting=JSON.parse(localStorage.getItem(TKEY))}catch{}
+if(waiting)times={...times,...waiting}
+const holdTimes=x=>{waiting=x;try{x?localStorage.setItem(TKEY,JSON.stringify(x)):localStorage.removeItem(TKEY)}catch{}}
+const said=timeDial.said
+function takeTimes(){
+ if(state?.wakeAt!==undefined){const same=waiting&&state.wakeAt===waiting.wakeAt&&state.sleepAt===waiting.sleepAt
+  if(same)holdTimes(null)
+  else if(waiting&&line?.ok&&Date.now()-sent>2000){sent=Date.now();say('times',{wake:waiting.wakeAt,sleep:waiting.sleepAt})}
+  if(!waiting)times={wakeAt:state.wakeAt,sleepAt:state.sleepAt}}
+ showTimes()
 }
+let sent=0
+function showTimes(){
+ const on=times.wakeAt,off=times.sleepAt;for(const k in times)$(k).textContent=times[k]?said(times[k]):'Set a time'
+ $('dailyNote').textContent=(on&&on===off?'Pick two different times.':on&&off?'The picture comes on at '+said(on)+' and goes off at '+said(off)+' every day.':on?'The picture comes on at '+said(on)+' every day.':off?'The picture goes off at '+said(off)+' every day.':waiting?'':'No daily times set.')+(waiting?' Saved on this phone. The TV gets it when it’s '+(line?.ok&&state&&state.wakeAt===undefined?'updated.':'connected.'):'')
+ $('dailyClear').hidden=!(on||off)
+}
+const setTimes=x=>{times={...times,...x};sent=0;holdTimes({...times});takeTimes()}
+for(const [k,title,first] of [['wakeAt','Turn on every day at','07:00'],['sleepAt','Turn off every day at','22:00']])$(k).onclick=()=>timeDial(title,times[k],first,t=>setTimes({[k]:t}))
 let askLook='collage'
 // Two choices first. Collage then opens a second row with the ways photos can arrive
 function lookPicker(box,pick){
@@ -146,13 +161,15 @@ const setVolume=x=>{x=Math.max(0,Math.min(100,Math.round(x)));moved=Date.now();s
 $('volume').oninput=()=>setVolume(+$('volume').value);$('softer').onclick=()=>setVolume(+$('volume').value-10);$('louder').onclick=()=>setVolume(+$('volume').value+10)
 for(const k of ['songs','beside'])$(k+'On').onchange=()=>say(k,$(k+'On').checked)
 const setZip=()=>{$('zip').blur();$('zipNote').textContent='Looking…';say('zip',$('zip').value)};$('zipSet').onclick=setZip;$('zip').onkeydown=e=>{if(e.key==='Enter')setZip()}
-$('add').onclick=()=>$('files').click()
+// While the iPhone's photo picker is open, nothing may reload this page
+let choosing=0;for(const k of ['files','songs']){$(k).addEventListener('cancel',()=>choosing=0);$(k).addEventListener('change',()=>choosing=0)}
+$('add').onclick=()=>{choosing=Date.now();$('files').click()}
 $('files').onchange=e=>{
  picked=Array.from(e.target.files);if(!picked.length)return
  $('album').value=new Date().toLocaleDateString([], {month:'long',day:'numeric'})+' photos';const v=picked.filter(f=>f.type.startsWith('video/')).length
  $('askCount').textContent=files(picked.length)+' picked'+(v?', '+v+(v===1?' of them a video. Videos take longer to send.':' of them videos. Videos take longer to send.'):'.');$('ask').hidden=false;$('ask').scrollIntoView({block:'center'})
 }
-$('addSongs').onclick=()=>$('songs').click()
+$('addSongs').onclick=()=>{choosing=Date.now();$('songs').click()}
 $('songs').onchange=e=>{const l=Array.from(e.target.files);e.target.value='';if(l.length)queue('Songs',l)}
 $('cancel').onclick=()=>{picked=[];$('files').value='';$('ask').hidden=true}
 $('send').onclick=()=>{
@@ -165,9 +182,8 @@ function queue(name,list){
 function page(p){pages=p;for(const n of ['photos','remote'])$(n+'Page').hidden=n!==p;for(const b of document.querySelectorAll('[data-page]'))b.dataset.page===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0)}
 for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>page(b.dataset.page)
 for(const b of document.querySelectorAll('[data-do]'))b.onclick=()=>say(b.dataset.do)
-const sendTimes=()=>{timed=Date.now();dailyNote();say('times',{wake:$('wakeAt').value,sleep:$('sleepAt').value})}
-for(const k of ['wakeAt','sleepAt'])$(k).onchange=sendTimes
-$('dailyClear').onclick=()=>{$('wakeAt').value=$('sleepAt').value='';sendTimes()}
+$('dailyClear').onclick=()=>setTimes({wakeAt:'',sleepAt:''})
+$('tvUpdate').onclick=()=>{if(batches.some(b=>!b.stop&&b.items.some(i=>!i.done||i.done==='got')))return $('tvUpdateNote').textContent='Wait until your photos have been sent.';asked=Date.now();$('tvUpdateNote').textContent='Looking for an update…';say('update');setTimeout(()=>{paint()},26e3);setTimeout(()=>asked=0,60e3)}
 for(const b of $('naps').children)b.onclick=()=>say('sleep',Number(b.dataset.nap))
 $('power').onclick=()=>say('power');$('retry').onclick=connect
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)connect()})
@@ -176,16 +192,16 @@ addEventListener('beforeunload',e=>{if(batches.some(b=>!b.stop&&b.items.some(i=>
 // Looks for a newer version when the app opens or comes back, and switches to it unless something is being sent
 let looked=0
 async function newer(){
- if(document.hidden||Date.now()-looked<60e3||batches.some(b=>!b.stop&&b.items.some(i=>i.done!=='saved'&&i.done!=='bad'))||!$('ask').hidden||!$('adjustBox').hidden)return
+ if(document.hidden||Date.now()-looked<60e3||batches.some(b=>!b.stop&&b.items.some(i=>i.done!=='saved'&&i.done!=='bad'))||!$('ask').hidden||!$('adjustBox').hidden||timeDial.open||Date.now()-choosing<30*60e3)return
  looked=Date.now()
  try{
   const files=['./','remote.js','remote.css','link.js'],get=(f,cache)=>fetch(f,{cache}).then(r=>{if(!r.ok)throw 0;return r.text()})
   const mine=await Promise.all(files.map(f=>get(f,'force-cache'))),now=await Promise.all(files.map(f=>get(f,'no-cache')))
-  if(!now[0].includes('id="statusText"')||mine.every((x,i)=>x===now[i])||!$('ask').hidden||batches.length&&pumping)return
+  if(!now[0].includes('id="statusText"')||mine.every((x,i)=>x===now[i])||!$('ask').hidden||batches.length&&pumping||choosing||timeDial.open)return
   if(Date.now()-(+sessionStorage.getItem('family-tv-new')||0)<30e3)return
   sessionStorage.setItem('family-tv-new',Date.now());location.reload()
  }catch{}
 }
 document.addEventListener('visibilitychange',newer);setTimeout(newer,1500);setInterval(newer,5*60e3)
-paint();connect()
+showTimes();paint();connect()
 })()
