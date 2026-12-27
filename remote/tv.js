@@ -28,8 +28,8 @@ const kind=c=>hasMovie(c)?'video':c.files?'album':'photo'
 function state(){
  const playing=!s.hidden
  return {t:'state',tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?at:-1,
-  paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',loud,beside:flag('beside'),songs:flag('songs'),shuffle:flag('shuffle'),anySongs:musicTV.any,zip:infoTV.text,zipNote:infoTV.status,wakeAt:$('wakeAt').value,sleepAt:$('sleepAt').value,canUpdate:$('offline').textContent,canAdd:true,light:lightTV.state,room:room(),
-  channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,album:!!c.files,look:c.files?.length>1?lookOf(c):undefined})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
+  paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',loud,beside:flag('beside'),songs:flag('songs'),shuffle:flag('shuffle'),anySongs:musicTV.any,zip:infoTV.text,zipNote:infoTV.status,wakeAt:$('wakeAt').value,sleepAt:$('sleepAt').value,canUpdate:$('offline').textContent,canAdd:true,canSort:true,light:lightTV.state,room:room(),
+  channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,album:!!c.files,id:albumTV.idOf(c),look:c.files?.length>1?lookOf(c):undefined})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
 }
 // Space. Chrome always answers "10 GB free" to protect privacy, so the total is an estimate until someone types the real free space
 const SPACE='family-tv-space';let used=0,space=null
@@ -94,6 +94,7 @@ function arrive(line){
   if(o.t==='photos'){if(!holding&&!hold&&!s.hidden&&!isScene()){holding=true;hold=true;clearTimeout(slide)}line.say({t:'photos',list:onScreen()});tell();return}
   if(o.t==='photos-done'){letGo();tell();return}
   if(o.t==='do'){if(Object.hasOwn(actions,o.do))actions[o.do](o.value);tell();return}
+  if(albumTV.hear(o,line))return
   if(o.t==='file')busy=busy.then(async()=>{
    if(!albums.has(o.album))albums.set(o.album,{id:o.album,name:String(o.name||'From my phone').slice(0,40),fresh:[],ids:[],saved:new Set(),channel:Number.isInteger(o.into)?[list[o.into],...list].find(c=>c?.files&&c.name.slice(0,40)===String(o.name).slice(0,40))||null:null,look:o.look})
    album=albums.get(o.album)

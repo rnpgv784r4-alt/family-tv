@@ -232,15 +232,18 @@ const inOrder=l=>l.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:tr
 // Channel memory: a copy of every file is kept in this browser, so a restart doesn't lose them
 const box=()=>new Promise((ok,no)=>{const q=indexedDB.open('family-tv',1);q.onupgradeneeded=()=>q.result.createObjectStore('channels');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})
 // A channel is one file, or a folder: {name, files}. Adding a folder leaves the channels already saved untouched
-const pack=c=>c.files?{name:c.name,look:c.look,files:c.files.map(pack)}:{name:c.name,type:c.type,data:c,fix:c.fix}
-const unpack=r=>r.files?{name:r.name,look:r.look,files:r.files.map(unpack)}:Object.assign(new File([r.data],r.name,{type:r.type}),r.fix?{fix:r.fix}:{})
-async function save(l,added){const db=await box();try{await new Promise((ok,no)=>{const t=db.transaction('channels','readwrite'),c=t.objectStore('channels');t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)
-try{if(!added)c.clear();l.forEach((f,i)=>{if(!added||f==added)c.put(pack(f),i)})}catch(x){t.abort();no(x)}})}finally{db.close()}}
-async function recall(){const db=await box();try{return await new Promise((ok,no)=>{const q=db.transaction('channels').objectStore('channels').getAll();q.onsuccess=()=>ok(q.result.map(unpack));q.onerror=()=>no(q.error)})}finally{db.close()}}
+const pack=c=>c.files?{name:c.name,look:c.look,files:c.files.map(pack)}:{name:c.name,type:c.type,data:c,fix:c.fix,cut:c.cut}
+const unpack=r=>r.files?{name:r.name,look:r.look,files:r.files.map(unpack)}:Object.assign(new File([r.data],r.name,{type:r.type}),r.fix?{fix:r.fix}:{},r.cut?{cut:r.cut}:{})
+// Each saved channel keeps its own number, so changing or removing some leaves the rest alone. New ones go last
+const slots=new WeakMap();let nextSlot=0
+async function save(l,added,gone=[]){const db=await box();try{await new Promise((ok,no)=>{const t=db.transaction('channels','readwrite'),c=t.objectStore('channels');t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)
+try{if(!added){c.clear();nextSlot=0;for(const f of l)slots.set(f,nextSlot++)}else for(const f of gone)if(slots.has(f))c.delete(slots.get(f))
+for(const f of added?l.filter(f=>added.includes(f)):l){if(!slots.has(f))slots.set(f,nextSlot++);c.put(pack(f),slots.get(f))}}catch(x){t.abort();no(x)}})}finally{db.close()}}
+async function recall(){const db=await box();try{return await new Promise((ok,no)=>{const o=db.transaction('channels').objectStore('channels'),k=o.getAllKeys(),q=o.getAll();q.onsuccess=()=>{const l=q.result.map(unpack);l.forEach((c,i)=>{slots.set(c,k.result[i]);nextSlot=Math.max(nextSlot,k.result[i]+1)});ok(l)};q.onerror=()=>no(q.error)})}finally{db.close()}}
 function count(note=''){$('status').textContent=list.length+(list.length==1?' channel':' channels')+note;$('start').hidden=$('clear').hidden=!list.length;$('clear').textContent='Remove all channels';refreshGuide()}
 let stored=false,saving=Promise.resolve()
-async function store(added){const l=list;count(', saving. Please wait before unplugging.')
-saving=saving.catch(()=>{}).then(async()=>{const quick=stored&&added;stored=false;await save(l,quick);stored=true})
+async function store(added,gone){const l=list;count(', saving. Please wait before unplugging.')
+saving=saving.catch(()=>{}).then(async()=>{const quick=stored&&added?[].concat(added):null;stored=false;await save(l,quick,gone);stored=true})
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});await saving;if(list==l)count(', saved')}
 catch(x){if(list==l)count('. They play now, but there was no room to save them, so choose them again after a restart.')}}
 const picked=e=>{const l=inOrder(Array.from(e.target.files));e.target.value='';return l}
@@ -494,9 +497,16 @@ async function fillScreen(c,f,movie,fresh=false){
 }
 let refit;addEventListener('resize',()=>{clearTimeout(refit);refit=setTimeout(()=>{if(!s.hidden&&!isScene()&&url&&list[at]){const c=list[at];fillScreen(c,c.files?c.files[place.get(c)||0]:c,!v.hidden)}},250)})
 function load(){clearTimeout(slide);shutdownScene(!isScene()&&flag('songs'));clearMedia();clearWall();if(isScene()){mountScene();return}const c=list[at];if(c.files&&!place.has(c)&&flag('shuffle'))place.set(c,c.files.indexOf(deck(c)[0]));const f=c.files?c.files[place.get(c)||0]:c;url=URL.createObjectURL(f);const movie=f.type.startsWith('video/')||/\.(mp4|webm|m4v|mov)$/i.test(f.name);img.hidden=movie;v.hidden=!movie;v.loop=!inFolder()
-if(movie){v.src=url;play()}else{img.src=url;later()}s.classList.add('settling');fillScreen(c,f,movie);if(movie)watchBars(c,f);soundtrack()}
+keepTrim(null);if(movie){v.src=url;keepTrim(f);play()}else{img.src=url;later()}s.classList.add('settling');fillScreen(c,f,movie);if(movie)watchBars(c,f);soundtrack()}
 function show(i){const total=list.length+scenes.length;if(!total)return;if((url||isScene())&&total>1)tune();at=(i+total)%total;hold=false;message('CH '+String(at+1).padStart(2,'0')+(isScene()?' · '+current().name:''));load()}
-v.onended=()=>{if(inFolder())advance()}
+v.onended=()=>{if(inFolder())advance();else if(trimmed){v.currentTime=trimmed.from;play()}}
+// A trimmed video starts at its start mark and stops, or starts over, at its end mark
+let trimmed=null,trimTimer
+function keepTrim(f){
+ clearInterval(trimTimer);trimmed=f?.cut||null;if(!trimmed)return
+ const mine=v.src,t=trimmed;v.loop=false;const go=()=>{if(v.src===mine&&v.currentTime<t.from-.05)v.currentTime=t.from};v.readyState>=1?go():v.addEventListener('loadedmetadata',go,{once:true})
+ trimTimer=setInterval(()=>{if(v.src!==mine||trimmed!==t)return clearInterval(trimTimer);if(!v.paused&&!v.seeking&&v.currentTime>=t.to-.04){if(inFolder()){clearInterval(trimTimer);advance()}else v.currentTime=t.from}},50)
+}
 v.onerror=img.onerror=e=>{if(e.target.hasAttribute('src')){badFile();later(2500)}}
 // Timers. The daily times are kept for next time; the sleep button counts down once
 let nap=0,last=Date.now();const NAPS=[0,15,30,60,120]
@@ -609,11 +619,11 @@ $('offline').textContent='Preparing offline files…';navigator.serviceWorker.re
 // A new version starts by itself once nobody is using the TV, and comes back to the same place
 let hurry=false,newer=false,used=Date.now(),started=Date.now();for(const k of ['pointerdown','keydown','change'])addEventListener(k,()=>used=Date.now(),true)
 const PLACE='family-tv-back',calm=20e3
-function canRestart(now=Date.now()){if(newer&&hurry&&(!list.length||stored))return true;return newer&&now-used>calm&&now-started>calm&&!hold&&!document.querySelector('dialog[open]')&&(!list.length||stored)&&!(typeof phoneBusy==='function'&&phoneBusy())&&(s.hidden||!powered||isScene()||v.hidden||v.loop&&now-used>9*calm)}
+function canRestart(now=Date.now()){if(newer&&hurry&&(!list.length||stored))return true;return newer&&now-used>calm&&now-started>calm&&!hold&&!document.querySelector('dialog[open]')&&(!list.length||stored)&&!(typeof phoneBusy==='function'&&phoneBusy())&&(s.hidden||!powered||isScene()||v.hidden||!inFolder()&&now-used>9*calm)}
 function restart(){newer=false;try{const c=current();sessionStorage.setItem(PLACE,JSON.stringify({menu:s.hidden,at,n:isScene()?0:place.get(c)||0,off:!powered,quiet:v.muted,nap}))}catch{return}location.reload()}
 setInterval(()=>{if(canRestart())restart()},1000)
 function comeBack(b){if(b.menu||b.at>=list.length+scenes.length)return;const c=list[b.at];if(c?.files?.length>b.n)place.set(c,b.n);begin(b.at);if(b.quiet&&!v.muted)$('mute').onclick();if(b.nap>Date.now())nap=b.nap;if(b.off)power(false)}
 let back=null;try{back=JSON.parse(sessionStorage.getItem(PLACE));sessionStorage.removeItem(PLACE)}catch{}
 // After a restart, go straight back to the saved channels
 count();recall().then(l=>{if(l.length&&!list.length){let chosen=current();list=l;stored=true;count(', saved');if(back)comeBack(back);else if(s.hidden)begin();else if(chosen)at=list.length+scenes.indexOf(chosen)}}).catch(()=>{})
-</script><script src="remote/qrcode.js"></script><script src="remote/link.js"></script><script src="remote/tv.js"></script></html>
+</script><script src="remote/qrcode.js"></script><script src="remote/link.js"></script><script src="remote/albums-tv.js"></script><script src="remote/tv.js"></script></html>

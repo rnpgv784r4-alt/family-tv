@@ -83,6 +83,7 @@ function lookPicker(box,pick){
 }
 lookPicker($('askLook'),x=>askLook=x);lookPicker($('nowLook'),x=>say('look',x));$('askLook').mark(askLook)
 const say=(d,value)=>line?.ok&&line.say({t:'do',do:d,value})
+window.phoneLink={send:o=>line?.ok&&line.say(o),get state(){return state},get ok(){return !!line?.ok}}
 async function connect(){
  clearTimeout(retryTimer)
  if(line||trying)return
@@ -90,11 +91,11 @@ async function connect(){
  trying=true;help();paint();let l
  try{l=await familyLink.call(tv.id)}catch(e){trying=false;help(HELP[e.message]?e.message:'offline');paint();if(!document.hidden)retryTimer=setTimeout(connect,8000);return}
  line=l
- l.onclose=()=>{const was=l.ok;line=null;trying=false;$('adjustBox').hidden=true;$('adjust').hidden=false;fixing=null;for(const f of waits.values())f({t:'gone'});waits.clear();paint();draw();if(l.refused)help('no');else if(!document.hidden)retryTimer=setTimeout(connect,was?800:8000)}
+ l.onclose=()=>{const was=l.ok;line=null;trying=false;$('adjustBox').hidden=true;$('adjust').hidden=false;fixing=null;for(const f of waits.values())f({t:'gone'});waits.clear();paint();window.phoneAlbums?.lost();draw();if(l.refused)help('no');else if(!document.hidden)retryTimer=setTimeout(connect,was?800:8000)}
  l.onwords=o=>{
   if(o.t==='no'){l.refused=true;l.end();return}
   if(o.t==='welcome'){l.ok=true;trying=false;try{localStorage.setItem(KEY,JSON.stringify(tv))}catch{}help();paint();pump()}
-  if(o.t==='state'){state=o;paint()}
+  if(o.t==='state'){state=o;paint();window.phoneAlbums?.paint()}else window.phoneAlbums?.hear(o)
   if(o.t==='photos')showThumbs(o.list)
   if(['send','got','bad'].includes(o.t)){const f=waits.get(o.id);waits.delete(o.id);f?.(o)}
   if(o.t==='saved'){const b=batches.find(b=>b.id===o.album);if(b){for(const i of b.items)if(o.ids.includes(i.id)){i.done='saved';i.file=null}b.full=o.full;draw()}waits.get('save'+o.album)?.(o);waits.delete('save'+o.album)}
@@ -220,12 +221,12 @@ addEventListener('beforeunload',e=>{if(batches.some(b=>!b.stop&&b.items.some(i=>
 // Looks for a newer version when the app opens or comes back, and switches to it unless something is being sent
 let looked=0
 async function newer(){
- if(document.hidden||Date.now()-looked<60e3||batches.some(b=>!b.stop&&b.items.some(i=>i.done!=='saved'&&i.done!=='bad'))||!$('ask').hidden||!$('adjustBox').hidden||timeDial.open||Date.now()-choosing<30*60e3)return
+ if(document.hidden||Date.now()-looked<60e3||batches.some(b=>!b.stop&&b.items.some(i=>i.done!=='saved'&&i.done!=='bad'))||!$('ask').hidden||!$('adjustBox').hidden||timeDial.open||window.phoneAlbums?.open||Date.now()-choosing<30*60e3)return
  looked=Date.now()
  try{
   const files=['./','remote.js','remote.css','link.js'],get=(f,cache)=>fetch(f,{cache}).then(r=>{if(!r.ok)throw 0;return r.text()})
   const mine=await Promise.all(files.map(f=>get(f,'force-cache'))),now=await Promise.all(files.map(f=>get(f,'no-cache')))
-  if(!now[0].includes('id="statusText"')||mine.every((x,i)=>x===now[i])||!$('ask').hidden||batches.length&&pumping||choosing||timeDial.open)return
+  if(!now[0].includes('id="statusText"')||mine.every((x,i)=>x===now[i])||!$('ask').hidden||batches.length&&pumping||choosing||timeDial.open||window.phoneAlbums?.open)return
   if(Date.now()-(+sessionStorage.getItem('family-tv-new')||0)<30e3)return
   sessionStorage.setItem('family-tv-new',Date.now());location.reload()
  }catch{}
