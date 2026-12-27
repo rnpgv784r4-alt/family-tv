@@ -45,7 +45,7 @@
    <button type="button" class="brass full" id="send">Send to the TV</button><button type="button" class="brown full" id="cancel">Cancel</button>
   </div>
   <div id="batches"></div>
-  <div id="albumsBox" hidden><h2 class="section-heading">On the TV</h2><p class="help">Open an album to move, copy or trim what’s in it.</p><div id="albumList" class="channel-list albums"></div></div>
+  <div id="albumsBox" hidden><h2 class="section-heading">On the TV</h2><p class="help">Open an album to move, copy or trim what’s in it, or choose where a close-up zooms in.</p><div id="albumList" class="channel-list albums"></div></div>
   <div class="settings-card" id="roomCard" hidden><strong class="room-title">Space on the TV</strong><div class="room" role="img" id="roomBar"><i></i></div><p class="help" id="roomText"></p>
    <details><summary>Make this more exact</summary><p class="help">On the tablet, open Settings, then Storage. Type how many GB are free.</p><div class="zip"><input id="freeGB" type="text" inputmode="decimal" maxlength="6" autocomplete="off" aria-label="Free space on the tablet in GB" placeholder="18"><button type="button" class="brass" id="freeSet">Set</button></div></details></div>
  </section>
@@ -90,13 +90,20 @@
 <dialog id="albumBox" class="sheet" aria-labelledby="albumTitle"><header><h2 id="albumTitle"></h2><button type="button" class="brown" id="albumClose">Done</button></header>
  <div class="sheetBody"><p id="albumHint" class="help" role="status"></p><div id="albumGrid"></div></div>
  <footer><p id="albumNote" class="ask-label" role="status"></p>
-  <div id="albumButtons"><button type="button" class="brass" id="moveIt">Move</button><button type="button" class="brass" id="copyIt">Copy</button><button type="button" class="brown" id="trimIt">Trim video</button><button type="button" class="brown" id="showIt">Show on TV</button></div>
+  <div id="albumButtons"><button type="button" class="brass" id="moveIt">Move</button><button type="button" class="brass" id="copyIt">Copy</button><button type="button" class="brown" id="trimIt">Trim video</button><button type="button" class="brown" id="zoomIt">Close-up</button><button type="button" class="brown" id="showIt">Show on TV</button></div>
   <div id="sortBox" hidden><label class="ask-label" for="sortTo" id="sortLabel"></label><select id="sortTo"></select><div id="sortNameBox"><label class="ask-label" for="sortName">Name of the new album</label><input id="sortName" type="text" maxlength="40" autocomplete="off"></div><div class="two-buttons"><button type="button" class="brass" id="sortGo"></button><button type="button" class="brown" id="sortCancel">Cancel</button></div></div></footer></dialog>
 <dialog id="trimBox" class="sheet" aria-labelledby="trimTitle"><header><h2 id="trimTitle">Trim video</h2><button type="button" class="brown" id="trimCancel">Cancel</button></header>
  <div class="sheetBody"><div class="trimFrame"><img id="trimPic" alt="The video at this moment"></div>
   <label for="trimFrom" class="ask-label">Start <b id="fromText"></b></label><div class="range-row"><input id="trimFrom" type="range" min="0" max="1" value="0"></div><div class="nudge"><button type="button" class="brown" data-nudge="from -1">−1 s</button><button type="button" class="brown" data-nudge="from -0.1">−0.1</button><button type="button" class="brown" data-nudge="from 0.1">+0.1</button><button type="button" class="brown" data-nudge="from 1">+1 s</button></div>
   <label for="trimTo" class="ask-label">End <b id="toText"></b></label><div class="range-row"><input id="trimTo" type="range" min="0" max="1" value="1"></div><div class="nudge"><button type="button" class="brown" data-nudge="to -1">−1 s</button><button type="button" class="brown" data-nudge="to -0.1">−0.1</button><button type="button" class="brown" data-nudge="to 0.1">+0.1</button><button type="button" class="brown" data-nudge="to 1">+1 s</button></div></div>
  <footer><p id="trimNote" class="ask-label" role="status"></p><div class="two-buttons"><button type="button" class="brass" id="trimSave">Save</button><button type="button" class="brown" id="trimWhole">Use whole video</button></div></footer></dialog>
+<dialog id="zoomBox" class="sheet" aria-labelledby="zoomTitle"><header><h2 id="zoomTitle">Close-up</h2><button type="button" class="brown" id="zoomCancel">Cancel</button></header>
+ <div class="sheetBody"><p class="help" id="zoomHelp"></p><div class="zoomFrame"><div id="zoomPic"><img alt="" draggable="false"><i id="zoomMark"></i></div></div>
+  <div id="zoomStrip"></div>
+  <label for="zoomSize" class="ask-label">Size of the box</label><div class="range-row"><input id="zoomSize" type="range" min="15" max="100" value="50"></div>
+  <label class="switch"><input type="checkbox" id="zoomSoft"><span>Blur the close-up</span></label>
+  <button type="button" class="brown full" id="zoomAll">Use this spot in every picture</button></div>
+ <footer><p id="zoomNote" class="ask-label" role="status"></p><div class="two-buttons"><button type="button" class="brass" id="zoomSave">Save</button><button type="button" class="brown" id="zoomAuto">Automatic</button></div></footer></dialog>
 <nav class="bottom-nav" aria-label="Pages"><div class="nav-inner two"><button type="button" data-page="photos" aria-current="page"><svg class="icon"><use href="#i-photo"/></svg><span>Photos</span></button><button type="button" data-page="remote"><svg class="icon"><use href="#i-remote"/></svg><span>Remote</span></button></div></nav>
 <input type="file" id="files" accept="image/*,video/*" multiple hidden><input type="file" id="songs" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac" multiple hidden>
 </body></html>

@@ -29,5 +29,12 @@ function closeup(people,pw,ph,shape,o={}){
  }
  return best&&{x:best.x/pw,y:best.y/ph,w:best.w/pw,h:best.h/ph}
 }
-root.closeup=closeup
+// Where a hand-placed close-up is at time t. points: [{t,x,y,w,h}] as fractions of the whole picture file, sorted by t.
+// Between two points it moves steadily from one to the next. The answer is in fractions of "cut" (the file without black bars), in the asked shape and always inside the picture
+function zoomAt(points,t,cut,pw,ph,shape){
+ const l=points;let i=l.findIndex(p=>p.t>=t);if(i<0)i=l.length-1;const b=l[i],a=l[Math.max(0,i-1)],k=b.t>a.t?Math.max(0,Math.min(1,(t-a.t)/(b.t-a.t))):1,mix=f=>f(a)+(f(b)-f(a))*k
+ const main=pw*cut.w/(ph*cut.h),h=Math.max(.08,Math.min(1,main/shape,mix(p=>p.h)/cut.h)),w=h*shape/main,cx=(mix(p=>p.x+p.w/2)-cut.x)/cut.w,cy=(mix(p=>p.y+p.h/2)-cut.y)/cut.h
+ return {x:Math.max(0,Math.min(1-w,cx-w/2)),y:Math.max(0,Math.min(1-h,cy-h/2)),w,h}
+}
+root.closeup=closeup;root.zoomAt=zoomAt
 })(typeof module==='object'&&module.exports?module.exports:window)

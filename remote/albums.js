@@ -15,7 +15,7 @@ function paint(){
  const one=picked.size===1?items.find(i=>picked.has(i.f)):null
  $('albumHint').textContent=picked.size?picked.size+' picked':total?'Tap photos or videos to pick them.'+(items.length<total?' Loading '+items.length+' of '+total+'…':''):'This album is empty.'
  for(const b of $('albumGrid').children)b.setAttribute('aria-pressed',String(picked.has(+b.dataset.f)))
- $('moveIt').disabled=$('copyIt').disabled=!picked.size||busy;$('trimIt').disabled=!one?.movie||busy;$('showIt').disabled=!one||busy
+ $('moveIt').disabled=$('copyIt').disabled=!picked.size||busy;$('trimIt').disabled=!one?.movie||busy;$('zoomIt').hidden=!link.state?.canZoom;$('zoomIt').disabled=!one||busy;$('showIt').disabled=!one||busy
  $('sortBox').hidden=!mode;$('albumButtons').hidden=!!mode
 }
 function tile(i){
@@ -46,9 +46,43 @@ for(const b of document.querySelectorAll('[data-nudge]'))b.onclick=()=>{const [k
 const sendCut=(from,to)=>{for(const b of ['trimSave','trimWhole'])$(b).disabled=true;$('trimNote').textContent='Saving on the TV…';link.send({t:'cut',f:trim.f,from,to})}
 $('trimSave').onclick=()=>trim.from<.05&&trim.to>trim.len-.05?sendCut(0,0):sendCut(trim.from,trim.to);$('trimWhole').onclick=()=>sendCut(0,0)
 const closeTrim=()=>{trim=null;if($('trimBox').open)$('trimBox').close()};$('trimCancel').onclick=closeTrim;$('trimBox').addEventListener('cancel',()=>trim=null)
+// Close-ups. Shows pictures from the video, each with a box where the TV zooms in. Drag the box to move it
+let zoom=null,zoomT,zoomBeat
+const say=t=>$('zoomNote').textContent=t,lock=x=>{for(const b of ['zoomSave','zoomAuto','zoomAll','zoomSize','zoomSoft'])$(b).disabled=x}
+$('zoomIt').onclick=()=>{const i=items.find(i=>picked.has(i.f));zoom={f:i.f,movie:i.movie,spots:[],n:0,on:0};$('zoomPic').querySelector('img').removeAttribute('src');$('zoomPic').style.width=$('zoomPic').style.height='0';$('zoomStrip').replaceChildren();$('zoomHelp').textContent='';say('Getting pictures from the TV…');lock(true);$('zoomBox').showModal();link.send({t:'spots',f:i.f});clearTimeout(zoomT);zoomT=setTimeout(()=>zoom&&!zoom.n&&say('The TV isn’t answering. Close this and try again.'),25000);clearInterval(zoomBeat);zoomBeat=setInterval(()=>link.send({t:'still-here'}),12000)}
+const closeZoom=()=>{if(!zoom)return;zoom=null;clearTimeout(zoomT);clearInterval(zoomBeat);if($('zoomBox').open)$('zoomBox').close()}
+$('zoomCancel').onclick=()=>{closeZoom();link.send({t:'spots-done'})};$('zoomBox').addEventListener('cancel',e=>{e.preventDefault();$('zoomCancel').onclick()})
+const most=()=>Math.min(1,zoom.main/zoom.shape),boxOf=(cx,cy,h)=>{h=Math.max(.15*most(),Math.min(most(),h));const w=h*zoom.shape/zoom.main;return {x:Math.max(0,Math.min(1-w,cx-w/2)),y:Math.max(0,Math.min(1-h,cy-h/2)),w,h}}
+const put=(e,b)=>{for(const [k,x] of [['left',b.x],['top',b.y],['width',b.w],['height',b.h]])e.style[k]=x*100+'%'}
+function showZoom(){
+ const p=zoom.spots[zoom.on];if(!p)return;const frame=$('zoomPic').parentNode,h=Math.min(frame.clientHeight,frame.clientWidth/zoom.main);$('zoomPic').style.width=h*zoom.main+'px';$('zoomPic').style.height=h+'px';const i=$('zoomPic').querySelector('img');if(i.src!==p.pic)i.src=p.pic
+ put($('zoomMark'),p.box);$('zoomSize').value=p.box.h/most()*100;$('zoomSize').style.setProperty('--fill',($('zoomSize').value-15)/85*100+'%')
+ ;[...$('zoomStrip').children].forEach((b,n)=>{b.setAttribute('aria-pressed',String(n===zoom.on));put(b.querySelector('i'),zoom.spots[n].box)})
+}
+const move=(box,p=zoom.spots[zoom.on])=>{p.box=box;p.sure=true;showZoom();say('Tap Save to keep it.')}
+let grab=null;const spotAt=e=>{const r=$('zoomPic').getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]}
+$('zoomPic').onpointerdown=e=>{const p=zoom?.spots[zoom.on];if(!p||$('zoomSize').disabled)return;e.preventDefault();$('zoomPic').setPointerCapture(e.pointerId);const [x,y]=spotAt(e),b=p.box,cx=b.x+b.w/2,cy=b.y+b.h/2,inside=x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;grab=inside?[cx-x,cy-y]:[0,0];if(!inside)move(boxOf(x,y,b.h))}
+$('zoomPic').onpointermove=e=>{if(!grab||!zoom)return;const [x,y]=spotAt(e);move(boxOf(x+grab[0],y+grab[1],zoom.spots[zoom.on].box.h))}
+$('zoomPic').onpointerup=$('zoomPic').onpointercancel=()=>grab=null
+$('zoomSize').oninput=()=>{const b=zoom.spots[zoom.on].box;move(boxOf(b.x+b.w/2,b.y+b.h/2,$('zoomSize').value/100*most()))}
+const soften=()=>$('zoomMark').classList.toggle('soft',$('zoomSoft').checked);$('zoomSoft').onchange=soften
+$('zoomAll').onclick=()=>{const b=zoom.spots[zoom.on].box;for(const p of zoom.spots)move({...b},p);say('Every picture uses this spot now. Tap Save to keep it.')}
+$('zoomSave').onclick=()=>{lock(true);say('Saving on the TV…');link.send({t:'zoom',f:zoom.f,soft:$('zoomSoft').checked,points:zoom.spots.map(p=>({at:p.at,...p.box}))})}
+$('zoomAuto').onclick=()=>{lock(true);say('Saving on the TV…');link.send({t:'zoom',f:zoom.f,soft:$('zoomSoft').checked,points:null})}
+function heardZoom(o){
+ if(!zoom||o.f&&o.f!==zoom.f)return
+ if(o.t==='spots'){if(o.why){zoom.n=-1;say(o.why==='fits'?'This one fills most of the TV screen by itself, so there’s no room for a close-up beside it.':o.why==='gone'?WHY.gone:'The TV can’t open this one.');return}Object.assign(zoom,{n:o.n,main:o.main,shape:o.shape,own:o.own});$('zoomSoft').checked=!!o.soft;soften();$('zoomHelp').textContent=zoom.movie?'The box is what the TV zooms in on. Drag it to a better spot in any picture. In between, the zoom glides from one to the next.':'The box is what the TV zooms in on. Drag it to a better spot.';$('zoomAll').hidden=$('zoomStrip').hidden=o.n<2}
+ if(o.t==='spot'){
+  if(o.i!==zoom.spots.length)return;const near=zoom.spots.findLast(p=>p.sure)?.box,p={at:o.at,pic:o.pic,sure:!!o.box,box:o.box||(near?{...near}:boxOf(.5,.42,most()*.6))};if(o.box)for(const q of zoom.spots)if(!q.sure&&!zoom.spots.some(z=>z.sure))q.box={...o.box}
+  zoom.spots.push(p);const b=document.createElement('button'),i=new Image(),m=document.createElement('i'),n=o.i;b.type='button';b.style.width=76*Math.max(.45,zoom.main)+'px';b.setAttribute('aria-label','Picture '+(n+1)+(zoom.movie?', at '+time(o.at):''));i.src=o.pic;i.alt='';b.append(i,m);b.onclick=()=>{zoom.on=n;showZoom()};$('zoomStrip').append(b);showZoom()
+  if(zoom.spots.length<zoom.n)say('Getting pictures from the TV… '+zoom.spots.length+' of '+zoom.n);else{lock(false);$('zoomAuto').disabled=!zoom.own;say(zoom.own?'You placed this one. Automatic goes back to finding people.':zoom.spots.some(q=>q.sure)?'These are the spots the TV picked.':'The TV didn’t find anyone here, so place the box yourself.')}
+ }
+ if(o.t==='zoomed'){if(!o.ok){lock(false);say(WHY[o.why]||'That didn’t work. Try again.');return}closeZoom();$('albumNote').textContent=o.own?'Saved. '+($('zoomSoft').checked?'The close-up is blurred.':'The TV zooms in where you put the box.'):'The TV picks the spot by itself again.';link.send({t:'spots-done'})}
+}
 const WHY={full:'There isn’t enough room on the TV for that. Nothing was changed.',gone:'That isn’t on the TV anymore. Close this and open the album again.'}
-window.phoneAlbums={get open(){return !!open},paint:listAlbums,lost(){closeTrim();if(open){open=null;clearTimeout(waitT);if($('albumBox').open)$('albumBox').close()}listAlbums()},
+window.phoneAlbums={get open(){return !!open},paint:listAlbums,lost(){closeTrim();closeZoom();if(open){open=null;clearTimeout(waitT);if($('albumBox').open)$('albumBox').close()}listAlbums()},
  hear(o){
+  if(['spots','spot','zoomed'].includes(o.t))return heardZoom(o)
   if(o.t==='album'){if(!open||o.id!==open.id||o.at!==items.length)return;total=o.total;items.push(...o.items);$('albumGrid').append(...o.items.map(tile));paint();if(o.items.length&&items.length<total)ask(items.length);else clearTimeout(waitT)}
   if(o.t==='shifted'){busy=false;if(!open)return;if(!o.ok){$('albumNote').textContent=WHY[o.why]||'That didn’t work. Try again.';paint();return}
    const text=files(o.n)+(o.copy?' copied to ':' moved to ')+o.name+'.'+(o.had?' '+(o.had===o.n&&o.n===1?'It was':o.had+(o.had===1?' was':' were'))+' already there, so nothing was added twice.':'')

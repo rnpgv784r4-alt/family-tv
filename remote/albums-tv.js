@@ -30,7 +30,7 @@ async function thumb(f){
  }catch(e){}
  if(pic)small.set(f,pic);return pic
 }
-const copyOf=f=>{const c=new File([f],f.name,{type:f.type});if(f.fix)c.fix={...f.fix};if(f.cut)c.cut={...f.cut};return c}
+const copyOf=f=>{const c=new File([f],f.name,{type:f.type});if(f.fix)c.fix={...f.fix};if(f.cut)c.cut={...f.cut};if(f.zoom)c.zoom=f.zoom.map(p=>({...p}));if(f.soft)c.soft=true;return c}
 // Puts the picture and the counters right after files came or went
 function settle(scene,playing,cur,file){
  if(scene)at=list.length+scenes.indexOf(scene);else{const i=list.indexOf(cur);at=i>=0?i:Math.min(at,list.length+scenes.length-1)}
@@ -62,15 +62,53 @@ async function cut(o){
  small.delete(f);if(!s.hidden&&!isScene()&&list[at]===c&&(!c.files||c.files[place.get(c)||0]===f))load()
  await store(c);if(stored)return {ok:true,cut:f.cut||null};if(before)f.cut=before;else delete f.cut;return {ok:false,why:'full'}
 }
+// Close-ups by hand. Sends pictures from the video, each with the box the TV zooms in on
+const owner=f=>list.find(c=>c.files?c.files.includes(f):c===f),used=new WeakMap();let wantSpots=0
+const cropped=(el,W,H,q,box)=>{const w=W*q.w,h=H*q.h,k=Math.min(1,box/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(el,q.x*W,q.y*H,w,h,0,0,c.width,c.height);return c}
+const toTime=async(el,t)=>{if(Math.abs(el.currentTime-t)<.01)return true;const there=until(el,'seeked');el.currentTime=t;return there}
+async function barsIn(f,el,times){ // black bars that are part of the file, when the TV hasn't met them yet
+ if(boxes.has(f))return boxes.get(f);const seen=[];for(const t of times)if(await toTime(el,t)){const c=document.createElement('canvas');c.width=240;c.height=136;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(el,0,0,240,136);const b=findBars(g.getImageData(0,0,240,136).data,240,136);if(b)seen.push(b)}
+ if(seen.length>1&&seen.every(b=>sameBox(b,seen[0]))&&seen[0].w*seen[0].h<1){boxes.set(f,seen[0]);return seen[0]}return FULL
+}
+function spots(f,line){
+ const turn=++wantSpots,stop=()=>turn!==wantSpots||!line.open,no=why=>line.say({t:'spots',f:f?idOf(f):0,why}),wide=innerWidth/innerHeight;if(!f)return no('gone')
+ const movie=movieFile(f);let el,W,H,q=FULL,times=[0],shape,u
+ const one=async i=>{
+  if(stop())return;let box=null
+  if(movie){const x=await openFilm(f);if(!x.good||stop())return;el=x.el;await toTime(el,times[i])}
+  if(f.zoom)box=zoomAt(f.zoom,times[i],q,W,H,shape)
+  else{const pw=W*q.w,ph=H*q.h,l=movie?await peopleTV.look(el,[q.x*W,q.y*H,pw,ph]):await peopleTV.find(f);if(stop())return;box=l.length?closeup(l,pw,ph,shape,movie?{least:Math.min(200,ph*.3)}:{}):null}
+  line.say({t:'spot',f:idOf(f),i,at:times[i],pic:cropped(el,W,H,q,520).toDataURL('image/jpeg',.72),box})
+ }
+ queue(async()=>{
+  if(stop())return
+  try{
+   if(movie){
+    const x=await openFilm(f);if(!x.good)return no('bad');el=x.el;W=el.videoWidth;H=el.videoHeight
+    const from=f.cut?.from||0,to=Math.min(f.cut?.to??el.duration,el.duration),n=Math.max(3,Math.min(8,Math.round((to-from)/3)));times=Array.from({length:n},(_,i)=>from+(to-from)*(i+.5)/n);q=await barsIn(f,el,[times[0],times[n>>1],times[n-1]])
+   }else{el=new Image();u=URL.createObjectURL(f);el.src=u;await el.decode();W=el.naturalWidth;H=el.naturalHeight}
+  }catch(e){return no('bad')}finally{if(u)URL.revokeObjectURL(u)}
+  if(stop())return;const main=W*q.w/(H*q.h);if(!roomFor(main,wide))return no('fits');shape=wide-main;used.set(f,q)
+  line.say({t:'spots',f:idOf(f),n:times.length,main,shape,own:!!f.zoom,soft:!!f.soft,movie});for(let i=0;i<times.length;i++)queue(()=>one(i).catch(()=>{}))
+ })
+}
+async function zoom(f,points,soft){
+ const c=f&&owner(f);if(!c)return {ok:false,why:'gone'};const before=f.zoom,wasSoft=f.soft,q=used.get(f)||FULL,num=(x,a,b)=>Math.max(a,Math.min(b,+x||0));let l=null
+ if(Array.isArray(points)&&points.length)l=points.slice(0,12).map(p=>({t:num(p.at,0,1e6),x:q.x+num(p.x,0,1)*q.w,y:q.y+num(p.y,0,1)*q.h,w:num(p.w,.02,1)*q.w,h:num(p.h,.02,1)*q.h})).sort((a,b)=>a.t-b.t)
+ setZoom(c,f,l,!!soft);await store(c);if(stored)return {ok:true,own:!!l};setZoom(c,f,before,wasSoft);return {ok:false,why:'full'}
+}
 let wantFrame=0,wantAlbum=0
 window.albumTV={idOf,
  // Returns true when the message was one of ours
  hear(o,line,tell){
   const find=id=>{for(const c of list){const f=c.files?c.files.find(f=>idOf(f)===id):idOf(c)===id?c:null;if(f)return f}}
   if(o.t==='album'){const turn=++wantAlbum;queue(async()=>{if(turn!==wantAlbum)return;const l=filesIn(o.id),items=[];for(const f of l.slice(o.at,o.at+4))items.push({f:idOf(f),name:f.name,movie:movieFile(f),cut:f.cut||null,pic:await thumb(f)});line.say({t:'album',id:o.id,at:o.at,total:l.length,items})});return true}
-  if(o.t==='album-done'){wantAlbum++;wantFrame++;queue(closeFilm);return true}
+  if(o.t==='album-done'){wantAlbum++;wantFrame++;wantSpots++;queue(closeFilm);return true}
   if(o.t==='film'){const f=find(o.f),turn=++wantFrame;queue(async()=>{if(turn!==wantFrame)return;if(!f||!(await openFilm(f)).good)return line.say({t:'film',f:o.f,bad:true});line.say({t:'film',f:o.f,len:film.el.duration,cut:f.cut||null})});return true}
   if(o.t==='frame'){const f=find(o.f),turn=++wantFrame;queue(async()=>{if(f&&turn===wantFrame)line.say({t:'frame',f:o.f,at:o.at,pic:await still(f,o.at,420,false)})});return true}
+  if(o.t==='spots'){spots(find(o.f),line);return true}
+  if(o.t==='spots-done'){wantSpots++;queue(closeFilm);return true}
+  if(o.t==='zoom'){zoom(find(o.f),o.points,o.soft).catch(()=>({ok:false})).then(r=>line.say({t:'zoomed',f:o.f,...r}));return true}
   if(o.t==='shift'){shift({...o,files:[].concat(o.files||[])}).catch(()=>({ok:false})).then(r=>{tell?.();line.say({t:'shifted',...r})});return true}
   if(o.t==='cut'){cut(o).catch(()=>({ok:false})).then(r=>line.say({t:'cut',f:o.f,...r}));return true}
   if(o.t==='show-file'){const i=list.findIndex(c=>c.files?c.files.some(f=>idOf(f)===o.f):idOf(c)===o.f);if(i>=0){const c=list[i];if(c.files){place.set(c,c.files.findIndex(f=>idOf(f)===o.f));shown.get(c)?.clear()}if(!powered)power(true);s.hidden?startChannel(i):show(i)}return true}
