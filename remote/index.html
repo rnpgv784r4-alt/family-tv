@@ -33,6 +33,8 @@
     <symbol id="i-rew" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 5v14L2 12zM22 5v14l-10-7z"/></symbol>
     <symbol id="i-fwd" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 5v14l10-7zM2 5v14l10-7z"/></symbol>
     <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l11-2.5V15.5"/><circle cx="6.3" cy="18" r="2.7"/><circle cx="17.3" cy="15.5" r="2.7"/></symbol>
+    <symbol id="i-adjust" viewBox="0 0 24 24"><path d="M4 7h8m5 0h3M4 17h3m5 0h8"/><circle cx="14.5" cy="7" r="2.4"/><circle cx="9.5" cy="17" r="2.4"/></symbol>
+    <symbol id="i-go" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
     <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.9" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 8h18v11.5H3zM3 8l3-4h12l3 4M9.5 12h5"/></symbol>
 </defs></svg>
@@ -45,7 +47,7 @@
  <section id="remotePage" class="plate" aria-label="Remote">
   <button type="button" id="preview" aria-label="What’s on the TV. Opens the channel guide"><span class="tube"><img id="shot" alt="" hidden><span id="shotEmpty">Not connected</span><canvas id="static" width="160" height="94" hidden></canvas><i class="glass"></i><small id="shotKind" hidden></small><small id="volShow" hidden></small><span class="led"><small>CH</small> <b id="ch">--</b></span></span></button>
   <p id="now"></p>
-  <div id="jogModes" role="group" aria-label="What the dial moves"><button type="button" class="chip" id="jogItems" aria-pressed="true">Pictures</button><button type="button" class="chip" id="jogFilm" aria-pressed="false">In this video</button><button type="button" class="chip" id="soundIt">This video</button></div>
+  <div id="jogModes" role="group" aria-label="What the dial moves"><button type="button" class="chip" id="jogItems" aria-pressed="true">Pictures</button><button type="button" class="chip" id="jogFilm" aria-pressed="false">In this video</button></div>
   <div id="jog" class="deck">
    <div class="rocker"><label class="key " id="chUp" data-do="next"><input type="checkbox" switch role="button" aria-label="Next channel"><svg class="icon"><use href="#i-up"/></svg></label><span>CH</span><label class="key " id="chDown" data-do="previous"><input type="checkbox" switch role="button" aria-label="Previous channel"><svg class="icon"><use href="#i-down"/></svg></label></div>
    <div class="dialWrap"><div id="jogDial" role="slider" tabindex="0" aria-label="Turn to go back or forward. Press to play or pause" aria-valuenow="0"><i class="knurl"></i><i class="metal"></i><i id="jogKnob"></i><svg class="icon press" id="dialIcon"><use href="#i-pause"/></svg><input type="checkbox" switch id="jogFeel" tabindex="-1" aria-hidden="true"></div></div>
@@ -53,7 +55,7 @@
   </div>
   <p id="jogNote" class="sr" role="status"></p>
   <div class="transport"><label class="key" id="backKey"><input type="checkbox" switch role="button" id="jogBack" aria-label="Previous"><svg class="icon"><use href="#i-rew"/></svg></label><label class="key " id="pause" data-do="pause"><input type="checkbox" switch role="button" aria-label="Play or pause"><svg class="icon"><use href="#i-pause"/></svg><span class="sr">Pause</span></label><label class="key" id="onKey"><input type="checkbox" switch role="button" id="jogOn" aria-label="Next"><svg class="icon"><use href="#i-fwd"/></svg></label></div>
-  <div class="trio"><label class="key " id="mute" data-do="mute"><input type="checkbox" switch role="button" aria-label="Mute or unmute"><svg class="icon"><use href="#i-mute"/></svg><span>Mute</span></label><label class="key " id="sleepIt" ><input type="checkbox" switch role="button" aria-label="Sleep timer"><svg class="icon"><use href="#i-moon"/></svg><span id="sleepSaid">Sleep</span></label><label class="key " id="pictureIt" ><input type="checkbox" switch role="button" aria-label="How this channel looks"><svg class="icon"><use href="#i-photo"/></svg><span>Picture</span></label></div>
+  <div class="trio"><label class="key " id="mute" data-do="mute"><input type="checkbox" switch role="button" aria-label="Mute or unmute"><svg class="icon"><use href="#i-mute"/></svg><span>Mute</span></label><label class="key " id="sleepIt" ><input type="checkbox" switch role="button" aria-label="Sleep timer"><svg class="icon"><use href="#i-moon"/></svg><span id="sleepSaid">Sleep</span></label><label class="key " id="pictureIt" ><input type="checkbox" switch role="button" aria-label="Adjust the photo or video on the TV"><svg class="icon"><use href="#i-adjust"/></svg><span>Adjust</span></label></div>
  </section>
 
  <section id="channelsPage" class="page" aria-label="Channels" hidden>
@@ -88,19 +90,32 @@
  <section id="settingsPage" class="page" aria-label="Settings" hidden>
   <details name="set" id="setPicture"><summary>Picture and transitions<span id="sumPicture"></span></summary><div class="in"><div id="picturePart">
    <p id="pictureNote" class="help" hidden>Pick a channel first.</p>
-   <div id="lookBox" hidden><div id="nowLook"></div></div>
-   <div id="nowBox"><p class="ask-label" id="nowWhat"></p><label class="switch" id="deepRow"><input type="checkbox" id="deepOn"><span>Make this photo 3D</span></label><p class="help" id="deepNote" role="status"></p><div id="deepBox" hidden><p class="ask-label">How strong</p><div class="three" id="deepPower" role="group" aria-label="How strong the 3D is"><button type="button" data-power="soft">Gentle</button><button type="button" data-power="normal">Normal</button><button type="button" data-power="strong">Strong</button></div></div><button type="button" class="brown full" id="zoomNow" hidden>Edit the close-up</button><div class="two-buttons"><button type="button" class="brown" id="toLoops">Add to Loops</button><button type="button" class="brown" id="toDemo">Add to Demo</button></div><p class="help" id="addNote" role="status"></p><div id="moodNow" hidden><label class="ask-label" for="moodKind">For the music, the TV sees</label><select id="moodKind"><option value="">Let the TV decide</option><option value="city">City</option><option value="nature">Nature</option><option value="kids">Little kids</option><option value="other">Something else</option></select><p class="help" id="moodSaid" role="status"></p></div></div>
-   <button type="button" class="brass full" id="adjust">Adjust a photo</button>
-  <div id="adjustBox" class="settings-card" hidden>
-   <p class="ask-label" id="pickPhoto">Tap the photo to change</p><div class="thumbs" id="thumbs"></div>
+   <div id="nowBox">
+    <div id="nowHead"><span class="pic" id="nowPic"></span><p><strong id="nowWhat"></strong><small id="nowFrom"></small></p></div>
+    <details name="adj" id="adjSound"><summary>Sound<span id="sumLoud"></span></summary><div class="in">
+     <label for="soundGain" class="ask-label">How loud: <b id="soundSaid"></b></label><div class="range-row"><input id="soundGain" type="range" min="-12" max="12" step="1" value="0"></div>
+     <details class="inner" id="noiseBox"><summary>Background noise<span id="noiseSaid"></span></summary><div class="in"><div class="four" id="soundClean" role="group" aria-label="Remove background noise"><button type="button" data-clean="0">Leave it</button><button type="button" data-clean="1">Light</button><button type="button" data-clean="2">Medium</button><button type="button" data-clean="3">Strong</button></div>
+     <p class="help">Takes out steady noise like wind, a fan or hiss. Strong can make voices sound a little hollow.</p></div></details>
+     <button type="button" class="brown full" id="overIt" aria-pressed="false" disabled>♫ Play music over this video</button></div></details>
+    <details name="adj" id="adjLight"><summary>Light and color</summary><div class="in" id="adjustBox"><p class="ask-label" id="pickPhoto">Tap the photo to change</p><div class="thumbs" id="thumbs"></div>
    <div id="sliders" hidden>
     <div class="two-buttons"><button type="button" class="sage control" id="fixAuto">Auto</button><button type="button" class="brown control" id="fixNone">Original</button></div>
     <label>Brightness<input type="range" min="-100" max="100" value="0" data-fix="b"></label><label>Contrast<input type="range" min="-100" max="100" value="0" data-fix="c"></label><label>Warmth<input type="range" min="-100" max="100" value="0" data-fix="w"></label><label>Color<input type="range" min="-100" max="100" value="0" data-fix="s"></label>
     <p class="help">Watch the TV while you slide. It saves by itself, and the original isn’t changed.</p>
    </div>
-   <button type="button" class="brass full" id="adjustDone">Done</button>
-  </div>
-   <button type="button" class="brown full" id="turn" data-do="turn"><svg class="icon"><use href="#i-eye"/></svg><span>Slow pan</span></button></div></div></details>
+    </div></details>
+    <button type="button" class="line" id="zoomNow" hidden><strong>Close-up</strong><span id="sumZoom"></span><svg class="icon"><use href="#i-go"/></svg></button>
+    <button type="button" class="line" id="trimNow" hidden><strong>Trim</strong><span id="sumTrim"></span><svg class="icon"><use href="#i-go"/></svg></button>
+    <details name="adj" id="adjDeep"><summary>3D<span id="sumDeep"></span></summary><div class="in"><label class="switch" id="deepRow"><input type="checkbox" id="deepOn"><span>Make this photo 3D</span></label><p class="help" id="deepNote" role="status"></p><div id="deepBox" hidden><p class="ask-label">How strong</p><div class="three" id="deepPower" role="group" aria-label="How strong the 3D is"><button type="button" data-power="soft">Gentle</button><button type="button" data-power="normal">Normal</button><button type="button" data-power="strong">Strong</button></div></div></div></details>
+    <details name="adj" id="adjSmooth"><summary>Smoothness<span id="sumSmooth"></span></summary><div class="in" id="smoothBox"><p class="help" id="smoothSaid" role="status"></p><button type="button" class="brown full" id="smoothIt">Make a smoother copy</button><button type="button" class="brown full" id="smoothBack" hidden>Go back to the original</button></div></details>
+    <details name="adj" id="adjMood" hidden><summary>Music that fits<span id="sumMood"></span></summary><div class="in"><div id="moodNow"><label class="ask-label" for="moodKind">For the music, the TV sees</label><select id="moodKind"><option value="">Let the TV decide</option><option value="city">City</option><option value="nature">Nature</option><option value="kids">Little kids</option><option value="other">Something else</option></select><p class="help" id="moodSaid" role="status"></p></div></div></details>
+    <details name="adj" id="adjPlace"><summary>Loops, Demo and album<span id="sumPlace"></span></summary><div class="in"><div class="two-buttons"><button type="button" class="brown" id="toLoops">Add to Loops</button><button type="button" class="brown" id="toDemo">Add to Demo</button></div><button type="button" class="brown full" id="homeThis">Open its album</button></div></details>
+    <button type="button" class="line danger" id="eraseNow"><strong id="eraseWord">Delete from the TV</strong></button>
+   </div>
+   <h3 class="rule" id="albumRule">The whole album</h3>
+   <details name="adj" id="adjLook"><summary>How it looks<span id="sumLook"></span></summary><div class="in"><div id="lookBox" hidden><div id="nowLook"></div></div>
+   <button type="button" class="brown full" id="turn" data-do="turn"><svg class="icon"><use href="#i-eye"/></svg><span>Slow pan</span></button></div></details>
+   <p id="addNote" role="status"></p></div></div></details>
   <details name="set" id="setLight"><summary>Brightness<span id="sumLight"></span></summary><div class="in"><div class="volume-panel tactile"><button type="button" class="step" id="dayLess" aria-label="Day darker">−</button><div><label for="dayLight">Day brightness <small id="dayNow" hidden>on now</small></label><div class="range-row"><input id="dayLight" type="range" min="10" max="100" value="100"><output id="dayValue" for="dayLight">100%</output></div></div><button type="button" class="step" id="dayMore" aria-label="Day brighter">+</button></div>
   <div class="volume-panel tactile"><button type="button" class="step" id="nightLess" aria-label="Night darker">−</button><div><label for="nightLight">Night brightness <small id="nightNow" hidden>on now</small></label><div class="range-row"><input id="nightLight" type="range" min="10" max="100" value="100"><output id="nightValue" for="nightLight">100%</output></div></div><button type="button" class="step" id="nightMore" aria-label="Night brighter">+</button></div>
   <div class="daily"><div><span id="dayAtName">Day starts at</span><button type="button" class="brown time" id="dayAt" aria-describedby="dayAtName"></button></div><div><span id="nightAtName">Night starts at</span><button type="button" class="brown time" id="nightAt" aria-describedby="nightAtName"></button></div></div>
@@ -151,13 +166,6 @@
  <footer><p id="zoomNote" class="ask-label" role="status"></p><div class="two-buttons"><button type="button" class="brass" id="zoomSave">Save</button><button type="button" class="brown" id="zoomAuto">Automatic</button></div></footer></dialog>
 <dialog id="shelf" class="low" aria-labelledby="shelfTitle"><header><h2 id="shelfTitle"></h2><button type="button" class="brown" id="shelfClose">Done</button></header><div id="shelfBody"></div></dialog>
 <dialog id="chanBox" class="low" aria-labelledby="chanTitle"><header><h2 id="chanTitle"></h2><button type="button" class="brown" id="chanClose">Done</button></header><div class="lowBody"><div id="chanLook"></div><button type="button" class="brown full" id="chanSongs">Songs for this album</button><button type="button" class="brown full" id="chanOpen">Open the album</button></div></dialog>
-<dialog id="soundBox" class="low" aria-labelledby="soundTitle"><header><h2 id="soundTitle">This video</h2><button type="button" class="brown" id="soundClose">Done</button></header><div class="lowBody"><p class="help" id="soundName"></p>
- <label for="soundGain" class="ask-label">How loud: <b id="soundSaid"></b></label><div class="range-row"><input id="soundGain" type="range" min="-12" max="12" step="1" value="0"></div>
- <p class="ask-label">Remove background noise</p><div class="four" id="soundClean" role="group" aria-label="Remove background noise"><button type="button" data-clean="0">Off</button><button type="button" data-clean="1">Light</button><button type="button" data-clean="2">Medium</button><button type="button" data-clean="3">Strong</button></div>
- <p class="help">Works on steady noise like wind, a fan or hiss. Strong can make voices sound a little hollow.</p>
- <div id="placeBox" class="two-buttons"><button type="button" class="brown" id="loopThis">Add to Loops</button><button type="button" class="brown" id="homeThis">Open its album</button></div><p class="help" id="placeNote" role="status"></p>
- <div id="smoothBox"><p class="ask-label">Smoothness</p><p class="help" id="smoothSaid" role="status"></p><button type="button" class="brown full" id="smoothIt">Make a smoother copy</button><button type="button" class="brown full" id="smoothBack" hidden>Go back to the original</button></div>
- <button type="button" class="brown full" id="overIt" aria-pressed="false" disabled>♫ Play music over this video</button><p class="ask-label" id="soundNote" role="status"></p></div></dialog>
 <dialog id="demoBox" class="sheet" aria-labelledby="demoTitle"><header><h2 id="demoTitle">Your demo</h2><button type="button" class="brown" id="demoClose">Done</button></header>
  <div class="sheetBody"><label for="demoWords" class="ask-label">Opening words on the TV</label><input id="demoWords" type="text" maxlength="60" autocomplete="off" placeholder="Living pictures, for any time of day">
   <h2 class="rule">Your clips</h2><p class="help" id="demoClipHelp"></p><div id="demoClips"></div>

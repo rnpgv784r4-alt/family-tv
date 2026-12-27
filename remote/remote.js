@@ -29,7 +29,7 @@ function paint(){
  $('deepNote').textContent=state.deepNote||'';$('lookBox').hidden=off||!c.look;if(c?.look)$('nowLook').mark(c.look)
  for(const k of ['volume','softer','louder'])block($(k),!on)
  if(Date.now()-moved>1200)showVolume(state.loud??100)
- $('adjust').disabled=off||state.scene;$('adjust').textContent=state.film?'Adjust this video':'Adjust a photo';$('pictureNote').hidden=!off;if(off&&!$('adjustBox').hidden)closeAdjust()
+ $('pictureNote').hidden=!off;if($('adjLight').open){if(off||state.scene)$('adjLight').open=false;else if(lightFor!==state.cur&&line?.ok&&!askingLight)openAdjust()}
  takeTimes();showRoom();showLight();$('everyRow').hidden=!on||state?.songEvery===undefined;if(document.activeElement!==$('songEvery'))$('songEvery').value=String(state.songEvery??1);$('musicRow').hidden=!on||state?.music===undefined;if(!$('musicRow').hidden&&Date.now()-musicAt>1500)showMusic(state.music);$('overIt').disabled=!on||!state.film;$('overIt').setAttribute('aria-pressed',String(!!state.over));$('overIt').textContent=state.over?'♫ Music plays over this video':'♫ Play music over this video';jog.show(on&&!!state.canStep,!!state.film,state.sought)
  $('tvUpdate').disabled=!on||state.canUpdate===undefined;if(!asked)$('tvUpdateNote').textContent=on&&state.canUpdate===undefined?'This TV needs one update by hand: close Family TV on the tablet and open it again.':'';else if(on)$('tvUpdateNote').textContent=/^(Update ready|Preparing)/.test(state.canUpdate)?'Updating. The TV restarts by itself…':Date.now()-asked>25e3?'The TV is up to date.':'Looking for an update…'
  for(const k of ['songs','beside','shuffle','even']){$(k+'On').disabled=!on||state[k]===undefined;$(k+'On').checked=!!state[k]}
@@ -89,7 +89,7 @@ function lookPicker(box,pick){
 window.lookPicker=lookPicker;lookPicker($('askLook'),x=>askLook=x);lookPicker($('nowLook'),x=>say('look',x));$('askLook').mark(askLook)
 const say=(d,value)=>line?.ok&&line.say({t:'do',do:d,value})
 jog.turn=(k,n)=>say(k,n)
-window.phoneLink={do:say,files:n=>files(n),page,closeAdjust:()=>{if(!$('adjustBox').hidden)closeAdjust()},songsFor(id){songsFor=id;choosing=Date.now();$('songs').click()},send:o=>line?.ok&&line.say(o),drop:()=>line?.end(),get state(){return state},get ok(){return !!line?.ok}}
+window.phoneLink={do:say,files:n=>files(n),page,closeAdjust:()=>{$('adjLight').open=false},songsFor(id){songsFor=id;choosing=Date.now();$('songs').click()},send:o=>line?.ok&&line.say(o),drop:()=>line?.end(),get state(){return state},get ok(){return !!line?.ok}}
 async function connect(){
  clearTimeout(retryTimer)
  if(line||trying)return
@@ -97,7 +97,7 @@ async function connect(){
  trying=true;help();paint();let l
  try{l=await familyLink.call(tv.id)}catch(e){trying=false;help(HELP[e.message]?e.message:'offline');paint();if(!document.hidden)retryTimer=setTimeout(connect,8000);return}
  line=l
- l.onclose=()=>{const was=l.ok;line=null;trying=false;$('adjustBox').hidden=true;$('adjust').hidden=false;fixing=null;for(const f of waits.values())f({t:'gone'});waits.clear();paint();window.phoneAlbums?.lost();window.shell?.lost();draw();if(l.refused)help('no');else if(!document.hidden)retryTimer=setTimeout(connect,was?800:8000)}
+ l.onclose=()=>{const was=l.ok;line=null;trying=false;$('adjLight').open=false;fixing=null;for(const f of waits.values())f({t:'gone'});waits.clear();paint();window.phoneAlbums?.lost();window.shell?.lost();draw();if(l.refused)help('no');else if(!document.hidden)retryTimer=setTimeout(connect,was?800:8000)}
  l.onwords=o=>{
   if(o.t==='no'){l.refused=true;l.end();return}
   if(o.t==='welcome'){l.ok=true;trying=false;try{localStorage.setItem(KEY,JSON.stringify(tv))}catch{}help();paint();pump()}
@@ -177,20 +177,21 @@ function draw(){
  }))
 }
 // Adjusting one photo. The TV holds still while the panel is open
-let fixing=null,fixWait
-function closeAdjust(){$('adjustBox').hidden=true;$('adjust').hidden=false;fixing=null;if(line?.ok)line.say({t:'photos-done'})}
+let fixing=null,fixWait,lightFor=null,askingLight=false
+function closeAdjust(){fixing=null;lightFor=null;askingLight=false;if(line?.ok)line.say({t:'photos-done'})}
 function showThumbs(list){
+ if(!$('adjLight').open)return;askingLight=false;
  $('sliders').hidden=true;fixing=null;const movie=!!list[0]?.movie;$('fixAuto').hidden=movie;$('pickPhoto').textContent=movie?'This video':'Tap the photo to change'
  $('thumbs').replaceChildren(...list.map(x=>{const b=document.createElement('button');b.type='button';const i=new Image();i.src=x.thumb;i.alt=x.movie?'Video on the TV':'Photo on the TV';b.append(i);b.onclick=()=>{fixing=x;for(const t of $('thumbs').children)t.setAttribute('aria-pressed',String(t===b));$('sliders').hidden=false;slides()};return b}))
- if(!list.length)$('thumbs').textContent='No photo is on the TV right now. Wait for one, then tap Adjust a photo again.'
- if(list.length===1)$('thumbs').firstChild.click()
+ if(!list.length)$('thumbs').textContent='No photo is on the TV right now. Wait for one, then open this again.'
+ $('pickPhoto').hidden=$('thumbs').hidden=list.length===1;if(list.length===1)$('thumbs').firstChild.click()
 }
 const slides=()=>{const auto=fixing.fix.auto??fixing.auto;for(const r of document.querySelectorAll('[data-fix]')){r.value=fixing.fix[r.dataset.fix]||0;r.style.setProperty('--fill',(+r.value+100)/2+'%')}$('fixAuto').setAttribute('aria-pressed',String(auto));$('fixNone').setAttribute('aria-pressed',String(!auto&&!['b','c','w','s'].some(k=>fixing.fix[k])))}
 function sendFix(now){const x=fixing,go=()=>{fixWait=0;say('fix',{ch:x.ch,n:x.n,fix:x.fix})};slides();if(now){clearTimeout(fixWait);go()}else if(!fixWait)fixWait=setTimeout(go,90)}
 for(const r of document.querySelectorAll('[data-fix]'))r.oninput=()=>{const v=Math.abs(r.value)<5?0:+r.value;fixing.fix={...fixing.fix,[r.dataset.fix]:v};sendFix()}
 $('fixAuto').onclick=()=>{fixing.fix={auto:true};sendFix(true)};$('fixNone').onclick=()=>{fixing.fix={auto:false};sendFix(true)}
-$('adjust').onclick=()=>{if(!line?.ok)return;$('thumbs').textContent=state?.film?'Getting the video from the TV…':'Getting the photos from the TV…';$('sliders').hidden=true;$('adjustBox').hidden=false;$('adjust').hidden=true;line.say({t:'photos'})}
-$('adjustDone').onclick=closeAdjust
+function openAdjust(){if(!line?.ok)return;lightFor=state?.cur;askingLight=true;$('thumbs').hidden=false;$('thumbs').textContent=state?.film?'Getting the video from the TV…':'Getting the photos from the TV…';$('sliders').hidden=true;line.say({t:'photos'})}
+$('adjLight').addEventListener('toggle',()=>$('adjLight').open?openAdjust():closeAdjust())
 const setVolume=x=>{x=Math.max(0,Math.min(100,Math.round(x)));moved=Date.now();showVolume(x);if(!volumeWait)volumeWait=setTimeout(()=>{volumeWait=0;say('volume',+$('volume').value)},80)}
 $('volume').oninput=()=>setVolume(+$('volume').value)
 window.nudgeVolume=d=>{setVolume(+$('volume').value+d);window.shell?.volume(+$('volume').value)}
@@ -253,7 +254,7 @@ addEventListener('beforeunload',e=>{if(batches.some(b=>!b.stop&&b.items.some(i=>
 // Looks for a newer version when the app opens or comes back, and switches to it unless something is being sent
 let looked=0
 async function newer(){
- if(document.hidden||Date.now()-looked<60e3||batches.some(b=>!b.stop&&b.items.some(i=>i.done!=='saved'&&i.done!=='bad'))||!$('ask').hidden||!$('adjustBox').hidden||timeDial.open||window.phoneAlbums?.open||Date.now()-choosing<30*60e3)return
+ if(document.hidden||Date.now()-looked<60e3||batches.some(b=>!b.stop&&b.items.some(i=>i.done!=='saved'&&i.done!=='bad'))||!$('ask').hidden||$('shelf').open||$('adjLight').open||timeDial.open||window.phoneAlbums?.open||Date.now()-choosing<30*60e3)return
  looked=Date.now()
  try{
   const files=['./','remote.js','remote.css','link.js','albums.js','shell.js','jog.js'],get=(f,cache)=>fetch(f,{cache}).then(r=>{if(!r.ok)throw 0;return r.text()})

@@ -28,7 +28,7 @@ const kind=c=>hasMovie(c)?'video':c.files?'album':'photo'
 const onNow=()=>list[at]?.files?list[at].files[place.get(list[at])||0]:list[at]
 function state(){
  const playing=!s.hidden
- return {t:'state',tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?demoTV.on?demoTV.home:at:-1,demo:playing&&demoTV.on,canDemo:true,canDeep:!!window.deepTV,canMore:true,canMood:true,canErase:true,mood:playing&&!isScene()&&extrasTV.now()&&moodTV.wanted?{kind:moodTV.kindOf(extrasTV.now()),mine:!!extrasTV.now().mood,note:moodTV.note,tag:musicTV.want}:null,deep:!!extrasTV.now()?.deep,smooth:playing&&!isScene()&&!v.hidden&&extrasTV.now()?smoothTV.say(extrasTV.now()):null,making:smoothTV.busy,...extrasTV.where(),deepNote:playing&&!isScene()&&v.hidden&&(lookOf(list[at])==='spatial'||extrasTV.now()?.deep)?deepTV.note:'',deepPower:deepTV.power,
+ return {t:'state',tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?demoTV.on?demoTV.home:at:-1,demo:playing&&demoTV.on,canDemo:true,canDeep:!!window.deepTV,canMore:true,canMood:true,canErase:true,canPark:true,zoomed:!!extrasTV.now()?.zoom,cut:extrasTV.now()?.cut||null,mood:playing&&!isScene()&&extrasTV.now()&&moodTV.wanted?{kind:moodTV.kindOf(extrasTV.now()),mine:!!extrasTV.now().mood,note:moodTV.note,tag:musicTV.want}:null,deep:!!extrasTV.now()?.deep,smooth:playing&&!isScene()&&!v.hidden&&extrasTV.now()?smoothTV.say(extrasTV.now()):null,making:smoothTV.busy,...extrasTV.where(),deepNote:playing&&!isScene()&&v.hidden&&(lookOf(list[at])==='spatial'||extrasTV.now()?.deep)?deepTV.note:'',deepPower:deepTV.power,
   paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',loud,beside:flag('beside'),songs:flag('songs'),shuffle:flag('shuffle'),even:flag('even'),music:musicTV.level100,anySongs:musicTV.any,zip:infoTV.text,zipNote:infoTV.status,wakeAt:$('wakeAt').value,sleepAt:$('sleepAt').value,canUpdate:$('offline').textContent,canAdd:true,canSort:true,canStep:true,canTune:true,songEvery,canShow:true,canLoop:true,cur:playing&&!isScene()&&list[at]?albumTV.idOf(onNow()):0,snd:playing&&!isScene()?onNow()?.snd||null:null,canSongs:musicTV.songs.length,over:!!(playing&&!isScene()&&onNow()?.hushed),film:playing&&powered&&!isScene()&&!v.hidden,sought,canZoom:canTrim,light:lightTV.state,room:room(),
   channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,album:!!c.files,id:albumTV.idOf(c),tune:c.songs?c.songs.length:undefined,look:c.files?.length>1&&!c.loops&&!c.demo?lookOf(c):undefined,...(c.loops||c.demo?{[c.loops?'loops':'demo']:c.files.map(f=>({f:albumTV.idOf(f),name:f.name,...(c.loops?{on:loopsOn(c).includes(f)}:{off:demoTV.isOff(f)})}))}:{}),...(c.recent?{recent:c.recent,found:c.found_||0}:{})})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
 }
@@ -88,8 +88,8 @@ function arrive(line){
  const tell=()=>{const x=JSON.stringify(state());if(x!==shown){shown=x;line.say(JSON.parse(x))}}
  const timer=setInterval(()=>line.ok&&tell(),500)
  const saved=async a=>{const good=await commit(a);line.say({t:'saved',album:a.id,ids:[...a.saved],full:!good});tell()}
- const letGo=()=>{stayUntil=0;if(holding){holding=false;hold=false;later()}}
- line.onclose=()=>{letGo();clearTimeout(knock);clearInterval(timer);lines.delete(line);paint();file=null;if(album)busy=busy.then(()=>commit(album))}
+ const letGo=all=>{if(all===true&&parkT)park(false);stayUntil=0;if(holding){holding=false;hold=false;later()}}
+ line.onclose=()=>{letGo(true);clearTimeout(knock);clearInterval(timer);lines.delete(line);paint();file=null;if(album)busy=busy.then(()=>commit(album))}
  line.onbytes=b=>{line.used=Date.now();if(!line.ok||!file)return;size+=b.byteLength;if(size>file.size){file=null;return}small.push(b);held+=b.byteLength;if(held>4e6){parts.push(new Blob(small));small=[];held=0}}
  line.onwords=o=>{
   line.used=Date.now()
@@ -98,7 +98,8 @@ function arrive(line){
    else{line.say({t:'no'});setTimeout(()=>line.end(),300)}
    return
   }
-  if(o.t==='photos'){if(!s.hidden&&!isScene()&&!v.hidden)stayUntil=Date.now()+6e5;else if(!holding&&!hold&&!s.hidden&&!isScene()){holding=true;hold=true;clearTimeout(slide)}line.say({t:'photos',list:onScreen()});tell();return}
+  if(o.t==='park'){park(!!o.on);return}
+  if(o.t==='photos'){if(parkT){}else if(!s.hidden&&!isScene()&&!v.hidden)stayUntil=Date.now()+6e5;else if(!holding&&!hold&&!s.hidden&&!isScene()){holding=true;hold=true;clearTimeout(slide)}line.say({t:'photos',list:onScreen()});tell();return}
   if(o.t==='photos-done'){letGo();tell();return}
   if(o.t==='do'){if(Object.hasOwn(actions,o.do))actions[o.do](o.value);tell();return}
   if(o.t==='watch'){previewTV.watch(line,!!o.on);return}

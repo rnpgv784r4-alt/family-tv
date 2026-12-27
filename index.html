@@ -385,7 +385,7 @@ function keepLoops(l){try{localStorage.setItem(LOOPKEY,JSON.stringify(l.map(keyO
 function loopPick(c){return Math.max(0,c.files.indexOf(loopsOn(c)[0]))}
 function setLoops(c,l){const f=c.files[place.get(c)||0];if(!l.length)l=[f];keepLoops(l);if(s.hidden||list[at]!==c)place.delete(c);else if(l.includes(f))v.loop=l.length<2&&!trimmed;else{place.set(c,c.files.indexOf(l[0]));load()}}
 function loopAgain(){const c=list[at],l=loopsOn(c);if(l.length<2){v.currentTime=trimmed?.from||0;play();return}place.set(c,c.files.indexOf(l[(l.indexOf(c.files[place.get(c)||0])+1)%l.length]));load()}
-function later(ms=PHOTO){clearTimeout(slide);if(inFolder()&&!looping()&&!demo()&&powered&&!hold)slide=setTimeout(advance,ms)}
+function later(ms=PHOTO){clearTimeout(slide);if(inFolder()&&!looping()&&!demo()&&powered&&!hold&&!parkT)slide=setTimeout(advance,ms)}
 // Every time an album starts over it gets a new random order. The saved album keeps its own order
 const decks=new WeakMap(),met=new WeakMap(),mixed_=l=>{l=[...l];for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}return l}
 function deck(c){
@@ -590,7 +590,9 @@ keepTrim(null);filmTint(movie?f:null);if(movie){sound();v.src=url;levelTV.play(f
 window.moodAgain=()=>{if(!s.hidden&&!isScene()&&list[at]){const c=list[at];moodTV.show(c.files?c.files[place.get(c)||0]:c,v.hidden?null:v)}else moodTV.none()}
 function show(i){const total=list.length+scenes.length;if(!total)return;const to=list[(i+total)%total];if(to?.recent&&!to.files.length){list=list.filter(c=>c!==to);store([],[to]);return show(Math.min(i,list.length+scenes.length-1))}if(window.demoTV?.takes((i+total)%total))return message('Demo');if((url||isScene())&&total>1)tune();at=(i+total)%total;hold=false;message('CH '+String(at+1).padStart(2,'0')+(isScene()?' · '+current().name:''));load()}
 // While someone on the phone adjusts a video, it starts over instead of moving on
-let stayUntil=0;const staying=()=>Date.now()<stayUntil
+let stayUntil=0;const staying=()=>!!parkT||Date.now()<stayUntil
+// While the phone's Adjust sheet is open, the TV stays on what is being adjusted. The phone keeps saying so, and if it goes quiet the TV carries on
+let parkT=0;function park(on){const was=!!parkT;clearTimeout(parkT);parkT=0;if(on){parkT=setTimeout(()=>park(false),30000);clearTimeout(slide)}else if(was&&!s.hidden&&!isScene()&&v.hidden)later()}
 // Brightness, contrast, warmth and color of a video. One color sum, so the graphics chip does it without slowing the video
 const filmTint=(()=>{const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg'),fl=document.createElementNS(NS,'filter'),m=document.createElementNS(NS,'feColorMatrix');svg.setAttribute('width','0');svg.setAttribute('height','0');svg.style.position='absolute';fl.id='filmTint';fl.setAttribute('color-interpolation-filters','sRGB');m.setAttribute('type','matrix');fl.append(m);svg.append(fl);document.body.append(svg)
  return f=>{const {b=0,c=0,w=0,s:sat=0}=f?.fix||{};s.classList.toggle('tinted',!!(b||c||w||sat));if(!(b||c||w||sat))return;const S=sat<0?1+sat/100:1+sat/100*.9,C=1+c/100*.7,L=[.2126,.7152,.0722],o=.5-.5*C;m.setAttribute('values',[0,1,2].map(r=>{const k=C*Math.pow(2,b/100*.8)*(1+[.18,.02,-.18][r]*w/100);return [0,1,2].map(i=>(k*(L[i]*(1-S)+(i===r?S:0))).toFixed(4)).join(' ')+' 0 '+o.toFixed(4)}).join(' ')+' 0 0 0 1 0')}})()
