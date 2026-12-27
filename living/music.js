@@ -35,7 +35,7 @@ function detach(){
  url=''
 }
 async function start(){
- if(!enabled||!files.length)return
+ if(!enabled||hushed||!files.length)return
  const id=++request
  try{
   const Engine=window.AudioContext||window.webkitAudioContext
@@ -54,7 +54,7 @@ async function start(){
  }catch(e){
   if(id!==request)return
   audio.pause()
-  wanted=false
+  if(e.name!=='NotAllowedError')wanted=false
   render(e.name==='NotAllowedError'?'Tap Play to resume.':'Unable to play this file. Try Next or choose another MP3.')
  }
 }
@@ -94,7 +94,7 @@ byId('pl-clear').onclick=()=>{
 }
 window.addEventListener('pagehide',()=>{++request;audio.pause()})
 list()
-let enabled=false,wanted=defaults.length>0,queue=Promise.resolve(),dirty=false
+let hushed=false,enabled=false,wanted=defaults.length>0,queue=Promise.resolve(),dirty=false
 const status=byId('savedMusic')
 const library=()=>new Promise((ok,no)=>{
  const q=indexedDB.open('family-tv:living:audio:v1',1)
@@ -120,8 +120,13 @@ function save(){
 transact(false).then(data=>{if(!dirty&&data?.length){files.push(...data);list();wanted=true;start()}}).catch(()=>status.textContent='Audio storage unavailable. This tab only.')
 window.musicTV={
  add,
- active(on){
-  enabled=on
+ // Photos: hush(true) stops the song where it is, and hush(false) carries on from there
+ hush(on){hushed=on;if(on){++request;audio.pause()}else if(wanted&&audio.paused)start()},
+ wake(){if(wanted&&audio.paused)start()},
+ get any(){return files.length>0},get playing(){return !audio.paused},
+ active(on,quietly=false){
+  if(on&&enabled&&wanted&&!audio.paused&&!quietly)return
+  hushed=quietly;enabled=on
   if(!on){
    if(panel.open)panel.close()
    detach()

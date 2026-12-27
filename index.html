@@ -116,7 +116,9 @@ input[type=range]{accent-color:var(--brass);max-width:100%}
 .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}
 .settings-grid button{justify-content:flex-start}
 #screen{background:black;position:fixed;inset:0}
-#screen>video,#screen>img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;display:block}#screen.filled>video,#screen.filled>img{object-fit:cover}#screen.settling>video,#screen.settling>img,#screen.settling>#wall,#screen.settling>#haze{opacity:0}#screen.pair>video,#screen.pair>img,#wall img{padding:2px}#wall,#haze{position:absolute;inset:0;width:100%;height:100%}#wall img{position:absolute;object-fit:cover;object-position:50% 32%}#screen.filled>img{object-position:50% 32%}#haze{filter:brightness(.45)}@keyframes unpack{0%{transform:translate(var(--dx),var(--dy)) rotate(var(--tilt)) scale(.4);opacity:0}12%,34%{transform:translate(var(--dx),var(--dy)) rotate(var(--tilt)) scale(.4);opacity:1}100%{transform:none;opacity:1}}#screen .unpack{animation:unpack 1.7s cubic-bezier(.3,.05,.2,1) both;animation-delay:var(--when)}@media(prefers-reduced-motion:reduce){#screen .unpack{animation:none}}
+#screen>video,#screen>img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;display:block}#screen.filled>video,#screen.filled>img{object-fit:cover}#screen.settling>video,#screen.settling>img,#screen.settling>#wall,#screen.settling>#haze{opacity:0}#screen.pair>video,#screen.pair>img,#wall img{padding:2px}#wall,#haze{position:absolute;inset:0;width:100%;height:100%}#wall img{position:absolute;object-fit:cover;object-position:50% 32%}#screen.filled>img{object-position:50% 32%}#haze{filter:brightness(.45)}@keyframes unpack{0%{transform:translate(var(--dx),var(--dy)) rotate(var(--tilt)) scale(.4);opacity:0}12%,34%{transform:translate(var(--dx),var(--dy)) rotate(var(--tilt)) scale(.4);opacity:1}100%{transform:none;opacity:1}}@keyframes slide{0%{transform:translateY(var(--from))}100%{transform:none}}@keyframes unfold{0%{transform:perspective(1400px) var(--fold);opacity:0}8%{opacity:1}100%{transform:perspective(1400px) rotateX(0) rotateY(0);opacity:1}}@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.05)}100%{transform:none}}#screen .unpack{animation:unpack 1.7s cubic-bezier(.3,.05,.2,1) both}#screen .slide{animation:slide 1.3s cubic-bezier(.2,.7,.2,1) both}#screen .unfold{animation:unfold 1.1s cubic-bezier(.3,.1,.2,1) both;transform-origin:var(--hinge)}#screen .pop{animation:pop .8s ease-out both}#screen .unpack,#screen .slide,#screen .unfold,#screen .pop{animation-delay:var(--when)}@media(prefers-reduced-motion:reduce){#screen .unpack,#screen .slide,#screen .unfold,#screen .pop{animation:none}}#screen{overflow:hidden}
+#info{position:absolute;top:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:18px 16px;grid-auto-rows:1fr;font-family:var(--font)}#info.slim{grid-template-columns:1fr}#info .bit{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:18px;border:1px solid #81684380;background:linear-gradient(#3d3027,#2a221c);color:var(--warm);min-width:0;overflow:hidden}#info b{font-size:56px;line-height:1.05;font-weight:700;white-space:nowrap}#info span{font-size:20px;color:var(--brass);font-weight:700;margin-top:3px}#info .time,#info .day{grid-column:1/-1}#info .time b{font-size:96px;letter-spacing:-2px}#info .day b{font-size:50px}#info[data-tiles="3"]:not(.slim) .date{grid-column:1/-1}#info.slim .time b{font-size:70px}#info.slim b{font-size:46px}#info.slim .day b{font-size:36px}
+#looks{position:absolute;inset:0;margin:auto;width:min(720px,94%);height:fit-content;padding:18px;border:1px solid #957347;border-radius:17px;background:#2b231d;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;z-index:3}#looks p{grid-column:1/-1;margin:0;font:700 20px var(--font);color:var(--warm)}#looks button{min-height:64px;padding:8px}#looks button[aria-pressed=true]{background:linear-gradient(#cfac70,#ad844d);color:#2c241b}
 #tag{position:absolute;top:max(5%,env(safe-area-inset-top));left:max(5%,env(safe-area-inset-left));color:#f0c883;font:bold clamp(16px,3vw,28px) var(--font);text-shadow:0 1px 4px black;background:#1b1611a6;border-radius:6px;padding:3px 8px;pointer-events:none}
 #tag:empty{display:none}
 #off{position:fixed;inset:0;background:#000}
@@ -199,8 +201,11 @@ input[type=range]{accent-color:var(--brass);max-width:100%}
    <div class="settings-grid"><button type="button" data-panel="add">＋ Manage media</button><button type="button" data-panel="times">Sleep &amp; wake</button><button type="button" id="settings-music">Music &amp; volume</button><button type="button" data-panel="remote">Remote setup</button></div>
    <h3><label for="owner">Whose TV is it?</label></h3><input id="owner" type="text" maxlength="24" placeholder="Family" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><p class="small">Type a name, like Sam, and the menu says <strong id="owner-sample">Family TV</strong>. Leave it blank for Family TV.</p>
    <h3>Controls</h3><p class="small">Tap the picture for controls. Use ◀ / ▶ or turn the top dial to change channels. Tap Picture off or press the dial to sleep. Tap to wake.</p>
-   <h3>Photos</h3><label class="check"><input type="checkbox" id="color"> Auto color</label><p class="small">Gently corrects light and color on screen. Your photos aren’t changed.</p>
-  <h3>Privacy &amp; offline</h3><p class="small">Photos, videos, music and camera pictures remain on this device. Camera tracking is off until you tap Track me. Install the app to use offline after setup is ready.</p>
+   <h3>Photos</h3><label class="check"><input type="checkbox" id="color"> Auto color</label><p class="small">Gently corrects light and color on screen. Your photos aren’t changed. To adjust one photo by hand, use the phone app.</p>
+   <label class="check"><input type="checkbox" id="beside"> Clock and weather beside videos that don’t fill the screen</label>
+   <label for="zip" class="small">Weather for (ZIP code or city)</label><br><input id="zip" type="text" maxlength="40" autocomplete="off" enterkeyhint="done"><p class="small" id="zip-note" role="status"></p>
+   <label class="check"><input type="checkbox" id="songs"> Play my songs with photos</label><p class="small">Songs stop for videos that have sound, then carry on.</p>
+  <h3>Privacy &amp; offline</h3><p class="small">Photos, videos, music and camera pictures remain on this device. If you set a place for the weather, only that place is sent to open-meteo.com. Camera tracking is off until you tap Track me. Install the app to use offline after setup is ready.</p>
   </section>
   <section id="panel-remote" hidden>
    <div class="phone-pair"><div id="phone-code"></div><div><h3>Connect a phone</h3><p>Open your phone’s camera, point it at this code, and tap the link.</p><p id="phone-note" role="status"></p><p class="small">Then your phone can change channels and send photos and videos here. They go straight from the phone to this TV, and no website keeps a copy. Keep Family TV open while they arrive.</p><button type="button" id="phone-forget" class="plain">Make a new code and disconnect all phones</button></div></div>
@@ -208,8 +213,8 @@ input[type=range]{accent-color:var(--brass);max-width:100%}
  </div>
 </dialog>
 
-<section id="screen" hidden><canvas id="haze" width="24" height="14" hidden></canvas><div id="wall"></div><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="tints"></defs></svg><video loop playsinline hidden></video><img hidden alt="Family photo"><div id="living" hidden></div><canvas id="snow" width="320" height="188" hidden style="position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated"></canvas><div id="tag"></div>
-<div id="bar" hidden><button id="prev">◀ Previous</button><button id="pause">Play / pause</button><button id="next">Next ▶</button><button id="mute">Sound</button><button id="nap" class="sage">Sleep timer</button><button id="look" hidden>Collage</button><span id="extra" hidden><button id="camera">Track me</button><button id="center">Recenter</button><button id="behind">Look behind</button><button id="pan">Slow pan</button><button class="music">Music</button></span><button id="dark">Picture off</button><button id="exit">Menu</button></div><div id="off" hidden></div></section><dialog id="playlist" aria-labelledby="playlistTitle">
+<section id="screen" hidden><canvas id="haze" width="24" height="14" hidden></canvas><div id="wall"></div><div id="info" hidden></div><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="tints"></defs></svg><video loop playsinline hidden></video><img hidden alt="Family photo"><div id="living" hidden></div><canvas id="snow" width="320" height="188" hidden style="position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated"></canvas><div id="tag"></div>
+<div id="bar" hidden><button id="prev">◀ Previous</button><button id="pause">Play / pause</button><button id="next">Next ▶</button><button id="mute">Sound</button><button id="nap" class="sage">Sleep timer</button><button id="look" hidden>Collage</button><span id="extra" hidden><button id="camera">Track me</button><button id="center">Recenter</button><button id="behind">Look behind</button><button id="pan">Slow pan</button><button class="music">Music</button></span><button id="dark">Picture off</button><button id="exit">Menu</button></div><div id="off" hidden></div><div id="looks" hidden></div></section><dialog id="playlist" aria-labelledby="playlistTitle">
 <header class="dialog-head"><h2 id="playlistTitle">Your playlist</h2><button id="pl-done">Done</button></header>
 <small>Tap Add music to choose your own songs. They stay on this device.</small>
 <input hidden multiple type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" id="pl-songs">
@@ -218,15 +223,15 @@ input[type=range]{accent-color:var(--brass);max-width:100%}
 <div><button id="pl-add">Add music</button><button id="pl-play">Play</button><button id="pl-next">Next</button><button id="pl-mute">Mute</button></div>
 <footer><label>Volume<input type="range" id="pl-volume" value="22" min="0" max="100"></label><button id="pl-clear">Clear imports</button></footer>
 </dialog>
-<script src="ui/wall.js"></script><script src="ui/color.js"></script><script src="music/playlist.js"></script><script src="living/music.js"></script><script>
+<script src="ui/wall.js"></script><script src="ui/color.js"></script><script src="ui/info.js"></script><script src="music/playlist.js"></script><script src="living/music.js"></script><script>
 const $=id=>document.getElementById(id),v=document.querySelector('video'),img=document.querySelector('img'),s=$('screen')
 let list=[],at=0,url,timer,hide
 const inOrder=l=>l.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}))
 // Channel memory: a copy of every file is kept in this browser, so a restart doesn't lose them
 const box=()=>new Promise((ok,no)=>{const q=indexedDB.open('family-tv',1);q.onupgradeneeded=()=>q.result.createObjectStore('channels');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})
 // A channel is one file, or a folder: {name, files}. Adding a folder leaves the channels already saved untouched
-const pack=c=>c.files?{name:c.name,look:c.look,files:c.files.map(pack)}:{name:c.name,type:c.type,data:c}
-const unpack=r=>r.files?{name:r.name,look:r.look,files:r.files.map(unpack)}:new File([r.data],r.name,{type:r.type})
+const pack=c=>c.files?{name:c.name,look:c.look,files:c.files.map(pack)}:{name:c.name,type:c.type,data:c,fix:c.fix}
+const unpack=r=>r.files?{name:r.name,look:r.look,files:r.files.map(unpack)}:Object.assign(new File([r.data],r.name,{type:r.type}),r.fix?{fix:r.fix}:{})
 async function save(l,added){const db=await box();try{await new Promise((ok,no)=>{const t=db.transaction('channels','readwrite'),c=t.objectStore('channels');t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)
 try{if(!added)c.clear();l.forEach((f,i)=>{if(!added||f==added)c.put(pack(f),i)})}catch(x){t.abort();no(x)}})}finally{db.close()}}
 async function recall(){const db=await box();try{return await new Promise((ok,no)=>{const q=db.transaction('channels').objectStore('channels').getAll();q.onsuccess=()=>ok(q.result.map(unpack));q.onerror=()=>no(q.error)})}finally{db.close()}}
@@ -250,11 +255,12 @@ else if(e.name=='NotAllowedError')message('Tap to play',true);else badFile()})}
 // Browsers keep a page silent until someone touches it. The first tap or knob turn brings the sound back
 function touched(){try{if(!ac)ac=new AudioContext();ac.resume()}catch(e){}
 if(quiet){quiet=v.muted=false;message('')}
+musicTV.wake?.()
 if(!full&&!s.hidden&&!asApp()){full=true;if(s.requestFullscreen)s.requestFullscreen().catch(()=>{full=false})}}
 let full=false
 const asApp=()=>navigator.standalone===true||['fullscreen','standalone'].some(m=>matchMedia('(display-mode:'+m+')').matches&&!document.fullscreenElement)
 function power(on){if(on==powered)return;powered=on;$('off').hidden=on
-if(!on){shutdownScene();nap=0;clearTimeout(slide);cancelTune();resume=!v.hidden&&!v.paused;v.pause();$('bar').hidden=true}else if(isScene()){mountScene()}else if(resume)play();else if(v.hidden||v.error)later()}
+if(!on){shutdownScene();nap=0;clearTimeout(slide);cancelTune();resume=!v.hidden&&!v.paused;v.pause();$('bar').hidden=true}else if(isScene()){mountScene()}else{if(resume)play();else if(v.hidden||v.error)later();soundtrack()}}
 // The imported list stays exactly as stored. Built-ins occupy a virtual suffix.
 const scenes=location.protocol==='file:'?[]:[
  {id:'winter',name:'Winter Window'},{id:'street',name:'Lantern Lane'},
@@ -276,13 +282,13 @@ async function awake(){
   })
  }catch{}finally{waiting=false}
 }
-function shutdownScene(){
+function shutdownScene(keepMusic=false){
  clearTimeout(launch);drag=null;dragged=false
  if(frame){
   try{sceneAPI()?.dispose()}catch{}
   frame.remove();frame=null
  }
- musicTV.active(false)
+ if(!keepMusic)musicTV.active(false)
  $('extra').hidden=$('living').hidden=true
  $('camera').textContent='Track me';$('pan').textContent='Slow pan'
 }
@@ -373,47 +379,76 @@ const shapeOf=f=>{if(!shapes.has(f))shapes.set(f,new Promise(ok=>{const u=URL.cr
 const tones=new WeakMap();let autoColor=true;try{autoColor=localStorage.getItem('family-tv-color')!=='off'}catch(e){}
 $('color').checked=autoColor;$('color').onchange=()=>{autoColor=$('color').checked;try{localStorage.setItem('family-tv-color',autoColor?'on':'off')}catch(e){}}
 function tint(e,f){
- e.style.filter='';if(!autoColor||!e.naturalWidth)return
- if(!tones.has(f)){let plan=null;try{const c=document.createElement('canvas');c.width=c.height=72;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(e,0,0,72,72);plan=colorPlan(g.getImageData(0,0,72,72).data)}catch(x){}tones.set(f,plan)}
- const plan=tones.get(f);if(!plan)return
+ e.style.filter='';e.file=f;if(!e.naturalWidth)return
+ const auto=f.fix?.auto??autoColor
+ if(auto&&!tones.has(f)){let plan=null;try{const c=document.createElement('canvas');c.width=c.height=72;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(e,0,0,72,72);plan=colorPlan(g.getImageData(0,0,72,72).data)}catch(x){}tones.set(f,plan)}
+ const plan=colorMix(auto?tones.get(f):null,f.fix);if(!plan)return
  const id='tint'+(++tintCount),NS='http://www.w3.org/2000/svg',make=(tag,at)=>{const x=document.createElementNS(NS,tag);for(const k in at)x.setAttribute(k,at[k]);return x}
  const box=make('filter',{id,x:0,y:0,width:'100%',height:'100%','color-interpolation-filters':'sRGB'}),curve=make('feComponentTransfer',{});plan.tables.forEach((t,i)=>curve.append(make('feFunc'+'RGB'[i],{type:'table',tableValues:t.join(' ')})))
- box.append(curve,make('feColorMatrix',{type:'saturate',values:plan.saturate}));$('tints').append(box);while($('tints').childElementCount>14)$('tints').firstChild.remove()
+ box.append(curve,make('feColorMatrix',{type:'saturate',values:plan.saturate}));$('tints').append(box);while($('tints').childElementCount>16)$('tints').firstChild.remove()
  e.style.filter='url(#'+id+')'
 }
 let tintCount=0
 // Each folder channel has its own look: one at a time, a collage, or a collage that unpacks from a pile
-const LOOKS=[['single','One at a time'],['collage','Collage'],['unpack','Unpacking collage']],lookOf=c=>LOOKS.some(l=>l[0]===c?.look)?c.look:'collage'
-const showLook=()=>{$('look').hidden=!inFolder();$('look').textContent=LOOKS.find(l=>l[0]===lookOf(list[at]))[1]}
-function setLook(c,look){if(!c?.files||!LOOKS.some(l=>l[0]===look))return;c.look=look;store(c);if(!s.hidden&&list[at]===c){showLook();message(LOOKS.find(l=>l[0]===look)[1]);const f=c.files[place.get(c)||0];if(powered)fillScreen(c,f,!v.hidden)}}
-$('look').onclick=()=>{setLook(list[at],LOOKS[(LOOKS.findIndex(l=>l[0]===lookOf(list[at]))+1)%3][0]);keepBar()}
-function clearWall(){turn++;clearTimeout(mates);$('wall').replaceChildren();clearURLs(wallURLs);$('haze').hidden=true;s.classList.remove('filled','pair','settling');for(const e of [v,img]){e.removeAttribute('style');e.classList.remove('unpack')}}
+const LOOKS=[['single','One at a time'],['collage','Still'],['unpack','Pile'],['slide','Slide in'],['unfold','Unfold'],['pop','Pop in'],['mix','Surprise mix']],MOVES=['unpack','slide','unfold','pop'],lookOf=c=>LOOKS.some(l=>l[0]===c?.look)?c.look:'collage'
+let mixed=0
+const showLook=()=>{$('look').hidden=!inFolder();$('look').textContent='Look'}
+function setLook(c,look){if(!c?.files||!LOOKS.some(l=>l[0]===look))return;c.look=look;store(c);if(!s.hidden&&list[at]===c){showLook();message(LOOKS.find(l=>l[0]===look)[1]);const f=c.files[place.get(c)||0];if(powered)fillScreen(c,f,!v.hidden,true)}}
+function openLooks(){const box=$('looks'),p=document.createElement('p');p.textContent='How should this channel look?';box.replaceChildren(p,...LOOKS.map(([id,name],i)=>{const b=document.createElement('button');b.type='button';b.dataset.look=id;b.textContent=i?name:'One at a time';b.setAttribute('aria-pressed',String(lookOf(list[at])===id));b.onclick=()=>{box.hidden=true;setLook(list[at],id)};return b}),(()=>{const b=document.createElement('button');b.type='button';b.textContent='Close';b.className='plain';b.onclick=()=>box.hidden=true;return b})());box.hidden=false;$('bar').hidden=true}
+$('look').onclick=openLooks
+// Changes made by hand to one photo. They're saved with the photo, and the photo itself stays as it was
+let fixTimer
+function setFix(c,f,fix){const clean={};for(const k of ['b','c','w','s'])if(Number.isFinite(fix?.[k])&&fix[k])clean[k]=Math.max(-100,Math.min(100,Math.round(fix[k])));if(typeof fix?.auto==='boolean')clean.auto=fix.auto
+if(Object.keys(clean).length)f.fix=clean;else delete f.fix;for(const e of [img,...$('wall').children])if(e.file===f)tint(e,f);clearTimeout(fixTimer);fixTimer=setTimeout(()=>{if(list.includes(c))store(c)},900)}
+// Small switches, all on until someone turns them off
+const flag=k=>{try{return localStorage.getItem('family-tv-'+k)!=='off'}catch(e){return true}}
+function setFlag(k,on){try{localStorage.setItem('family-tv-'+k,on?'on':'off')}catch(e){}$(k).checked=on;if(k==='songs')soundtrack();if(k==='beside'&&!s.hidden&&!isScene()&&url&&list[at]){const c=list[at];fillScreen(c,c.files?c.files[place.get(c)||0]:c,!v.hidden,true)}}
+for(const k of ['beside','songs']){$(k).checked=flag(k);$(k).onchange=()=>setFlag(k,$(k).checked)}
+const zipNote=()=>{$('zip-note').textContent=infoTV.status||'Type a ZIP code to add the temperature.'};$('zip').value=infoTV.text;$('zip').onchange=()=>{$('zip-note').textContent='Looking…';infoTV.place($('zip').value)};infoTV.on(()=>{zipNote();if(document.activeElement!==$('zip'))$('zip').value=infoTV.text});zipNote()
+// Songs with photos. A video stops the song at once, and if the video turns out to be silent the song carries on
+let listen
+function soundtrack(){
+ clearTimeout(listen);if(isScene())return
+ if(s.hidden||!powered||!flag('songs')||!url){musicTV.active(false);return}
+ musicTV.mute(v.muted&&!quiet);const movie=!v.hidden;if(movie||hold)musicTV.hush(true);musicTV.active(true,movie||hold)
+ if(movie){const mine=v.src,start=v.webkitAudioDecodedByteCount||0;const check=n=>{if(v.src!==mine||v.hidden)return;if((v.webkitAudioDecodedByteCount||0)>start||v.muted&&quiet)return;if(v.currentTime>.6){if(!hold)musicTV.hush(false)}else if(n<20)listen=setTimeout(()=>check(n+1),400)};listen=setTimeout(()=>check(0),900)}
+}
+function clearWall(){turn++;clearTimeout(mates);$('wall').replaceChildren();clearURLs(wallURLs);$('haze').hidden=true;$('info').hidden=true;$('looks').hidden=true;s.classList.remove('filled','pair','settling');for(const e of [v,img]){e.removeAttribute('style');e.classList.remove(...MOVES)}}
 const movieShape=()=>v.readyState>=1?v.videoWidth/v.videoHeight||0:new Promise(ok=>{const end=()=>{v.removeEventListener('loadedmetadata',end);v.removeEventListener('error',end);ok(v.videoWidth/v.videoHeight||0)};v.addEventListener('loadedmetadata',end);v.addEventListener('error',end)})
 function haze(el,mine){const go=()=>{if(mine!==turn)return;try{$('haze').getContext('2d').drawImage(el,0,0,24,14);$('haze').hidden=false}catch(e){}};if(el===v)v.readyState>=2?go():v.addEventListener('loadeddata',go,{once:true});else el.complete&&el.naturalWidth?go():el.addEventListener('load',go,{once:true})}
-async function fillScreen(c,f,movie){
- const mine=++turn,look=lookOf(c),again=$('wall').childElementCount>0;showLook();if(!shown.has(c))shown.set(c,new Set());const done=shown.get(c);done.add(f)
+async function fillScreen(c,f,movie,fresh=false){
+ const mine=++turn,look=lookOf(c),again=!fresh&&$('wall').childElementCount>0;let style=look==='mix'?MOVES[(again?mixed:++mixed)%4]:look;showLook();if(!shown.has(c))shown.set(c,new Set());const done=shown.get(c);done.add(f)
  try{
   const main=await(movie?movieShape():shapeOf(f));if(mine!==turn)return
   const files=c.files||[f],from=files.indexOf(f),rest=[...files.slice(from+1),...files.slice(0,from)].filter(x=>x!==f&&!movieFile(x))
   const line=[...rest.filter(x=>!done.has(x)),...rest.filter(x=>done.has(x))].slice(0,9)
   const others=main&&look!=='single'?await Promise.all(line.map(async x=>({a:await shapeOf(x),used:done.has(x)}))):[];if(mine!==turn)return
   if(!movie)await img.decode().catch(()=>{});if(mine!==turn)return
-  const plan=wallPlan(main,others,innerWidth/innerHeight,movie),el=movie?v:img,old=wallURLs;wallURLs=[];const company=[],moving=[]
+  const wide=innerWidth/innerHeight,gap=wide-main,flip=files.indexOf(f)%2===1;let plan=null,side=0
+  // A video that leaves room sits against one side, with clock and weather tiles on the other. A tall one leaves room for photos too
+  if(main&&wide>1.15&&gap>.3&&flag('beside')){
+   if(movie&&gap>.9&&others.length){const p=wallPlan(main,others,wide-.5,true,true),k=(wide-.5)/wide;if(p.full&&p.tiles.length>1){side=.5/wide*100;plan={full:true,tiles:p.tiles.map(t=>({...t,x:t.x*k,w:t.w*k}))}}}
+   if(!plan&&!movie){plan=wallPlan(main,others,wide);if(plan.full)side=0;else plan=null}
+   if(!plan){side=gap/wide*100;plan={full:true,tiles:[{who:-1,x:0,y:0,w:100-side,h:100}]}}
+   if(side&&flip)plan.tiles=plan.tiles.map(t=>({...t,x:100-t.x-t.w}))
+  }
+  plan||=wallPlan(main,others,wide,movie);const el=movie?v:img,old=wallURLs;wallURLs=[];const company=[],moving=[]
   for(const t of plan.tiles){
    let e=el;if(t.who>=0){e=new Image();e.alt='';const u=URL.createObjectURL(line[t.who]);wallURLs.push(u);e.src=u;done.add(line[t.who]);company.push(e)}
    e.style.left=t.x+'%';e.style.top=t.y+'%';e.style.width=t.w+'%';e.style.height=t.h+'%'
-   e.classList.remove('unpack');if(look==='unpack'&&plan.tiles.length>1&&!(movie&&again&&e===el)){e.style.setProperty('--dx',(50-t.x-t.w/2)*innerWidth/100+'px');e.style.setProperty('--dy',(50-t.y-t.h/2)*innerHeight/100+'px');e.style.setProperty('--tilt',[-9,7,-4,11,-13][moving.length%5]+'deg');e.style.setProperty('--when',moving.length*.28+'s');moving.push(e)}
+   e.classList.remove(...MOVES);if(MOVES.includes(style)&&!(movie&&again&&e===el)){const n=moving.length,col=[...new Set(plan.tiles.map(t=>Math.round(t.x)))].sort((a,b)=>a-b).indexOf(Math.round(t.x)),odd=(col+(plan.tiles.length===1&&flip?1:0))%2
+    const set=(k,x)=>e.style.setProperty('--'+k,x);set('dx',(50-t.x-t.w/2)*innerWidth/100+'px');set('dy',(50-t.y-t.h/2)*innerHeight/100+'px');set('tilt',[-9,7,-4,11,-13][n%5]+'deg');set('from',(odd?1:-1)*innerHeight*1.05+'px');set('fold',odd?'rotateX(-92deg)':'rotateY(92deg)');set('hinge',odd?'50% 0':'0 50%');set('when',n*(style==='slide'?.16:.28)+'s');moving.push(e)}
   }
   await Promise.all(company.map(e=>e.decode().catch(()=>{})));if(mine!==turn){clearURLs(old);return}
   if(!movie)tint(img,f);company.forEach((e,i)=>tint(e,line[plan.tiles.filter(t=>t.who>=0)[i].who]))
-  s.classList.toggle('filled',plan.full);s.classList.toggle('pair',company.length>0);$('wall').replaceChildren(...company);clearURLs(old);if(moving.length)void s.offsetWidth;for(const e of moving)e.classList.add('unpack');$('haze').hidden=true;if((!plan.full||moving.length)&&main)haze(el,mine)
+  s.classList.toggle('filled',plan.full);s.classList.toggle('pair',company.length>0);$('wall').replaceChildren(...company);clearURLs(old);if(moving.length)void s.offsetWidth;for(const e of moving)e.classList.add(style);const info=$('info');info.hidden=!side;if(side){info.style.left=flip?'0':100-side+'%';info.style.width=side+'%';info.classList.toggle('slim',side*innerWidth/100<340);infoTV.draw();infoTV.look()}$('haze').hidden=true;if((!plan.full||moving.length||side)&&main)haze(el,mine)
   if(company.length&&!movie)later(PHOTO*1.5)
   if(company.length&&movie&&rest.length>company.length){const swap=()=>{if(mine!==turn)return;if(hold||!powered||v.paused){mates=setTimeout(swap,2000);return}fillScreen(c,f,movie)};mates=setTimeout(swap,PHOTO*1.5)}
  }catch(e){}finally{if(mine===turn)s.classList.remove('settling')}
 }
 let refit;addEventListener('resize',()=>{clearTimeout(refit);refit=setTimeout(()=>{if(!s.hidden&&!isScene()&&url&&list[at]){const c=list[at];fillScreen(c,c.files?c.files[place.get(c)||0]:c,!v.hidden)}},250)})
-function load(){clearTimeout(slide);shutdownScene();clearMedia();clearWall();if(isScene()){mountScene();return}const c=list[at],f=c.files?c.files[place.get(c)||0]:c;url=URL.createObjectURL(f);const movie=f.type.startsWith('video/')||/\.(mp4|webm|m4v|mov)$/i.test(f.name);img.hidden=movie;v.hidden=!movie;v.loop=!inFolder()
-if(movie){v.src=url;play()}else{img.src=url;later()}s.classList.add('settling');fillScreen(c,f,movie)}
+function load(){clearTimeout(slide);shutdownScene(!isScene()&&flag('songs'));clearMedia();clearWall();if(isScene()){mountScene();return}const c=list[at],f=c.files?c.files[place.get(c)||0]:c;url=URL.createObjectURL(f);const movie=f.type.startsWith('video/')||/\.(mp4|webm|m4v|mov)$/i.test(f.name);img.hidden=movie;v.hidden=!movie;v.loop=!inFolder()
+if(movie){v.src=url;play()}else{img.src=url;later()}s.classList.add('settling');fillScreen(c,f,movie);soundtrack()}
 function show(i){const total=list.length+scenes.length;if(!total)return;if((url||isScene())&&total>1)tune();at=(i+total)%total;hold=false;message('CH '+String(at+1).padStart(2,'0')+(isScene()?' · '+current().name:''));load()}
 v.onended=()=>{if(inFolder())advance()}
 v.onerror=img.onerror=e=>{if(e.target.hasAttribute('src')){badFile();later(2500)}}
@@ -445,7 +480,7 @@ function begin(index=0){closeHomePanel();modalClose($('playlist'));$('home').hid
 $('start').onclick=()=>{const first=visibleMedia()[0];if(first)startChannel(first.i);else if(scenes.length)startChannel(list.length)}
 $('exit').onclick=()=>{full=true;nap=0;power(true);shutdownScene();cancelTune();clearTimeout(slide);clearMedia();clearWall();s.hidden=true;dropLock();$('bar').hidden=true;$('home').hidden=false;if(document.fullscreenElement)document.exitFullscreen()}
 $('prev').onclick=()=>show(at-1);$('next').onclick=()=>show(at+1)
-$('pause').onclick=()=>{if(isScene()){hold=!hold;sceneAPI()?.pause(hold);musicTV.active(!hold);message(hold?'Paused':'');keepBar();return}if(!v.hidden){if(v.paused)play();else v.pause()}else if(inFolder()){hold=!hold;later();message(hold?'Paused':'')}}
+$('pause').onclick=()=>{if(isScene()){hold=!hold;sceneAPI()?.pause(hold);musicTV.active(!hold);message(hold?'Paused':'');keepBar();return}if(!v.hidden){if(v.paused)play();else v.pause()}else if(inFolder()){hold=!hold;later();musicTV.hush(hold);message(hold?'Paused':'')}}
 $('mute').onclick=()=>{quiet=false;v.muted=!v.muted;musicTV.mute(v.muted);if(v.muted&&fx)fx.stop();message(v.muted?'Muted':'Sound on')}
 s.onclick=e=>{if(e.target.closest('#playlist'))return;if(e.target.closest('button')){keepBar();return}if(dragged){dragged=false;return}touched();if(!powered)return power(true);$('bar').hidden=!$('bar').hidden;keepBar()}
 window.onkeydown=e=>{if(s.hidden){if($('home-panel').open||$('playlist').open||!['ArrowLeft','ArrowRight'].includes(e.key))return;const total=list.length+scenes.length;if(!total||e.repeat)return;e.preventDefault();startChannel(e.key==='ArrowLeft'?total-1:0);return}if(e.target.closest?.('#playlist input,#playlist select'))return;const k={ArrowLeft:()=>show(at-1),ArrowRight:()=>show(at+1),' ':()=>power(!powered),m:()=>$('mute').onclick()}[e.key];if(!k)return

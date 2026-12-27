@@ -2,7 +2,7 @@
 // a = width divided by height. Photos stand in columns, and a column can hold up to 3 on top of each other.
 // Returns {full, tiles:[{who:-1 for the main picture or a number in others, x,y,w,h}]} in percent of the screen.
 (root=>{
-function wallPlan(main,others,target,movie=false){
+function wallPlan(main,others,target,movie=false,edge=false){
  const alone={full:false,tiles:[{who:-1,x:0,y:0,w:100,h:100,whole:true}]}
  if(!main||target<1.15)return alone
  const off=Math.log(main/target),limit=movie?.13:.2
@@ -30,7 +30,7 @@ function wallPlan(main,others,target,movie=false){
  if(!movie||room>.25)grow([[-1]],[],0)
  if(!best)return alone
  let cols=best.cols
- if(movie&&cols.length>2){const [m,...rest]=cols,half=rest.length>>1;cols=[...rest.slice(0,half),m,...rest.slice(half)]}
+ if(movie&&!edge&&cols.length>2){const [m,...rest]=cols,half=rest.length>>1;cols=[...rest.slice(0,half),m,...rest.slice(half)]}
  const all=cols.reduce((s,c)=>s+wide(c),0),tiles=[];let x=0
  for(const c of cols){
   const own=wide(c),w=cols.length===1?100:movie?(c[0]===-1?main/target*100:own/(all-main)*room/target*100):own/all*100;let y=0

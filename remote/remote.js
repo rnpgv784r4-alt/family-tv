@@ -24,16 +24,25 @@ function paint(){
  $('mute').querySelector('span').textContent=state.muted?'Sound on':'Mute';$('mute').querySelector('use').setAttribute('href',state.muted?'#i-sound':'#i-mute')
  $('turn').querySelector('span').textContent=state.turning?'Stop pan':'Slow pan'
  for(const b of $('naps').children){b.disabled=off;b.setAttribute('aria-pressed',String(state.nap?Math.abs(state.nap-b.dataset.nap)===Math.min(...[15,30,60,120].map(x=>Math.abs(state.nap-x)))&&b.dataset.nap!=='0':b.dataset.nap==='0'))}
- $('lookBox').hidden=off||!c.look;if(c?.look)mark($('nowLook'),c.look)
+ $('lookBox').hidden=off||!c.look;if(c?.look)$('nowLook').mark(c.look)
+ $('adjust').disabled=off||state.scene;if(off&&!$('adjustBox').hidden)closeAdjust()
+ for(const k of ['songs','beside']){$(k+'On').disabled=!on;$(k+'On').checked=!!state[k]}
+ if(document.activeElement!==$('zip'))$('zip').value=state.zip||'';$('zipNote').textContent=state.zipNote||'Add a place to see the temperature on the TV.';$('zipSet').disabled=!on
  const names=JSON.stringify(state.channels)
  if($('channels').dataset.names!==names){$('channels').dataset.names=names;$('channels').replaceChildren(...state.channels.map((c,i)=>{const b=document.createElement('button');b.type='button';const n=document.createElement('span'),t=document.createElement('strong');n.textContent=String(i+1).padStart(2,'0');t.textContent=c.name;b.append(n,t);if(c.count>1){const k=document.createElement('small');k.textContent=c.count+' files';b.append(k)}b.onclick=()=>say('channel',i);return b}));draw()}
  ;[...$('channels').children].forEach((b,i)=>{b.disabled=!on;b.setAttribute('aria-pressed',String(i===state.at))})
 }
+const LOOKS=[['single','One at a time','one'],['collage','Collage','two']],STYLES=[['collage','Still','two'],['unpack','Pile','pile'],['slide','Slide in','slide'],['unfold','Unfold','fold'],['pop','Pop in','pop'],['mix','Surprise mix','mix']]
 let askLook='collage'
-const mark=(box,x)=>{for(const b of box.children)b.setAttribute('aria-pressed',String(b.dataset.look===x))}
-for(const b of $('askLook').children)b.onclick=()=>{askLook=b.dataset.look;mark($('askLook'),askLook)}
-for(const b of $('nowLook').children)b.onclick=()=>{mark($('nowLook'),b.dataset.look);say('look',b.dataset.look)}
-mark($('askLook'),askLook)
+// Two choices first. Collage then opens a second row with the ways photos can arrive
+function lookPicker(box,pick){
+ const tile=([id,name,pic],on)=>{const b=document.createElement('button'),i=document.createElement('i');b.type='button';i.className='mini '+pic;b.append(i,name);b.dataset.look=id;b.onclick=()=>on(id);return b}
+ const top=document.createElement('div'),sub=document.createElement('div'),h=document.createElement('p');top.className='looks pairs';sub.className='looks';h.className='ask-label looks-title';h.textContent='How should the photos arrive?'
+ let last='collage';const go=id=>{box.mark(id);pick(id)}
+ top.append(...LOOKS.map(l=>tile(l,id=>go(id==='single'?id:last))));sub.append(...STYLES.map(l=>tile(l,go)));box.append(top,h,sub)
+ box.mark=id=>{if(id!=='single')last=id;top.children[0].setAttribute('aria-pressed',String(id==='single'));top.children[1].setAttribute('aria-pressed',String(id!=='single'));sub.hidden=h.hidden=id==='single';for(const b of sub.children)b.setAttribute('aria-pressed',String(b.dataset.look===id))}
+}
+lookPicker($('askLook'),x=>askLook=x);lookPicker($('nowLook'),x=>say('look',x));$('askLook').mark(askLook)
 const say=(d,value)=>line?.ok&&line.say({t:'do',do:d,value})
 async function connect(){
  clearTimeout(retryTimer)
@@ -42,11 +51,12 @@ async function connect(){
  trying=true;help();paint();let l
  try{l=await familyLink.call(tv.id)}catch(e){trying=false;help(HELP[e.message]?e.message:'offline');paint();if(!document.hidden)retryTimer=setTimeout(connect,8000);return}
  line=l
- l.onclose=()=>{const was=l.ok;line=null;trying=false;for(const f of waits.values())f({t:'gone'});waits.clear();paint();draw();if(l.refused)help('no');else if(!document.hidden)retryTimer=setTimeout(connect,was?800:8000)}
+ l.onclose=()=>{const was=l.ok;line=null;trying=false;$('adjustBox').hidden=true;$('adjust').hidden=false;fixing=null;for(const f of waits.values())f({t:'gone'});waits.clear();paint();draw();if(l.refused)help('no');else if(!document.hidden)retryTimer=setTimeout(connect,was?800:8000)}
  l.onwords=o=>{
   if(o.t==='no'){l.refused=true;l.end();return}
   if(o.t==='welcome'){l.ok=true;trying=false;try{localStorage.setItem(KEY,JSON.stringify(tv))}catch{}help();paint();pump()}
   if(o.t==='state'){state=o;paint()}
+  if(o.t==='photos')showThumbs(o.list)
   if(['send','got','bad'].includes(o.t)){const f=waits.get(o.id);waits.delete(o.id);f?.(o)}
   if(o.t==='saved'){const b=batches.find(b=>b.id===o.album);if(b){for(const i of b.items)if(o.ids.includes(i.id)){i.done='saved';i.file=null}b.full=o.full;draw()}waits.get('save'+o.album)?.(o);waits.delete('save'+o.album)}
  }
@@ -105,6 +115,23 @@ function draw(){
   return el
  }))
 }
+// Adjusting one photo. The TV holds still while the panel is open
+let fixing=null,fixWait
+function closeAdjust(){$('adjustBox').hidden=true;$('adjust').hidden=false;fixing=null;if(line?.ok)line.say({t:'photos-done'})}
+function showThumbs(list){
+ $('sliders').hidden=true;fixing=null
+ $('thumbs').replaceChildren(...list.map(x=>{const b=document.createElement('button');b.type='button';const i=new Image();i.src=x.thumb;i.alt='Photo on the TV';b.append(i);b.onclick=()=>{fixing=x;for(const t of $('thumbs').children)t.setAttribute('aria-pressed',String(t===b));$('sliders').hidden=false;slides()};return b}))
+ if(!list.length)$('thumbs').textContent='No photo is on the TV right now. Wait for one, then tap Adjust a photo again.'
+ if(list.length===1)$('thumbs').firstChild.click()
+}
+const slides=()=>{const auto=fixing.fix.auto??fixing.auto;for(const r of document.querySelectorAll('[data-fix]')){r.value=fixing.fix[r.dataset.fix]||0;r.style.setProperty('--fill',(+r.value+100)/2+'%')}$('fixAuto').setAttribute('aria-pressed',String(auto));$('fixNone').setAttribute('aria-pressed',String(!auto&&!['b','c','w','s'].some(k=>fixing.fix[k])))}
+function sendFix(now){const x=fixing,go=()=>{fixWait=0;say('fix',{ch:x.ch,n:x.n,fix:x.fix})};slides();if(now){clearTimeout(fixWait);go()}else if(!fixWait)fixWait=setTimeout(go,90)}
+for(const r of document.querySelectorAll('[data-fix]'))r.oninput=()=>{const v=Math.abs(r.value)<5?0:+r.value;fixing.fix={...fixing.fix,[r.dataset.fix]:v};sendFix()}
+$('fixAuto').onclick=()=>{fixing.fix={auto:true};sendFix(true)};$('fixNone').onclick=()=>{fixing.fix={auto:false};sendFix(true)}
+$('adjust').onclick=()=>{if(!line?.ok)return;$('thumbs').textContent='Getting the photos from the TV…';$('sliders').hidden=true;$('adjustBox').hidden=false;$('adjust').hidden=true;line.say({t:'photos'})}
+$('adjustDone').onclick=closeAdjust
+for(const k of ['songs','beside'])$(k+'On').onchange=()=>say(k,$(k+'On').checked)
+const setZip=()=>{$('zip').blur();$('zipNote').textContent='Looking…';say('zip',$('zip').value)};$('zipSet').onclick=setZip;$('zip').onkeydown=e=>{if(e.key==='Enter')setZip()}
 $('add').onclick=()=>$('files').click()
 $('files').onchange=e=>{
  picked=Array.from(e.target.files);if(!picked.length)return

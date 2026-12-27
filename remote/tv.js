@@ -27,7 +27,7 @@ const kind=c=>hasMovie(c)?'video':c.files?'album':'photo'
 function state(){
  const playing=!s.hidden
  return {t:'state',tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?at:-1,
-  paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',
+  paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',beside:flag('beside'),songs:flag('songs'),anySongs:musicTV.any,zip:infoTV.text,zipNote:infoTV.status,
   channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,look:c.files?.length>1?lookOf(c):undefined})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
 }
 const actions={
@@ -35,8 +35,15 @@ const actions={
  channel:n=>{if(Number.isInteger(n)&&n>=0&&n<list.length+scenes.length)s.hidden?startChannel(n):go(n)},
  power:()=>s.hidden?startChannel(0):power(!powered),pause:()=>powered&&!s.hidden&&$('pause').onclick(),mute:()=>$('mute').onclick(),
  menu:()=>{if(!s.hidden)$('exit').onclick()},turn:()=>powered&&isScene()&&$('pan').click(),
+ beside:x=>setFlag('beside',!!x),songs:x=>setFlag('songs',!!x),zip:x=>infoTV.place(String(x||'').slice(0,40)),
+ fix:x=>{const c=list[x?.ch],f=c&&(c.files?c.files[x.n]:c);if(f&&photoFile(f))setFix(c,f,x.fix)},
  look:x=>list[at]&&!s.hidden&&setLook(list[at],x),
  sleep:m=>{if(NAPS.includes(m)&&!s.hidden){napAt=NAPS.indexOf(m);nap=m?Date.now()+m*60e3:0;message(m?'Sleep timer set from your phone':'Sleep timer off')}}
+}
+// Small copies of the photos on screen now, so the phone can show them while you adjust one
+function onScreen(){
+ const c=list[at];if(!c||s.hidden||isScene())return []
+ return [...(img.hidden?[]:[img]),...$('wall').children].filter(e=>e.file&&e.naturalWidth).map(e=>{const k=130/Math.max(e.naturalWidth,e.naturalHeight),g=document.createElement('canvas');g.width=Math.round(e.naturalWidth*k);g.height=Math.round(e.naturalHeight*k);g.getContext('2d').drawImage(e,0,0,g.width,g.height);return {ch:at,n:c.files?c.files.indexOf(e.file):0,thumb:g.toDataURL('image/jpeg',.65),fix:e.file.fix||{},auto:autoColor}})
 }
 const go=n=>{if(!powered)power(true);show(n)}
 // Receiving photos and videos. An album becomes one channel. It's saved every 25 files, at the end, and if the phone drops off.
@@ -59,12 +66,13 @@ const works=f=>new Promise(done=>{
  el.src=u
 })
 function arrive(line){
- lines.add(line);let file=null,parts=[],small=[],size=0,held=0,album=null,busy=Promise.resolve(),shown=''
+ lines.add(line);let file=null,parts=[],small=[],size=0,held=0,album=null,holding=false,busy=Promise.resolve(),shown=''
  const knock=setTimeout(()=>{if(!line.ok)line.end()},10000)
  const tell=()=>{const x=JSON.stringify(state());if(x!==shown){shown=x;line.say(JSON.parse(x))}}
  const timer=setInterval(()=>line.ok&&tell(),500)
  const saved=async a=>{const good=await commit(a);line.say({t:'saved',album:a.id,ids:[...a.saved],full:!good});tell()}
- line.onclose=()=>{clearTimeout(knock);clearInterval(timer);lines.delete(line);paint();file=null;if(album)busy=busy.then(()=>commit(album))}
+ const letGo=()=>{if(holding){holding=false;hold=false;later()}}
+ line.onclose=()=>{letGo();clearTimeout(knock);clearInterval(timer);lines.delete(line);paint();file=null;if(album)busy=busy.then(()=>commit(album))}
  line.onbytes=b=>{if(!line.ok||!file)return;size+=b.byteLength;if(size>file.size){file=null;return}small.push(b);held+=b.byteLength;if(held>4e6){parts.push(new Blob(small));small=[];held=0}}
  line.onwords=o=>{
   if(!line.ok){
@@ -72,6 +80,8 @@ function arrive(line){
    else{line.say({t:'no'});setTimeout(()=>line.end(),300)}
    return
   }
+  if(o.t==='photos'){if(!holding&&!hold&&!s.hidden&&!isScene()){holding=true;hold=true;clearTimeout(slide)}line.say({t:'photos',list:onScreen()});tell();return}
+  if(o.t==='photos-done'){letGo();tell();return}
   if(o.t==='do'){if(Object.hasOwn(actions,o.do))actions[o.do](o.value);tell();return}
   if(o.t==='file')busy=busy.then(async()=>{
    if(!albums.has(o.album))albums.set(o.album,{id:o.album,name:String(o.name||'From my phone').slice(0,40),fresh:[],ids:[],saved:new Set(),channel:null,look:o.look})
