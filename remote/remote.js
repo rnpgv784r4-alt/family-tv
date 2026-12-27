@@ -28,7 +28,7 @@ function paint(){
  for(const k of ['volume','softer','louder'])$(k).disabled=!on
  if(Date.now()-moved>1200)showVolume(state.loud??100)
  $('adjust').disabled=off||state.scene;if(off&&!$('adjustBox').hidden)closeAdjust()
- takeTimes();showRoom();showLight()
+ takeTimes();showRoom();showLight();jog.show(on&&!!state.canStep,!!state.film,state.sought)
  $('tvUpdate').disabled=!on||state.canUpdate===undefined;if(!asked)$('tvUpdateNote').textContent=on&&state.canUpdate===undefined?'This TV needs one update by hand: close Family TV on the tablet and open it again.':'';else if(on)$('tvUpdateNote').textContent=/^(Update ready|Preparing)/.test(state.canUpdate)?'Updating. The TV restarts by itself…':Date.now()-asked>25e3?'The TV is up to date.':'Looking for an update…'
  for(const k of ['songs','beside','shuffle','even']){$(k+'On').disabled=!on||state[k]===undefined;$(k+'On').checked=!!state[k]}
  if(document.activeElement!==$('zip'))$('zip').value=state.zip||'';$('zipNote').textContent=state.zipNote||'Add a place to see the temperature on the TV.';$('zipSet').disabled=!on
@@ -83,6 +83,7 @@ function lookPicker(box,pick){
 }
 lookPicker($('askLook'),x=>askLook=x);lookPicker($('nowLook'),x=>say('look',x));$('askLook').mark(askLook)
 const say=(d,value)=>line?.ok&&line.say({t:'do',do:d,value})
+jog.turn=(k,n)=>say(k,n)
 window.phoneLink={send:o=>line?.ok&&line.say(o),get state(){return state},get ok(){return !!line?.ok}}
 async function connect(){
  clearTimeout(retryTimer)

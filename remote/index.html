@@ -7,7 +7,7 @@
 <title>Family TV phone app</title>
 <link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="stylesheet" href="remote.css">
-<script src="link.js" defer></script><script src="../ui/dial.js" defer></script><script src="remote.js" defer></script><script src="albums.js" defer></script>
+<script src="link.js" defer></script><script src="../ui/dial.js" defer></script><script src="jog.js" defer></script><script src="remote.js" defer></script><script src="albums.js" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="symbols" aria-hidden="true"><defs>
@@ -58,6 +58,12 @@
    <button type="button" class="channel-btn tactile" data-do="next"><svg class="icon"><use href="#i-next"/></svg><span>Next</span></button>
   </div>
   <p id="now" class="now"></p>
+  <div id="jog" class="settings-card" hidden>
+   <div class="jogRow"><label class="brown jogTap"><input type="checkbox" switch id="jogBack" aria-label="Back"><svg class="icon"><use href="#i-prev"/></svg><span>Back</span></label>
+    <div id="jogDial" role="slider" tabindex="0" aria-label="Turn to go back or forward" aria-valuenow="0"><i id="jogKnob"></i><input type="checkbox" switch id="jogFeel" tabindex="-1" aria-hidden="true"></div>
+    <label class="brown jogTap"><input type="checkbox" switch id="jogOn" aria-label="Forward"><svg class="icon"><use href="#i-next"/></svg><span>Forward</span></label></div>
+   <p id="jogNote" class="help" role="status"></p>
+   <div class="two-buttons" id="jogModes" role="group" aria-label="What the dial moves"><button type="button" class="brown" id="jogItems" aria-pressed="true">Photos and videos</button><button type="button" class="brown" id="jogFilm" aria-pressed="false">Inside this video</button></div></div>
   <div class="two-buttons"><button type="button" class="sage control" data-do="pause" id="pause"><svg class="icon"><use href="#i-pause"/></svg><span>Pause</span></button><button type="button" class="brass control" data-do="mute" id="mute"><svg class="icon"><use href="#i-mute"/></svg><span>Mute</span></button></div>
   <div class="volume-panel tactile"><button type="button" class="step" id="softer" aria-label="Quieter">−</button><div><label for="volume">Volume</label><div class="range-row"><input id="volume" type="range" min="0" max="100" value="100"><output id="volumeValue" for="volume">100</output></div></div><button type="button" class="step" id="louder" aria-label="Louder">+</button></div>
   <div class="two-buttons"><button type="button" class="brown control" data-do="turn" id="turn"><svg class="icon"><use href="#i-eye"/></svg><span>Slow pan</span></button><button type="button" class="brown control" data-do="menu" id="menu"><svg class="icon"><use href="#i-tv"/></svg><span>TV menu</span></button></div>

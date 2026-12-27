@@ -388,9 +388,19 @@ const onNow=()=>[...$('wall').children].map(e=>e.file).filter(Boolean)
 function reshuffle(c){const last=new Set([c.files[place.get(c)||0],...onNow()]),d=mixed_(c.files);decks.set(c,last.size<d.length?[...d.filter(f=>!last.has(f)),...d.filter(f=>last.has(f))]:d)}
 const timesMet=(a,b)=>met.get(a)?.get(b)||0
 function meet(l){for(const a of l)for(const b of l)if(a!==b){if(!met.has(a))met.set(a,new WeakMap());met.get(a).set(b,timesMet(a,b)+1)}}
-function advance(){const c=list[at],n=c.files.length,cur=c.files[place.get(c)||0],done=shown.get(c)||new Set();let order=deck(c);const now=order.indexOf(cur);let next=null
+// Remembers what was shown, so going back brings up the same pictures and going forward again retraces the way
+const trails=new Map();function trail(c){let t=trails.get(c);if(!t)trails.set(c,t={l:[],i:-1});if(t.l.some(f=>!c.files.includes(f))){const f=t.l[t.i];t.l=t.l.filter(f=>c.files.includes(f));t.i=t.l.lastIndexOf(f)}return t}
+function visited(c,f){const t=trail(c);if(t.l[t.i]===f)return;t.l.splice(t.i+1);t.l.push(f);if(t.l.length>400)t.l.shift();t.i=t.l.length-1}
+function forward(c){const t=trail(c);if(t.i<t.l.length-1)place.set(c,c.files.indexOf(t.l[++t.i]));else{pick(c);visited(c,c.files[place.get(c)])}}
+function backward(c){const t=trail(c);if(t.i>0)t.i--;else{const d=deck(c),f=c.files[place.get(c)||0];t.l.unshift(d[(d.indexOf(f)-1+d.length)%d.length]);t.i=0}place.set(c,c.files.indexOf(t.l[t.i]))}
+function advance(){forward(list[at]);load()}
+// The phone's dial: n clicks forward, or back when n is below zero. A photo or video that isn't in an album goes to the next channel
+function step(n){n=Math.max(-50,Math.min(50,Math.trunc(n)||0));if(!n)return;if(s.hidden)return startChannel(n>0?0:list.length+scenes.length-1);if(!powered)power(true);if(!inFolder())return show(at+Math.sign(n));const c=list[at];for(let i=Math.abs(n);i;i--)n>0?forward(c):backward(c);load()}
+let sought=null
+function wind(n){n=Math.max(-50,Math.min(50,Math.trunc(n)||0));if(!n||s.hidden||!powered||v.hidden||!(v.duration>0)||!Number.isFinite(v.duration))return;const a=trimmed?.from||0,z=Math.min(v.duration,trimmed?.to??v.duration),t=Math.max(a,Math.min(z-.3,v.currentTime+n*Math.max(.5,Math.min(10,(z-a)/40))));v.currentTime=t;sought={at:Math.round(t-a),len:Math.round(z-a)}}
+function pick(c){const n=c.files.length,cur=c.files[place.get(c)||0];if(!shown.has(c))shown.set(c,new Set());const done=shown.get(c);done.add(cur);let order=deck(c);const now=order.indexOf(cur);let next=null
 for(let k=1;k<n&&!next;k++)if(!done.has(order[(now+k)%n]))next=order[(now+k)%n]
-if(!next){done.clear();if(flag('shuffle')){reshuffle(c);next=deck(c)[0]}else next=order[now?0:1%n]}place.set(c,c.files.indexOf(next));load()}
+if(!next){done.clear();if(flag('shuffle')){reshuffle(c);next=deck(c)[0]}else next=order[now?0:1%n]}place.set(c,c.files.indexOf(next))}
 // Filling the screen. Tall and square photos stand side by side, and tall videos get photos beside them.
 // Photos already shown as company don't come round again until the whole channel has played.
 const shown=new Map(),shapes=new WeakMap();let turn=0,wallURLs=[],mates
@@ -550,7 +560,7 @@ async function fillScreen(c,f,movie,fresh=false){
  }catch(e){}finally{if(mine===turn)s.classList.remove('settling')}
 }
 let refit;addEventListener('resize',()=>{clearTimeout(refit);refit=setTimeout(()=>{if(!s.hidden&&!isScene()&&url&&list[at]){const c=list[at];fillScreen(c,c.files?c.files[place.get(c)||0]:c,!v.hidden)}},250)})
-function load(){clearTimeout(slide);shutdownScene(!isScene()&&flag('songs'));clearMedia();clearWall();if(isScene()){mountScene();return}const c=list[at];if(c.files&&!place.has(c)&&flag('shuffle'))place.set(c,c.files.indexOf(deck(c)[0]));const f=c.files?c.files[place.get(c)||0]:c;url=URL.createObjectURL(f);const movie=f.type.startsWith('video/')||/\.(mp4|webm|m4v|mov)$/i.test(f.name);img.hidden=movie;v.hidden=!movie;v.loop=!inFolder()
+function load(){clearTimeout(slide);shutdownScene(!isScene()&&flag('songs'));clearMedia();clearWall();if(isScene()){mountScene();return}const c=list[at];if(c.files&&!place.has(c)&&flag('shuffle'))place.set(c,c.files.indexOf(deck(c)[0]));const f=c.files?c.files[place.get(c)||0]:c;sought=null;if(c.files)visited(c,f);url=URL.createObjectURL(f);const movie=f.type.startsWith('video/')||/\.(mp4|webm|m4v|mov)$/i.test(f.name);img.hidden=movie;v.hidden=!movie;v.loop=!inFolder()
 keepTrim(null);if(movie){sound();v.src=url;levelTV.play(f);keepTrim(f);play()}else{img.src=url;later()}s.classList.add('settling');fillScreen(c,f,movie);if(movie){watchBars(c,f);if(['closeup','mix'].includes(lookOf(c))&&c.files)watchPeople(c,f)}soundtrack()}
 function show(i){const total=list.length+scenes.length;if(!total)return;if((url||isScene())&&total>1)tune();at=(i+total)%total;hold=false;message('CH '+String(at+1).padStart(2,'0')+(isScene()?' · '+current().name:''));load()}
 v.onended=()=>{if(inFolder())advance();else if(trimmed){v.currentTime=trimmed.from;play()}}
@@ -669,7 +679,7 @@ window.addEventListener('pagehide',()=>{clearURLs(homeThumbURLs);clearURLs(libra
 if(/iPad|iPhone/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)){if(!asApp()){$('install').hidden=false;$('install').textContent='First, tap Share, then Add to Home Screen. Open Family TV from its new icon and choose your photos there.'}}
 // App version: works offline, and looks for a new version at each start and every hour
 if('serviceWorker' in navigator&&location.protocol!='file:'){const look=()=>navigator.serviceWorker.ready.then(async r=>{await r.update().catch(()=>{});r.active.postMessage('look for updates')})
-$('offline').textContent='Preparing offline files…';navigator.serviceWorker.register('sw.js').then(look).catch(()=>{$('offline').textContent='Offline setup incomplete. Reopen online.'});navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='family-tv:who'){e.source?.postMessage('family-tv:self');return}if(e.data?.offline){$('offline').textContent=e.data.offline;if(/^Update ready/.test(e.data.offline))newer=true}if(e.data==='family-tv:ready'&&!/^Update ready/.test($('offline').textContent))$('offline').textContent='Ready offline · Living pictures included'});window.lookNow=()=>{hurry=true;setTimeout(()=>hurry=false,180e3);look()};setInterval(look,3600e3);addEventListener('online',look)}
+$('offline').textContent='Preparing offline files…';navigator.serviceWorker.register('sw.js').then(look).catch(()=>{$('offline').textContent='Offline setup incomplete. Reopen online.'});navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='family-tv:who'){e.source?.postMessage('family-tv:self');return}if(e.data?.offline){$('offline').textContent=e.data.offline;if(/^Update ready/.test(e.data.offline))newer=true}if(e.data==='family-tv:ready'&&!/^Update ready/.test($('offline').textContent))$('offline').textContent='Ready offline · Living pictures included'});window.lookNow=()=>{hurry=true;setTimeout(()=>hurry=false,180e3);look();for(const t of [15e3,45e3])setTimeout(look,t)};setInterval(look,3600e3);addEventListener('online',look)}
 // A new version starts by itself once nobody is using the TV, and comes back to the same place
 let hurry=false,newer=false,used=Date.now(),started=Date.now();for(const k of ['pointerdown','keydown','change'])addEventListener(k,()=>used=Date.now(),true)
 const PLACE='family-tv-back',calm=20e3
