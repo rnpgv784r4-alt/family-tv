@@ -100,9 +100,10 @@
 <dialog id="zoomBox" class="sheet" aria-labelledby="zoomTitle"><header><h2 id="zoomTitle">Close-up</h2><button type="button" class="brown" id="zoomCancel">Cancel</button></header>
  <div class="sheetBody"><p class="help" id="zoomHelp"></p><div class="zoomFrame"><div id="zoomPic"><img alt="" draggable="false"><i id="zoomMark"></i></div></div>
   <div id="zoomStrip"></div>
+  <div class="two-buttons" id="zoomModes" role="group" aria-label="How this part shows on the TV"><button type="button" class="brown" id="zoomSplit" aria-pressed="true">Split screen</button><button type="button" class="brown" id="zoomFull" aria-pressed="false">Full screen</button></div>
   <label for="zoomSize" class="ask-label">Size of the box</label><div class="range-row"><input id="zoomSize" type="range" min="15" max="100" value="50"></div>
-  <label class="switch"><input type="checkbox" id="zoomSoft"><span>Blur the close-up</span></label>
-  <button type="button" class="brown full" id="zoomAll">Use this spot in every picture</button></div>
+  <label class="switch" id="softRow"><input type="checkbox" id="zoomSoft"><span>Blur the close-up</span></label>
+  <button type="button" class="brown full" id="zoomAll">Use this in every picture</button></div>
  <footer><p id="zoomNote" class="ask-label" role="status"></p><div class="two-buttons"><button type="button" class="brass" id="zoomSave">Save</button><button type="button" class="brown" id="zoomAuto">Automatic</button></div></footer></dialog>
 <nav class="bottom-nav" aria-label="Pages"><div class="nav-inner two"><button type="button" data-page="photos" aria-current="page"><svg class="icon"><use href="#i-photo"/></svg><span>Photos</span></button><button type="button" data-page="remote"><svg class="icon"><use href="#i-remote"/></svg><span>Remote</span></button></div></nav>
 <input type="file" id="files" accept="image/*,video/*" multiple hidden><input type="file" id="songs" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac" multiple hidden>

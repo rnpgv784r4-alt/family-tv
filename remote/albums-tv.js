@@ -65,20 +65,23 @@ async function cut(o){
 // Close-ups by hand. Sends pictures from the video, each with the box the TV zooms in on
 const owner=f=>list.find(c=>c.files?c.files.includes(f):c===f),used=new WeakMap();let wantSpots=0
 const cropped=(el,W,H,q,box)=>{const w=W*q.w,h=H*q.h,k=Math.min(1,box/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(el,q.x*W,q.y*H,w,h,0,0,c.width,c.height);return c}
-const toTime=async(el,t)=>{if(Math.abs(el.currentTime-t)<.01)return true;const there=until(el,'seeked');el.currentTime=t;return there}
+// A slow tablet can still be busy with the jump before this one, so make sure it has really arrived
+const toTime=async(el,t)=>{if(Math.abs(el.currentTime-t)>=.01)el.currentTime=t;for(let i=0;el.seeking&&i<4;i++)await until(el,'seeked');return !el.seeking}
 async function barsIn(f,el,times){ // black bars that are part of the file, when the TV hasn't met them yet
  if(boxes.has(f))return boxes.get(f);const seen=[];for(const t of times)if(await toTime(el,t)){const c=document.createElement('canvas');c.width=240;c.height=136;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(el,0,0,240,136);const b=findBars(g.getImageData(0,0,240,136).data,240,136);if(b)seen.push(b)}
  if(seen.length>1&&seen.every(b=>sameBox(b,seen[0]))&&seen[0].w*seen[0].h<1){boxes.set(f,seen[0]);return seen[0]}return FULL
 }
 function spots(f,line){
  const turn=++wantSpots,stop=()=>turn!==wantSpots||!line.open,no=why=>line.say({t:'spots',f:f?idOf(f):0,why}),wide=innerWidth/innerHeight;if(!f)return no('gone')
- const movie=movieFile(f);let el,W,H,q=FULL,times=[0],shape,u
+ const movie=movieFile(f);let el,W,H,q=FULL,times=[0],shape,room,u
  const one=async i=>{
-  if(stop())return;let box=null
-  if(movie){const x=await openFilm(f);if(!x.good||stop())return;el=x.el;await toTime(el,times[i])}
-  if(f.zoom)box=zoomAt(f.zoom,times[i],q,W,H,shape)
-  else{const pw=W*q.w,ph=H*q.h,l=movie?await peopleTV.look(el,[q.x*W,q.y*H,pw,ph]):await peopleTV.find(f);if(stop())return;box=l.length?closeup(l,pw,ph,shape,movie?{least:Math.min(200,ph*.3)}:{}):null}
-  line.say({t:'spot',f:idOf(f),i,at:times[i],pic:cropped(el,W,H,q,520).toDataURL('image/jpeg',.72),box})
+  if(stop())return;let box=null,big=null,full=false
+  if(movie){const x=await openFilm(f);if(!x.good||stop())return;el=x.el;if(!await toTime(el,times[i])&&!await toTime(el,times[i]))return line.say({t:'spots',f:idOf(f),why:'slow'})}
+  // The people are looked for in the very same picture that is sent
+  const shot=movie?cropped(el,W,H,q,800):null,pic=cropped(shot||el,shot?shot.width:W,shot?shot.height:H,shot?FULL:q,520).toDataURL('image/jpeg',.72)
+  if(f.zoom){full=fullAt(f.zoom,times[i]);const b=zoomAt(f.zoom,times[i],q,W,H,full||!room?wide:shape);full?big=b:room&&(box=b)}
+  else{const pw=W*q.w,ph=H*q.h,l=movie?await peopleTV.look(shot,[0,0,shot.width,shot.height]):await peopleTV.find(f);if(stop())return;const most=movie?{least:Math.min(200,ph*.3)}:{};if(l.length){box=room?closeup(l,pw,ph,shape,most):null;big=closeup(l,pw,ph,wide,{...most,most:1})}}
+  line.say({t:'spot',f:idOf(f),i,at:times[i],pic,box,big,full})
  }
  queue(async()=>{
   if(stop())return
@@ -88,13 +91,13 @@ function spots(f,line){
     const from=f.cut?.from||0,to=Math.min(f.cut?.to??el.duration,el.duration),n=Math.max(3,Math.min(8,Math.round((to-from)/3)));times=Array.from({length:n},(_,i)=>from+(to-from)*(i+.5)/n);q=await barsIn(f,el,[times[0],times[n>>1],times[n-1]])
    }else{el=new Image();u=URL.createObjectURL(f);el.src=u;await el.decode();W=el.naturalWidth;H=el.naturalHeight}
   }catch(e){return no('bad')}finally{if(u)URL.revokeObjectURL(u)}
-  if(stop())return;const main=W*q.w/(H*q.h);if(!roomFor(main,wide))return no('fits');shape=wide-main;used.set(f,q)
-  line.say({t:'spots',f:idOf(f),n:times.length,main,shape,own:!!f.zoom,soft:!!f.soft,movie});for(let i=0;i<times.length;i++)queue(()=>one(i).catch(()=>{}))
+  if(stop())return;const main=W*q.w/(H*q.h);room=roomFor(main,wide);shape=room?wide-main:wide;used.set(f,q)
+  line.say({t:'spots',f:idOf(f),n:times.length,main,shape,wide,room,own:!!f.zoom,soft:!!f.soft,movie});for(let i=0;i<times.length;i++)queue(()=>one(i).catch(()=>{}))
  })
 }
 async function zoom(f,points,soft){
  const c=f&&owner(f);if(!c)return {ok:false,why:'gone'};const before=f.zoom,wasSoft=f.soft,q=used.get(f)||FULL,num=(x,a,b)=>Math.max(a,Math.min(b,+x||0));let l=null
- if(Array.isArray(points)&&points.length)l=points.slice(0,12).map(p=>({t:num(p.at,0,1e6),x:q.x+num(p.x,0,1)*q.w,y:q.y+num(p.y,0,1)*q.h,w:num(p.w,.02,1)*q.w,h:num(p.h,.02,1)*q.h})).sort((a,b)=>a.t-b.t)
+ if(Array.isArray(points)&&points.length)l=points.slice(0,12).map(p=>({t:num(p.at,0,1e6),x:q.x+num(p.x,0,1)*q.w,y:q.y+num(p.y,0,1)*q.h,w:num(p.w,.02,1)*q.w,h:num(p.h,.02,1)*q.h,full:!!p.full})).sort((a,b)=>a.t-b.t)
  setZoom(c,f,l,!!soft);await store(c);if(stored)return {ok:true,own:!!l};setZoom(c,f,before,wasSoft);return {ok:false,why:'full'}
 }
 let wantFrame=0,wantAlbum=0

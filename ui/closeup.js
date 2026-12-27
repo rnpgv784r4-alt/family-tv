@@ -29,12 +29,15 @@ function closeup(people,pw,ph,shape,o={}){
  }
  return best&&{x:best.x/pw,y:best.y/ph,w:best.w/pw,h:best.h/ph}
 }
-// Where a hand-placed close-up is at time t. points: [{t,x,y,w,h}] as fractions of the whole picture file, sorted by t.
-// Between two points it moves steadily from one to the next. The answer is in fractions of "cut" (the file without black bars), in the asked shape and always inside the picture
+// A box around a middle point, in the asked shape and always inside the picture. main: the picture's own shape
+function boxAt(cx,cy,h,main,shape){h=Math.max(.05,Math.min(1,main/shape,h));const w=h*shape/main;return {x:Math.max(0,Math.min(1-w,cx-w/2)),y:Math.max(0,Math.min(1-h,cy-h/2)),w,h}}
+// Hand-placed close-ups. points: [{t,x,y,w,h,full}] as fractions of the whole picture file, sorted by t. "full" fills the whole screen from halfway after the point before it to halfway before the next
+const nearest=(l,t)=>l.reduce((a,b)=>Math.abs(b.t-t)<Math.abs(a.t-t)?b:a),fullAt=(points,t)=>!!nearest(points,t).full
+// Where the box is at time t. It moves steadily from one point to the next, unless one is full screen and the other isn't.
+// The answer is in fractions of "cut" (the file without black bars)
 function zoomAt(points,t,cut,pw,ph,shape){
- const l=points;let i=l.findIndex(p=>p.t>=t);if(i<0)i=l.length-1;const b=l[i],a=l[Math.max(0,i-1)],k=b.t>a.t?Math.max(0,Math.min(1,(t-a.t)/(b.t-a.t))):1,mix=f=>f(a)+(f(b)-f(a))*k
- const main=pw*cut.w/(ph*cut.h),h=Math.max(.08,Math.min(1,main/shape,mix(p=>p.h)/cut.h)),w=h*shape/main,cx=(mix(p=>p.x+p.w/2)-cut.x)/cut.w,cy=(mix(p=>p.y+p.h/2)-cut.y)/cut.h
- return {x:Math.max(0,Math.min(1-w,cx-w/2)),y:Math.max(0,Math.min(1-h,cy-h/2)),w,h}
+ const l=points;let i=l.findIndex(p=>p.t>=t);if(i<0)i=l.length-1;let b=l[i],a=l[Math.max(0,i-1)];if(!a.full!==!b.full)a=b=nearest(l,t);const k=b.t>a.t?Math.max(0,Math.min(1,(t-a.t)/(b.t-a.t))):1,mix=f=>f(a)+(f(b)-f(a))*k
+ return boxAt((mix(p=>p.x+p.w/2)-cut.x)/cut.w,(mix(p=>p.y+p.h/2)-cut.y)/cut.h,mix(p=>p.h)/cut.h,pw*cut.w/(ph*cut.h),shape)
 }
-root.closeup=closeup;root.zoomAt=zoomAt
+root.closeup=closeup;root.zoomAt=zoomAt;root.boxAt=boxAt;root.fullAt=fullAt
 })(typeof module==='object'&&module.exports?module.exports:window)

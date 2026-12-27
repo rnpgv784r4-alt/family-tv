@@ -7,9 +7,12 @@ let loading
 const library=()=>loading||=window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=new URL('peerjs.min.js',here);s.onload=ok;s.onerror=()=>{loading=null;no(Error('offline'))};document.head.append(s)})
 const options=()=>({...HELPER,...(window.FAMILY_TV_HELPER||{})})
 const secret=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('')
+// Every message has its own number, so one that turns up twice is only obeyed once. "repeats" counts those, for the tests
+const me=secret(4),heard=new Set(),met=new WeakSet();let sent=0,repeats=0
+const again_=n=>{if(typeof n!=='string')return false;if(heard.has(n)){repeats++;return true}heard.add(n);if(heard.size>2000)heard.delete(heard.values().next().value);return false}
 function pipe(conn){ // one open line. Words are sent as JSON and file pieces as raw bytes
  const line={open:true,onwords:null,onbytes:null,onclose:null,
-  say(o){if(line.open)try{conn.send(JSON.stringify(o))}catch{line.end()}},
+  say(o){if(line.open)try{conn.send(JSON.stringify({...o,msg:me+'-'+(++sent)}))}catch{line.end()}},
   async bytes(b){
    const ch=conn.dataChannel
    while(line.open&&ch.bufferedAmount>1e6)await new Promise(r=>setTimeout(r,15))
@@ -17,7 +20,7 @@ function pipe(conn){ // one open line. Words are sent as JSON and file pieces as
    conn.send(b)
   },
   end(){if(!line.open)return;line.open=false;try{conn.close()}catch{}line.onclose?.()}}
- conn.on('data',d=>{if(typeof d==='string'){let o;try{o=JSON.parse(d)}catch{return}line.onwords?.(o)}else line.onbytes?.(d)})
+ conn.on('data',d=>{if(typeof d==='string'){let o;try{o=JSON.parse(d)}catch{return}if(!again_(o?.msg))line.onwords?.(o)}else line.onbytes?.(d)})
  conn.on('close',()=>line.end());conn.on('error',()=>line.end())
  const pc=conn.peerConnection
  pc?.addEventListener('connectionstatechange',()=>{if(['failed','closed'].includes(pc.connectionState))line.end()})
@@ -36,7 +39,7 @@ function listen(id,arrive,status){
   peer?.destroy()
   const p=peer=new window.Peer(id,options())
   p.on('open',()=>{wait=3000;clearTimeout(timer);status('ready')})
-  p.on('connection',c=>c.on('open',()=>arrive(pipe(c))))
+  p.on('connection',c=>c.on('open',()=>{if(met.has(c)){repeats++;return}met.add(c);arrive(pipe(c))}))
   p.on('disconnected',()=>{if(p===peer){status('offline');again()}})
   p.on('error',e=>{if(p!==peer||['peer-unavailable','webrtc'].includes(e.type))return;status('offline');again()})
  }
@@ -57,5 +60,5 @@ async function call(id){
   peer.on('error',e=>fail(e.type==='peer-unavailable'?'tv-off':e.type==='webrtc'?'blocked':'offline'))
  })
 }
-window.familyLink={listen,call,secret}
+window.familyLink={listen,call,secret,get repeats(){return repeats}}
 })()
