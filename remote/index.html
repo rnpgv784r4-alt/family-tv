@@ -36,14 +36,17 @@
  <section id="photosPage">
   <button type="button" class="brass full big" id="add"><svg class="icon"><use href="#i-plus"/></svg>Choose photos and videos</button>
   <button type="button" class="brown full" id="addSongs">Add songs</button>
-  <p class="help">Pick as many as you like. They go straight to the TV as one channel, and nothing is posted online. Keep this page open until it says they’re saved.</p>
+  <p class="help">Pick as many as you like. They go straight to the TV, into a new album or one you already have, and nothing is posted online. Keep this page open until it says they’re saved.</p>
   <div id="ask" class="settings-card" hidden>
-   <label for="album" class="ask-label">Name this channel</label><input id="album" type="text" maxlength="40" autocomplete="off">
-   <p class="ask-label looks-title">How should it look?</p><div id="askLook"></div>
+   <div id="intoBox" hidden><label for="into" class="ask-label">Put them in</label><select id="into"></select></div>
+   <div id="newAlbum"><label for="album" class="ask-label">Name this album</label><input id="album" type="text" maxlength="40" autocomplete="off">
+   <p class="ask-label looks-title">How should it look?</p><div id="askLook"></div></div>
    <p class="help" id="askCount"></p>
    <button type="button" class="brass full" id="send">Send to the TV</button><button type="button" class="brown full" id="cancel">Cancel</button>
   </div>
   <div id="batches"></div>
+  <div class="settings-card" id="roomCard" hidden><strong class="room-title">Space on the TV</strong><div class="room" role="img" id="roomBar"><i></i></div><p class="help" id="roomText"></p>
+   <details><summary>Make this more exact</summary><p class="help">On the tablet, open Settings, then Storage. Type how many GB are free.</p><div class="zip"><input id="freeGB" type="text" inputmode="decimal" maxlength="6" autocomplete="off" aria-label="Free space on the tablet in GB" placeholder="18"><button type="button" class="brass" id="freeSet">Set</button></div></details></div>
  </section>
  <section id="remotePage" hidden>
   <div class="channel-strip tactile">

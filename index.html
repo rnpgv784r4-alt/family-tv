@@ -374,7 +374,9 @@ if(next<0){done.clear();next=now?0:1%n}place.set(c,next);load()}
 // Filling the screen. Tall and square photos stand side by side, and tall videos get photos beside them.
 // Photos already shown as company don't come round again until the whole channel has played.
 const shown=new Map(),shapes=new WeakMap();let turn=0,wallURLs=[],mates
-const shapeOf=f=>{if(!shapes.has(f))shapes.set(f,new Promise(ok=>{const u=URL.createObjectURL(f),i=new Image(),end=a=>{URL.revokeObjectURL(u);ok(a)};i.onload=()=>end(i.naturalWidth/i.naturalHeight||0);i.onerror=()=>end(0);i.src=u}));return shapes.get(f)}
+// Shapes are measured a few at a time while a picture is showing, so the next one never waits for it
+const known=new WeakMap();let gauge;function measureAhead(l,i=0){clearTimeout(gauge);while(i<l.length&&(known.has(l[i])||movieFile(l[i])))i++;if(i<l.length)gauge=setTimeout(async()=>{await shapeOf(l[i]);measureAhead(l,i+1)},350)}
+const shapeOf=f=>{if(!shapes.has(f))shapes.set(f,new Promise(ok=>{const u=URL.createObjectURL(f),i=new Image(),end=a=>{URL.revokeObjectURL(u);known.set(f,a);ok(a)};i.onload=()=>end(i.naturalWidth/i.naturalHeight||0);i.onerror=()=>end(0);i.src=u}));return shapes.get(f)}
 // Auto color. The saved photo stays as it is; the fix is only applied on screen
 const tones=new WeakMap();let autoColor=true;try{autoColor=localStorage.getItem('family-tv-color')!=='off'}catch(e){}
 $('color').checked=autoColor;$('color').onchange=()=>{autoColor=$('color').checked;try{localStorage.setItem('family-tv-color',autoColor?'on':'off')}catch(e){}}
@@ -417,7 +419,8 @@ function soundtrack(){
  musicTV.mute(v.muted&&!quiet);const movie=!v.hidden;if(movie||hold)musicTV.hush(true);musicTV.active(true,movie||hold)
  if(movie){const mine=v.src,start=v.webkitAudioDecodedByteCount||0;const check=n=>{if(v.src!==mine||v.hidden)return;if((v.webkitAudioDecodedByteCount||0)>start||v.muted&&quiet)return;if(v.currentTime>.6){if(!hold)musicTV.hush(false)}else if(n<20)listen=setTimeout(()=>check(n+1),400)};listen=setTimeout(()=>check(0),900)}
 }
-function clearWall(){turn++;clearTimeout(eyeTimer);clearTimeout(mates);$('wall').replaceChildren();clearURLs(wallURLs);$('haze').hidden=true;$('info').hidden=true;$('looks').hidden=true;s.classList.remove('filled','pair','settling');for(const e of [v,img]){e.removeAttribute('style');e.classList.remove(...MOVES)}}
+const still=e=>{for(const a of e.getAnimations?.()||[])if(a.id==='drift')a.cancel()}
+function clearWall(){still(img);clearTimeout(gauge);turn++;clearTimeout(eyeTimer);clearTimeout(mates);$('wall').replaceChildren();clearURLs(wallURLs);$('haze').hidden=true;$('info').hidden=true;$('looks').hidden=true;s.classList.remove('filled','pair','settling');for(const e of [v,img]){e.removeAttribute('style');e.classList.remove(...MOVES)}}
 const movieShape=()=>v.readyState>=1?v.videoWidth/v.videoHeight||0:new Promise(ok=>{const end=()=>{v.removeEventListener('loadedmetadata',end);v.removeEventListener('error',end);ok(v.videoWidth/v.videoHeight||0)};v.addEventListener('loadedmetadata',end);v.addEventListener('error',end)})
 function haze(el,mine,cut=FULL){const go=()=>{if(mine!==turn)return;try{$('haze').getContext('2d').drawImage(el,...(el===v?[cut.x*v.videoWidth,cut.y*v.videoHeight,cut.w*v.videoWidth,cut.h*v.videoHeight]:[0,0,el.naturalWidth,el.naturalHeight]),0,0,24,14);$('haze').hidden=false}catch(e){}};if(el===v)v.readyState>=2?go():v.addEventListener('loadeddata',go,{once:true});else el.complete&&el.naturalWidth?go():el.addEventListener('load',go,{once:true})}
 // Black bars inside a video file: looks at the playing video, trims bars it sees twice, and stops trimming as soon as the full picture is used
@@ -443,10 +446,14 @@ async function fillScreen(c,f,movie,fresh=false){
   const files=c.files||[f],from=files.indexOf(f),rest=[...files.slice(from+1),...files.slice(0,from)].filter(x=>x!==f&&!movieFile(x))
   const line=[...rest.filter(x=>!done.has(x)),...rest.filter(x=>done.has(x))].slice(0,9)
   const others=main&&look!=='single'?await Promise.all(line.map(async x=>({a:await shapeOf(x),used:done.has(x)}))):[];if(mine!==turn)return
+  // A tall photo wants a square one beside it, and the other way around. Look further down the album when none is close
+  const isTall=a=>a<.88,isSquare=a=>a>=.88&&a<1.2,wants=!main||!others.length||main>=1.2?null:isTall(main)?isSquare:isTall
+  if(wants&&!others.some(o=>wants(o.a)&&!o.used)){let n=0;for(const x of rest){if(line.includes(x)||done.has(x))continue;if(!known.has(x)&&++n>6)continue;const a=await shapeOf(x);if(mine!==turn)return;if(wants(a)){line.push(x);others.push({a,used:false});break}}}
   if(!movie)await img.decode().catch(()=>{});if(mine!==turn)return
   const wide=innerWidth/innerHeight,gap=wide-main,flip=files.indexOf(f)%2===1;let plan=null,side=0
+  const solo=!movie&&look!=='single'?soloPlan(main,wide):null;if(solo)plan={full:true,tiles:[{who:-1,x:0,y:0,...solo}]}
   // A video that leaves room sits against one side, with clock and weather tiles on the other. A tall one leaves room for photos too
-  if(main&&wide>1.15&&gap>.3&&flag('beside')){
+  if(!solo&&main&&wide>1.15&&gap>.3&&flag('beside')){
    if(movie&&gap>.9&&others.length){const p=wallPlan(main,others,wide-.5,true,true),k=(wide-.5)/wide;if(p.full&&p.tiles.length>1){side=.5/wide*100;plan={full:true,tiles:p.tiles.map(t=>({...t,x:t.x*k,w:t.w*k}))}}}
    if(!plan&&!movie){plan=wallPlan(main,others,wide);if(plan.full)side=0;else plan=null}
    if(!plan){side=gap/wide*100;plan={full:true,tiles:[{who:-1,x:0,y:0,w:100-side,h:100}]}}
@@ -459,10 +466,12 @@ async function fillScreen(c,f,movie,fresh=false){
    e.classList.remove(...MOVES);if(MOVES.includes(style)&&!(movie&&again&&e===el)){const n=moving.length,col=[...new Set(plan.tiles.map(t=>Math.round(t.x)))].sort((a,b)=>a-b).indexOf(Math.round(t.x)),odd=(col+(plan.tiles.length===1&&flip?1:0))%2
     const set=(k,x)=>e.style.setProperty('--'+k,x);set('dx',(50-t.x-t.w/2)*innerWidth/100+'px');set('dy',(50-t.y-t.h/2)*innerHeight/100+'px');set('tilt',[-9,7,-4,11,-13][n%5]+'deg');set('from',(odd?1:-1)*innerHeight*1.05+'px');set('fold',odd?'rotateX(-92deg)':'rotateY(92deg)');set('hinge',odd?'50% 0':'0 50%');set('when',n*(style==='slide'?.16:.28)+'s');moving.push(e)}
   }
+  still(img);if(solo&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const x=(solo.w-100)/solo.w*100,y=(solo.h-100)/solo.h*100,way=files.indexOf(f)%2?['0 0',`-${x}% -${y}%`]:[`-${x}% -${y}%`,'0 0'];img.animate({translate:y>0?['0 0',`0 -${y}%`]:way},{id:'drift',duration:PHOTO,fill:'both',easing:'ease-in-out'})}
   await Promise.all(company.map(e=>e.decode().catch(()=>{})));if(mine!==turn){clearURLs(old);return}
   if(!movie)tint(img,f);company.forEach((e,i)=>tint(e,line[plan.tiles.filter(t=>t.who>=0)[i].who]))
   s.classList.toggle('filled',plan.full);s.classList.toggle('pair',company.length>0);$('wall').replaceChildren(...company);clearURLs(old);if(moving.length)void s.offsetWidth;for(const e of moving)e.classList.add(style);const info=$('info');info.hidden=!side;if(side){info.style.left=flip?'0':100-side+'%';info.style.width=side+'%';info.classList.toggle('slim',side*innerWidth/100<340);infoTV.draw();infoTV.look()}$('haze').hidden=true;if((!plan.full||moving.length||side)&&main)haze(el,mine,cut)
   if(company.length&&!movie)later(PHOTO*1.5)
+  if(c.files&&look!=='single')measureAhead(files)
   if(company.length&&movie&&rest.length>company.length){const swap=()=>{if(mine!==turn)return;if(hold||!powered||v.paused){mates=setTimeout(swap,2000);return}fillScreen(c,f,movie)};mates=setTimeout(swap,PHOTO*1.5)}
  }catch(e){}finally{if(mine===turn)s.classList.remove('settling')}
 }

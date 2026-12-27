@@ -28,7 +28,7 @@ function paint(){
  for(const k of ['volume','softer','louder'])$(k).disabled=!on
  if(Date.now()-moved>1200)showVolume(state.loud??100)
  $('adjust').disabled=off||state.scene;if(off&&!$('adjustBox').hidden)closeAdjust()
- takeTimes()
+ takeTimes();showRoom()
  $('tvUpdate').disabled=!on||state.canUpdate===undefined;if(!asked)$('tvUpdateNote').textContent=on&&state.canUpdate===undefined?'This TV needs one update by hand: close Family TV on the tablet and open it again.':'';else if(on)$('tvUpdateNote').textContent=/^(Update ready|Preparing)/.test(state.canUpdate)?'Updating. The TV restarts by itself…':Date.now()-asked>25e3?'The TV is up to date.':'Looking for an update…'
  for(const k of ['songs','beside']){$(k+'On').disabled=!on;$(k+'On').checked=!!state[k]}
  if(document.activeElement!==$('zip'))$('zip').value=state.zip||'';$('zipNote').textContent=state.zipNote||'Add a place to see the temperature on the TV.';$('zipSet').disabled=!on
@@ -104,7 +104,7 @@ const hear=(id,ms)=>new Promise(r=>{const t=setTimeout(()=>{waits.delete(id);r({
 async function sendOne(b,item){
  const file=await shrink(item.file);let answer=hear(item.id,60000)
  if(!line?.ok)return 'gone'
- line.say({t:'file',album:b.id,name:b.name,look:b.look,id:item.id,file:file.name,type:file.type||(/\.(mov|mp4|m4v)$/i.test(file.name)?'video/mp4':''),size:file.size})
+ line.say({t:'file',album:b.id,name:b.name,look:b.look,into:b.into,id:item.id,file:file.name,type:file.type||(/\.(mov|mp4|m4v)$/i.test(file.name)?'video/mp4':''),size:file.size})
  let o=await answer;if(o.t==='got')return 'got';if(o.t!=='send')return o.why||'gone'
  const l=line;try{for(let at=0;at<file.size;){const piece=await file.slice(at,at+1048576).arrayBuffer();for(let j=0;j<piece.byteLength;j+=32768)await l.bytes(piece.slice(j,j+32768));at+=piece.byteLength;item.part=at/file.size;draw()}}catch{return 'gone'}
  answer=hear(item.id,60000);l.say({t:'end',id:item.id});o=await answer
@@ -166,17 +166,33 @@ let choosing=0;for(const k of ['files','songs']){$(k).addEventListener('cancel',
 $('add').onclick=()=>{choosing=Date.now();$('files').click()}
 $('files').onchange=e=>{
  picked=Array.from(e.target.files);if(!picked.length)return
- $('album').value=new Date().toLocaleDateString([], {month:'long',day:'numeric'})+' photos';const v=picked.filter(f=>f.type.startsWith('video/')).length
+ fillInto();$('album').value=new Date().toLocaleDateString([], {month:'long',day:'numeric'})+' photos';const v=picked.filter(f=>f.type.startsWith('video/')).length
  $('askCount').textContent=files(picked.length)+' picked'+(v?', '+v+(v===1?' of them a video. Videos take longer to send.':' of them videos. Videos take longer to send.'):'.');$('ask').hidden=false;$('ask').scrollIntoView({block:'center'})
 }
 $('addSongs').onclick=()=>{choosing=Date.now();$('songs').click()}
 $('songs').onchange=e=>{const l=Array.from(e.target.files);e.target.value='';if(l.length)queue('Songs',l)}
 $('cancel').onclick=()=>{picked=[];$('files').value='';$('ask').hidden=true}
 $('send').onclick=()=>{
- queue($('album').value.trim()||'From my phone',picked);picked=[];$('files').value='';$('ask').hidden=true
+ const n=$('into').value===''?-1:+$('into').value,c=n>=0&&state?.channels[n]
+ queue(c?c.name:$('album').value.trim()||'From my phone',picked,c?n:undefined);picked=[];$('files').value='';$('ask').hidden=true
 }
-function queue(name,list){
- batches.unshift({id:familyLink.secret(8),name,look:askLook,items:list.map((file,i)=>({id:familyLink.secret(4)+i,file,name:file.name,done:'',part:0}))})
+// Which album the photos go in. Only a TV that knows how to add to one gets the choice
+function fillInto(){
+ const l=state?.canAdd?state.channels.map((c,i)=>({c,i})).filter(x=>x.c.album):[]
+ $('into').replaceChildren(new Option('A new album',''),...l.map(x=>new Option('Add to '+x.c.name+' ('+files(x.c.count)+')',x.i)));$('intoBox').hidden=!l.length;$('newAlbum').hidden=false
+}
+$('into').onchange=()=>$('newAlbum').hidden=$('into').value!==''
+const size=b=>b<1e9?Math.max(1,Math.round(b/1e6))+' MB':(b/1e9).toFixed(b<1e10?1:0)+' GB'
+function showRoom(){
+ const r=state?.room;$('roomCard').hidden=!r;if(!r)return
+ const left=Math.max(0,r.total-r.used),part=Math.min(1,r.used/r.total);$('roomBar').firstChild.style.width=part*100+'%';$('roomBar').classList.toggle('low',part>.9);$('roomBar').setAttribute('aria-label',Math.round(part*100)+' percent used')
+ const min=Math.floor(left/1e8),many=left/6e5,n=many>=1000?Math.floor(many/1000)*1000:Math.floor(many/50)*50
+ $('roomText').textContent=size(r.used)+' used of about '+size(r.total)+'. '+(left<2e8?'Almost full. Remove an album before adding more.':'Room for roughly '+n.toLocaleString()+' more photos, or '+(min<120?min+' minutes':Math.floor(min/60)+' hours')+' of video.')+(r.set?'':' The total is my estimate.')
+}
+$('freeSet').onclick=()=>{const g=parseFloat($('freeGB').value.replace(',','.'));if(!(g>0&&g<2000))return $('roomText').textContent='Type a number, like 18.';$('freeGB').blur();say('space',g)}
+$('freeGB').onkeydown=e=>{if(e.key==='Enter')$('freeSet').click()}
+function queue(name,list,into){
+ batches.unshift({id:familyLink.secret(8),name,into,look:askLook,items:list.map((file,i)=>({id:familyLink.secret(4)+i,file,name:file.name,done:'',part:0}))})
  draw();if(line?.ok)pump();else connect()
 }
 function page(p){pages=p;for(const n of ['photos','remote'])$(n+'Page').hidden=n!==p;for(const b of document.querySelectorAll('[data-page]'))b.dataset.page===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0)}

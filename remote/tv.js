@@ -28,10 +28,17 @@ const kind=c=>hasMovie(c)?'video':c.files?'album':'photo'
 function state(){
  const playing=!s.hidden
  return {t:'state',tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?at:-1,
-  paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',loud,beside:flag('beside'),songs:flag('songs'),anySongs:musicTV.any,zip:infoTV.text,zipNote:infoTV.status,wakeAt:$('wakeAt').value,sleepAt:$('sleepAt').value,canUpdate:$('offline').textContent,
-  channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,look:c.files?.length>1?lookOf(c):undefined})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
+  paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',loud,beside:flag('beside'),songs:flag('songs'),anySongs:musicTV.any,zip:infoTV.text,zipNote:infoTV.status,wakeAt:$('wakeAt').value,sleepAt:$('sleepAt').value,canUpdate:$('offline').textContent,canAdd:true,room:room(),
+  channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,album:!!c.files,look:c.files?.length>1?lookOf(c):undefined})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
 }
+// Space. Chrome always answers "10 GB free" to protect privacy, so the total is an estimate until someone types the real free space
+const SPACE='family-tv-space';let used=0,space=null
+try{space=JSON.parse(localStorage.getItem(SPACE))}catch{}
+const measure=()=>navigator.storage?.estimate?.().then(e=>{used=Math.round((e.usage||0)/1e6)*1e6}).catch(()=>{})
+measure();setInterval(measure,15000)
+const room=()=>({used,total:Math.max(used,space?space.used+Math.max(space.free-1.5e9,space.free*.5):Math.max(1e10,used+1e9)),set:!!space})
 const actions={
+ space:async g=>{if(!(g>0&&g<2000))return;await measure();space={free:g*1e9,used};try{localStorage.setItem(SPACE,JSON.stringify(space))}catch{}},
  next:()=>s.hidden?startChannel(0):go(at+1),previous:()=>s.hidden?startChannel(list.length+scenes.length-1):go(at-1),
  channel:n=>{if(Number.isInteger(n)&&n>=0&&n<list.length+scenes.length)s.hidden?startChannel(n):go(n)},
  power:()=>s.hidden?startChannel(0):power(!powered),pause:()=>powered&&!s.hidden&&$('pause').onclick(),mute:()=>$('mute').onclick(),
@@ -57,7 +64,7 @@ async function commit(album){
  if(album.channel&&list.includes(album.channel)){album.channel.files.push(...files);list=[...list]}
  else{let name=album.name,n=2;while(list.some(c=>c.name===name))name=album.name+' '+n++;album.channel={name,look:album.look,files};list=[...list,album.channel]}
  if(scene)at=list.length+scenes.indexOf(scene)
- await store(album.channel)
+ await store(album.channel);measure()
  if(stored){for(const i of ids)album.saved.add(i);return true}
  return false
 }
@@ -88,9 +95,11 @@ function arrive(line){
   if(o.t==='photos-done'){letGo();tell();return}
   if(o.t==='do'){if(Object.hasOwn(actions,o.do))actions[o.do](o.value);tell();return}
   if(o.t==='file')busy=busy.then(async()=>{
-   if(!albums.has(o.album))albums.set(o.album,{id:o.album,name:String(o.name||'From my phone').slice(0,40),fresh:[],ids:[],saved:new Set(),channel:null,look:o.look})
+   if(!albums.has(o.album))albums.set(o.album,{id:o.album,name:String(o.name||'From my phone').slice(0,40),fresh:[],ids:[],saved:new Set(),channel:Number.isInteger(o.into)?[list[o.into],...list].find(c=>c?.files&&c.name.slice(0,40)===String(o.name).slice(0,40))||null:null,look:o.look})
    album=albums.get(o.album)
    if(album.saved.has(o.id)||album.ids.includes(o.id))return line.say({t:'got',id:o.id})
+   // The same photo picked again isn't added twice
+   if(Number.isInteger(o.into)&&album.channel?.files.some(f=>f.name===String(o.file).slice(0,80)&&f.size===o.size)){album.saved.add(o.id);return line.say({t:'got',id:o.id})}
    const room=await navigator.storage?.estimate?.().catch(()=>null)
    if(room&&room.quota-room.usage<o.size*1.1+2e7)return line.say({t:'bad',id:o.id,why:'full'})
    file={id:o.id,size:o.size,name:String(o.file).slice(0,80),type:o.type};parts=[];small=[];size=held=0;line.say({t:'send',id:o.id})

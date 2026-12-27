@@ -9,13 +9,20 @@ function wallPlan(main,others,target,movie=false,edge=false){
  let best=Math.abs(off)<=limit?{cost:Math.abs(off)*10*(movie?.2:1),cols:[[-1]]}:null
  const shape=i=>i<0?main:others[i].a,wide=c=>1/c.reduce((s,i)=>s+1/shape(i),0)
  const room=movie?target-main:target
+ // Tall pictures look squeezed in a row, so a square one goes beside them whenever there is one
+ const tall=i=>shape(i)<.88,square=i=>shape(i)>=.88&&shape(i)<1.2
+ function squeeze(picks){
+  const all=[-1,...picks],t=all.filter(tall).length
+  return (t&&!all.some(square)?.6:0)+(all.some(square)&&!t?.25:0)+Math.max(0,t-2)*.5
+ }
  function judge(cols,picks){
   const all=cols.reduce((s,c)=>s+wide(c),0)
   const miss=Math.abs(Math.log((movie?all-main:all)/room))
   if(!(miss<=.2))return
   let cost=miss*10+.22*Math.max(0,picks.length-1)
-  for(const i of picks)cost+=.03*i+(others[i].used?.7:0)
+  for(const i of picks)cost+=.03*i+(others[i].used?.7:0)+(others[i].a>=1.2?.5:0)
   for(const c of cols)cost+=(c.length-1)*.18
+  cost+=squeeze(picks)
   if(!best||cost<best.cost)best={cost,cols:cols.map(c=>[...c])}
  }
  function grow(cols,picks,from){
@@ -39,5 +46,8 @@ function wallPlan(main,others,target,movie=false,edge=false){
  }
  return {full:true,tiles}
 }
+// A wide photo gets the whole screen. If its shape doesn't match, it is a little bigger than the screen and drifts, so all of it is seen
+// Returns null for tall and square photos, or {w,h} in percent of the screen
+root.soloPlan=(a,target)=>!a||target<1.15||a<1.2?null:a<target?{w:100,h:Math.min(150,100*target/a)}:{w:Math.min(260,100*a/target),h:100}
 root.wallPlan=wallPlan
 })(typeof module==='object'&&module.exports?module.exports:window)
