@@ -3,6 +3,7 @@
 (()=>{
 const KEY='family-tv-link',box=$('phone-code'),note=$('phone-note')
 let mine=null,ear=null,online='',lines=new Set()
+window.phoneBusy=()=>[...lines].some(l=>Date.now()-(l.used||0)<30e3)
 try{mine=JSON.parse(localStorage.getItem(KEY))}catch{}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(mine))}catch{}}
 const fresh=()=>({id:'familytv-'+familyLink.secret(12),key:familyLink.secret(16),paired:false})
@@ -73,8 +74,9 @@ function arrive(line){
  const saved=async a=>{const good=await commit(a);line.say({t:'saved',album:a.id,ids:[...a.saved],full:!good});tell()}
  const letGo=()=>{if(holding){holding=false;hold=false;later()}}
  line.onclose=()=>{letGo();clearTimeout(knock);clearInterval(timer);lines.delete(line);paint();file=null;if(album)busy=busy.then(()=>commit(album))}
- line.onbytes=b=>{if(!line.ok||!file)return;size+=b.byteLength;if(size>file.size){file=null;return}small.push(b);held+=b.byteLength;if(held>4e6){parts.push(new Blob(small));small=[];held=0}}
+ line.onbytes=b=>{line.used=Date.now();if(!line.ok||!file)return;size+=b.byteLength;if(size>file.size){file=null;return}small.push(b);held+=b.byteLength;if(held>4e6){parts.push(new Blob(small));small=[];held=0}}
  line.onwords=o=>{
+  line.used=Date.now()
   if(!line.ok){
    if(o.t==='hello'&&typeof o.key==='string'&&o.key===mine.key){line.ok=true;clearTimeout(knock);if(!mine.paired){mine.paired=true;keep()}line.say({t:'welcome'});tell();paint();if(!s.hidden)message('Phone connected')}
    else{line.say({t:'no'});setTimeout(()=>line.end(),300)}

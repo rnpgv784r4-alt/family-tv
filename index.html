@@ -558,9 +558,17 @@ window.addEventListener('pagehide',()=>{clearURLs(homeThumbURLs);clearURLs(libra
 
 // iPad: the Home Screen app keeps its own storage, so photos must be chosen there and not in the Safari tab
 if(/iPad|iPhone/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)){if(!asApp()){$('install').hidden=false;$('install').textContent='First, tap Share, then Add to Home Screen. Open Family TV from its new icon and choose your photos there.'}}
-// App version: works offline, and looks for a new version at each start and every six hours
-if('serviceWorker' in navigator&&location.protocol!='file:'){const look=()=>navigator.serviceWorker.ready.then(r=>r.active.postMessage('look for updates'))
-$('offline').textContent='Preparing offline files…';navigator.serviceWorker.register('sw.js').then(look).catch(()=>{$('offline').textContent='Offline setup incomplete. Reopen online.'});navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.offline)$('offline').textContent=e.data.offline;if(e.data==='family-tv:ready'&&!/^Update ready/.test($('offline').textContent))$('offline').textContent='Ready offline · Living pictures included'});setInterval(look,6*3600e3);addEventListener('online',look)}
+// App version: works offline, and looks for a new version at each start and every hour
+if('serviceWorker' in navigator&&location.protocol!='file:'){const look=()=>navigator.serviceWorker.ready.then(async r=>{await r.update().catch(()=>{});r.active.postMessage('look for updates')})
+$('offline').textContent='Preparing offline files…';navigator.serviceWorker.register('sw.js').then(look).catch(()=>{$('offline').textContent='Offline setup incomplete. Reopen online.'});navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.offline){$('offline').textContent=e.data.offline;if(/^Update ready/.test(e.data.offline))newer=true}if(e.data==='family-tv:ready'&&!/^Update ready/.test($('offline').textContent))$('offline').textContent='Ready offline · Living pictures included'});setInterval(look,3600e3);addEventListener('online',look)}
+// A new version starts by itself once nobody is using the TV, and comes back to the same place
+let newer=false,used=Date.now(),started=Date.now();for(const k of ['pointerdown','keydown','change'])addEventListener(k,()=>used=Date.now(),true)
+const PLACE='family-tv-back',calm=20e3
+function canRestart(now=Date.now()){return newer&&now-used>calm&&now-started>calm&&!hold&&!document.querySelector('dialog[open]')&&(!list.length||stored)&&!(typeof phoneBusy==='function'&&phoneBusy())&&(s.hidden||!powered||isScene()||v.hidden||v.loop&&now-used>9*calm)}
+function restart(){newer=false;try{const c=current();sessionStorage.setItem(PLACE,JSON.stringify({menu:s.hidden,at,n:isScene()?0:place.get(c)||0,off:!powered,quiet:v.muted,nap}))}catch{return}location.reload()}
+setInterval(()=>{if(canRestart())restart()},1000)
+function comeBack(b){if(b.menu||b.at>=list.length+scenes.length)return;const c=list[b.at];if(c?.files?.length>b.n)place.set(c,b.n);begin(b.at);if(b.quiet&&!v.muted)$('mute').onclick();if(b.nap>Date.now())nap=b.nap;if(b.off)power(false)}
+let back=null;try{back=JSON.parse(sessionStorage.getItem(PLACE));sessionStorage.removeItem(PLACE)}catch{}
 // After a restart, go straight back to the saved channels
-count();recall().then(l=>{if(l.length&&!list.length){let chosen=current();list=l;stored=true;count(', saved');if(s.hidden)begin();else if(chosen)at=list.length+scenes.indexOf(chosen)}}).catch(()=>{})
+count();recall().then(l=>{if(l.length&&!list.length){let chosen=current();list=l;stored=true;count(', saved');if(back)comeBack(back);else if(s.hidden)begin();else if(chosen)at=list.length+scenes.indexOf(chosen)}}).catch(()=>{})
 </script><script src="remote/qrcode.js"></script><script src="remote/link.js"></script><script src="remote/tv.js"></script></html>
