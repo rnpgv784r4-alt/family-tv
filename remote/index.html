@@ -88,8 +88,8 @@
  <section id="settingsPage" class="page" aria-label="Settings" hidden>
   <details name="set" id="setPicture"><summary>Picture and transitions<span id="sumPicture"></span></summary><div class="in"><div id="picturePart">
    <p id="pictureNote" class="help" hidden>Pick a channel first.</p>
-   <div id="lookBox" hidden><div id="nowLook"></div><p class="help" id="deepNote" role="status"></p></div>
-   <div id="nowBox"><p class="ask-label" id="nowWhat"></p><label class="switch" id="deepRow"><input type="checkbox" id="deepOn"><span>Make this photo 3D</span></label><div class="two-buttons"><button type="button" class="brown" id="toLoops">Add to Loops</button><button type="button" class="brown" id="toDemo">Add to Demo</button></div><p class="help" id="addNote" role="status"></p></div>
+   <div id="lookBox" hidden><div id="nowLook"></div></div>
+   <div id="nowBox"><p class="ask-label" id="nowWhat"></p><label class="switch" id="deepRow"><input type="checkbox" id="deepOn"><span>Make this photo 3D</span></label><p class="help" id="deepNote" role="status"></p><div id="deepBox" hidden><p class="ask-label">How strong</p><div class="three" id="deepPower" role="group" aria-label="How strong the 3D is"><button type="button" data-power="soft">Gentle</button><button type="button" data-power="normal">Normal</button><button type="button" data-power="strong">Strong</button></div></div><div class="two-buttons"><button type="button" class="brown" id="toLoops">Add to Loops</button><button type="button" class="brown" id="toDemo">Add to Demo</button></div><p class="help" id="addNote" role="status"></p></div>
    <button type="button" class="brass full" id="adjust">Adjust a photo</button>
   <div id="adjustBox" class="settings-card" hidden>
    <p class="ask-label" id="pickPhoto">Tap the photo to change</p><div class="thumbs" id="thumbs"></div>
@@ -155,6 +155,7 @@
  <label for="soundGain" class="ask-label">How loud: <b id="soundSaid"></b></label><div class="range-row"><input id="soundGain" type="range" min="-12" max="12" step="1" value="0"></div>
  <p class="ask-label">Remove background noise</p><div class="four" id="soundClean" role="group" aria-label="Remove background noise"><button type="button" data-clean="0">Off</button><button type="button" data-clean="1">Light</button><button type="button" data-clean="2">Medium</button><button type="button" data-clean="3">Strong</button></div>
  <p class="help">Works on steady noise like wind, a fan or hiss. Strong can make voices sound a little hollow.</p>
+ <div id="placeBox" class="two-buttons"><button type="button" class="brown" id="loopThis">Add to Loops</button><button type="button" class="brown" id="homeThis">Open its album</button></div><p class="help" id="placeNote" role="status"></p>
  <div id="smoothBox"><p class="ask-label">Smoothness</p><p class="help" id="smoothSaid" role="status"></p><button type="button" class="brown full" id="smoothIt">Make a smoother copy</button><button type="button" class="brown full" id="smoothBack" hidden>Go back to the original</button></div>
  <button type="button" class="brown full" id="overIt" aria-pressed="false" disabled>♫ Play music over this video</button><p class="ask-label" id="soundNote" role="status"></p></div></dialog>
 <dialog id="demoBox" class="sheet" aria-labelledby="demoTitle"><header><h2 id="demoTitle">Your demo</h2><button type="button" class="brown" id="demoClose">Done</button></header>

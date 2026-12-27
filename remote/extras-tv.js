@@ -20,7 +20,12 @@ function suggest(){
  const c=list.find(c=>c.demo),had=new Set((c?.files||[]).map(key)),fresh=f=>!had.has(key(f))&&!!had.add(key(f)),l=list.filter(x=>x.files&&!x.demo&&!x.recent&&!x.loops).map(x=>({name:x.name,files:[...x.files.filter(movieFile),...x.files.filter(f=>!movieFile(f)).slice(0,6)].filter(fresh)})),out=[]
  for(let i=0;l.some(x=>x.files[i]);i++)for(const x of l)if(x.files[i])out.push({f:id(x.files[i]),name:x.name,movie:movieFile(x.files[i])});if(!out.length)return [];const from=skip*6%out.length;return [...out.slice(from),...out.slice(0,from)].slice(0,6)
 }
-window.extrasTV={now,recent,
+// Where else the video on now lives: its place in Loops, and the album it came from
+function where(){
+ const f=now();if(!f)return {};const same=c=>c.files?.find(x=>x===f)||c.files?.find(x=>key(x)===key(f)),l=list.find(c=>c.loops),i=l&&same(l),at_=list[at],home=[at_,...list].find(c=>c&&!c.recent&&!c.loops&&!c.demo&&c.files&&same(c))
+ return {inLoops:i?id(i):0,home:home?{id:id(home),f:id(same(home))}:null}
+}
+window.extrasTV={now,where,recent,
  hear(o,line,tell){
   const back=(p,x)=>{Promise.resolve(p).catch(()=>({ok:false})).then(r=>{tell();line.say({...x,...r})});return true}
   if(o.t==='add')return back(add(o.now?now():find(o.f),o.to==='demo'?'demo':'loops').then(async r=>{if(o.page)setTimeout(()=>line.say(demo()),0);return r}),{t:'added',to:o.to})

@@ -10,8 +10,8 @@ async function look(pic){
  const q=v=>Math.min(N-5,Math.max(4,v)),at=(x,y)=>d[q(y)*N+q(x)],wide=new Float32Array(N*N),out=new Uint8Array(N*N)
  // Near things reach a little past their edge, so an edge never tears
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let m=-1e9;for(let j=-2;j<3;j++)for(let i=-2;i<3;i++)if(i*i+j*j<6)m=Math.max(m,at(x+i,y+j));wide[y*N+x]=m}
- let a=Infinity,b=-Infinity;for(const v of wide){if(v<a)a=v;if(v>b)b=v}const e=(x,y)=>wide[Math.min(N-1,Math.max(0,y))*N+Math.min(N-1,Math.max(0,x))]
- for(let y=0;y<N;y++)for(let x=0;x<N;x++){let t=0;for(let j=-2;j<3;j++)for(let i=-2;i<3;i++)t+=e(x+i,y+j)*K[i+2]*K[j+2];out[y*N+x]=b>a?Math.round((t/256-a)/(b-a)*255):0}
+ const order=Float32Array.from(wide).sort();const a=order[Math.floor(N*N*.02)],b=order[Math.floor(N*N*.98)];const e=(x,y)=>wide[Math.min(N-1,Math.max(0,y))*N+Math.min(N-1,Math.max(0,x))]
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){let t=0;for(let j=-2;j<3;j++)for(let i=-2;i<3;i++)t+=e(x+i,y+j)*K[i+2]*K[j+2];out[y*N+x]=b>a?Math.max(0,Math.min(255,Math.round((t/256-a)/(b-a)*255))):0}
  return out
 }
 self.onmessage=async e=>{const o=e.data;if(o.model){ready=open_(o);ready.then(()=>self.postMessage({ready:true}),x=>self.postMessage({ready:false,why:String(x)}));return}

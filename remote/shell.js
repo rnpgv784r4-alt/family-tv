@@ -71,11 +71,16 @@ function recents(l){
  for(const k of ['recentHours','recentGo','recentSee'])$(k).disabled=!on;$('recentGo').classList.toggle('lit',!!c&&at===state.at);if(c&&seeSoon&&Date.now()-seeSoon<4000){seeSoon=0;phoneAlbums.show(c.id)}
 }
 // Adding what's on the TV now, from Picture
-let addT;const sayAdd=t=>{$('addNote').textContent=t;clearTimeout(addT);addT=setTimeout(()=>$('addNote').textContent='',6000)}
-for(const [k,to] of [['toLoops','loops'],['toDemo','demo']])$(k).onclick=()=>{jog.tick();sayAdd('Saving on the TV…');link.send({t:'add',now:true,to})}
+let addT;const sayAdd=t=>{$('addNote').textContent=$('placeNote').textContent=t;clearTimeout(addT);addT=setTimeout(()=>$('addNote').textContent=$('placeNote').textContent='',6000)}
+// A video that's already in Loops is shown there instead of being added again
+function seeLoop(){const f=state.inLoops;for(const d of ['soundBox','shelf'])if($(d).open)$(d).close();link.page('channels');const b=$('loopList').querySelector(`button[data-f="${f}"]`);if(!b)return;b.scrollIntoView({block:'center'});b.classList.add('found');setTimeout(()=>b.classList.remove('found'),2600)}
+$('homeThis').onclick=()=>{const h=state?.home;if(!h)return;jog.tick();$('soundBox').close();link.page('photos');phoneAlbums.show(h.id,h.f)}
+$('loopThis').onclick=()=>$('toLoops').onclick()
+for(const [k,to] of [['toLoops','loops'],['toDemo','demo']])$(k).onclick=()=>{jog.tick();if(to==='loops'&&state?.inLoops)return seeLoop();sayAdd('Saving on the TV…');link.send({t:'add',now:true,to})}
 $('deepOn').onchange=()=>{deepT=Date.now();jog.tick();link.send({t:'deep',now:true,on:$('deepOn').checked})};let deepT=0
+for(const b of $('deepPower').children)b.onclick=()=>{jog.tick();link.do('deepPower',b.dataset.power)}
 function nowPart(s){
- const can=on&&!!s.canMore&&!!s.cur;$('nowBox').hidden=!can;if(!can)return;$('nowWhat').textContent=s.film?'This video':'This photo';$('deepRow').hidden=s.film;$('toLoops').hidden=!s.film;if(Date.now()-deepT>1500)$('deepOn').checked=!!s.deep
+ const can=on&&!!s.canMore&&!!s.cur;$('nowBox').hidden=!can;const mine=can&&s.film&&s.home!==undefined&&(!snd||snd.f===s.cur);$('placeBox').hidden=!mine;for(const k of ['toLoops','loopThis'])$(k).textContent=s.inLoops?'See it in Loops':'Add to Loops';$('homeThis').hidden=!s.home;if(!can)return;$('nowWhat').textContent=s.film?'This video':'This photo';$('deepRow').hidden=s.film;$('deepBox').hidden=s.film||!s.deepNote||!s.deepPower;for(const b of $('deepPower').children)b.setAttribute('aria-pressed',String(b.dataset.power===s.deepPower));$('toLoops').hidden=!s.film;if(Date.now()-deepT>1500)$('deepOn').checked=!!s.deep
 }
 function heardAdd(o){
  const w=o.to==='demo'?'Demo':'Loops',t=o.ok?(o.had?'It’s already in '+w+'.':'Added to '+w+'. You’ll find it under Channels.'):o.why==='full'?'The TV doesn’t have enough room.':o.why==='photo'?'Loops is for videos.':'That didn’t work. Try again.';sayAdd(t);$('demoNote').textContent=o.ok?'':t
