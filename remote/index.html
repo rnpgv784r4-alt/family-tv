@@ -35,9 +35,11 @@
  <a class="brown full back" id="isTV" href="../" hidden>This is the TV. Go back to Family TV</a>
  <section id="photosPage">
   <button type="button" class="brass full big" id="add"><svg class="icon"><use href="#i-plus"/></svg>Choose photos and videos</button>
+  <div id="waiting" class="settings-card" role="status" hidden><strong>Your phone is getting them ready</strong><div class="busy"><i></i></div><p class="help">Tap the blue checkmark only once, then wait. Phones don’t show a counter for this step, and a big pick with videos can take a few minutes. Sending starts after that, and it does have a counter.</p></div>
   <button type="button" class="brown full" id="addSongs">Add songs</button>
-  <p class="help">Pick as many as you like. They go straight to the TV, into a new album or one you already have, and nothing is posted online. Keep this page open until it says they’re saved.</p>
+  <p class="help">Pick as many as you like. They go straight to the TV, into a new album or one you already have, and nothing is posted online. After the blue checkmark your phone needs a moment to get them ready, so 20 or 30 at a time goes smoothest. Keep this page open until it says they’re saved.</p>
   <div id="ask" class="settings-card" hidden>
+   <strong id="askTitle"></strong>
    <div id="intoBox" hidden><label for="into" class="ask-label">Put them in</label><select id="into"></select></div>
    <div id="newAlbum"><label for="album" class="ask-label">Name this album</label><input id="album" type="text" maxlength="40" autocomplete="off">
    <p class="ask-label looks-title">How should it look?</p><div id="askLook"></div></div>
@@ -105,6 +107,7 @@
   <label class="switch" id="softRow"><input type="checkbox" id="zoomSoft"><span>Blur the close-up</span></label>
   <button type="button" class="brown full" id="zoomAll">Use this in every picture</button></div>
  <footer><p id="zoomNote" class="ask-label" role="status"></p><div class="two-buttons"><button type="button" class="brass" id="zoomSave">Save</button><button type="button" class="brown" id="zoomAuto">Automatic</button></div></footer></dialog>
+<button type="button" id="sendBar" hidden><span><strong id="sendText"></strong><small id="sendLeft"></small></span><progress id="sendProgress" max="100" value="0"></progress></button>
 <nav class="bottom-nav" aria-label="Pages"><div class="nav-inner two"><button type="button" data-page="photos" aria-current="page"><svg class="icon"><use href="#i-photo"/></svg><span>Photos</span></button><button type="button" data-page="remote"><svg class="icon"><use href="#i-remote"/></svg><span>Remote</span></button></div></nav>
 <input type="file" id="files" accept="image/*,video/*" multiple hidden><input type="file" id="songs" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac" multiple hidden>
 </body></html>

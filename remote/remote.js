@@ -143,12 +143,27 @@ async function pump(){
  }finally{pumping=false;lock?.release?.().catch(()=>{});lock=null;draw();if(line?.ok&&batches.some(b=>!b.stop&&b.items.some(i=>!i.done)))setTimeout(pump,500)}
 }
 const files=n=>n+(n===1?' file':' files')
+// The counter above the buttons, on every page while something is being sent. Photos shrink before they go, so they count for less than videos
+const weigh=i=>i.weight,open_=b=>!b.stop&&b.items.some(i=>i.done!=='saved'&&i.done!=='bad')
+let run=null,barT
+function sendBar(){
+ const live=batches.filter(open_),bar=$('sendBar');document.body.classList.toggle('sending',!!live.length||!bar.hidden)
+ if(!live.length){if(run){const n=run.set.size,ok=[...run.set].filter(i=>i.done==='saved').length;run=null;bar.classList.add('done');$('sendText').textContent=ok===n?(n===1?'Saved on the TV':'All '+n+' saved on the TV'):ok+' of '+n+' saved on the TV';$('sendLeft').textContent='';$('sendProgress').value=100;clearTimeout(barT);barT=setTimeout(()=>{bar.hidden=true;document.body.classList.remove('sending')},12000)}return}
+ clearTimeout(barT);bar.classList.remove('done');run||={set:new Set(),at:0,moved:0,spent:0};for(const b of live)for(const i of b.items)if(run.set.has(i)||i.done!=='saved')run.set.add(i)
+ const all=[...run.set],sum=all.reduce((t,i)=>t+weigh(i),0),went=all.reduce((t,i)=>t+(i.done?1:i.part)*weigh(i),0),n=all.filter(i=>i.done).length,now=Date.now(),going=!!line?.ok&&pumping
+ if(going&&run.at&&now-run.at<8000)run.spent+=now-run.at;run.at=going?now:0;const left=run.spent>6000&&went>sum*.02?(sum-went)/went*run.spent/1000:0
+ $('sendText').textContent=!line?.ok?'Paused at '+n+' of '+all.length:n===all.length?'Saving the last ones…':'Sending '+(n+1)+' of '+all.length
+ $('sendLeft').textContent=!line?.ok?'Waiting for the TV':n===all.length||!left?Math.floor(went/sum*100)+'%':left<75?'About a minute left':'About '+Math.round(left/60)+' min left';$('sendProgress').value=Math.min(99,went/sum*100);bar.hidden=false;document.body.classList.add('sending')
+}
+$('sendBar').onclick=()=>{page('photos');$('batches').scrollIntoView({block:'center'})}
 function draw(){
+ sendBar()
  $('batches').replaceChildren(...batches.map(b=>{
   const total=b.items.length,saved=b.items.filter(i=>i.done==='saved').length,bad=b.items.filter(i=>i.done==='bad'),got=b.items.filter(i=>i.done).length,left=b.items.filter(i=>!i.done).length
   const el=document.createElement('div');el.className='settings-card batch';const h=document.createElement('strong');h.textContent=b.name;const p=document.createElement('p');p.className='help'
   const done=saved+bad.length===total
   p.textContent=b.full?'The TV is out of room. '+files(saved)+' saved.':done?(saved?files(saved)+' saved on the TV.':'Nothing was saved.'):left&&!line?.ok?'Waiting for the TV. '+saved+' of '+total+' saved.':left?'Sending '+(got+1)+' of '+total+'. Keep this page open.':'Saving on the TV…'
+  if(b.skipped)p.textContent+=' '+(b.skipped===1?'1 was':b.skipped+' were')+' already sent, so nothing was added twice.'
   if(bad.length)p.textContent+=' '+(bad.length===1?'The TV can’t play 1 of them: ':'The TV can’t play '+bad.length+' of them: ')+bad.slice(0,3).map(i=>i.name).join(', ')+(bad.length>3?' and more':'')+'.'
   const bar=document.createElement('progress');bar.max=total;bar.value=got+(left?b.now?.part||0:0);el.append(h,bar,p);el.dataset.done=String(done)
   if(done&&saved&&state){const n=state.channels.findLastIndex(c=>c.name===b.name||c.name.startsWith(b.name+' '));if(n>=0){const w=document.createElement('button');w.type='button';w.className='brass full';w.textContent='Watch it now';w.onclick=()=>{say('channel',n);page('remote')};el.append(w)}}
@@ -175,17 +190,18 @@ $('volume').oninput=()=>setVolume(+$('volume').value);$('softer').onclick=()=>se
 for(const k of ['songs','beside','shuffle'])$(k+'On').onchange=()=>say(k,$(k+'On').checked)
 const setZip=()=>{$('zip').blur();$('zipNote').textContent='Looking…';say('zip',$('zip').value)};$('zipSet').onclick=setZip;$('zip').onkeydown=e=>{if(e.key==='Enter')setZip()}
 // While the iPhone's photo picker is open, nothing may reload this page
-let choosing=0;for(const k of ['files','songs']){$(k).addEventListener('cancel',()=>choosing=0);$(k).addEventListener('change',()=>choosing=0)}
-$('add').onclick=()=>{choosing=Date.now();$('files').click()}
+let choosing=0;for(const k of ['files','songs']){const over=()=>{choosing=0;$('waiting').hidden=true};$(k).addEventListener('cancel',over);$(k).addEventListener('change',over)}
+$('add').onclick=()=>{choosing=Date.now();$('waiting').hidden=false;$('files').click()}
 $('files').onchange=e=>{
  picked=Array.from(e.target.files);if(!picked.length)return
- fillInto();$('album').value=new Date().toLocaleDateString([], {month:'long',day:'numeric'})+' photos';const v=picked.filter(f=>f.type.startsWith('video/')).length
+ $('askTitle').textContent=files(picked.length)+' ready, not sent yet';fillInto();$('album').value=new Date().toLocaleDateString([], {month:'long',day:'numeric'})+' photos';const v=picked.filter(f=>f.type.startsWith('video/')).length
  $('askCount').textContent=files(picked.length)+' picked'+(v?', '+v+(v===1?' of them a video. Videos take longer to send.':' of them videos. Videos take longer to send.'):'.');$('ask').hidden=false;$('ask').scrollIntoView({block:'center'})
 }
 $('addSongs').onclick=()=>{choosing=Date.now();$('songs').click()}
 $('songs').onchange=e=>{const l=Array.from(e.target.files);e.target.value='';if(l.length)queue('Songs',l)}
 $('cancel').onclick=()=>{picked=[];$('files').value='';$('ask').hidden=true}
 $('send').onclick=()=>{
+ if(!picked.length)return
  const n=$('into').value===''?-1:+$('into').value,c=n>=0&&state?.channels[n]
  queue(c?c.name:$('album').value.trim()||'From my phone',picked,c?n:undefined);picked=[];$('files').value='';$('ask').hidden=true
 }
@@ -204,8 +220,13 @@ function showRoom(){
 }
 $('freeSet').onclick=()=>{const g=parseFloat($('freeGB').value.replace(',','.'));if(!(g>0&&g<2000))return $('roomText').textContent='Type a number, like 18.';$('freeGB').blur();say('space',g)}
 $('freeGB').onkeydown=e=>{if(e.key==='Enter')$('freeSet').click()}
+// The same photos sent again to the same album are skipped, for example after a second tap
+const same=f=>f.name+'|'+f.size+'|'+f.type
 function queue(name,list,into){
- batches.unshift({id:familyLink.secret(8),name,into,look:askLook,items:list.map((file,i)=>({id:familyLink.secret(4)+i,file,name:file.name,done:'',part:0}))})
+ const seen=new Set(),items=list.filter(f=>!seen.has(same(f))&&seen.add(same(f))).map((file,i)=>({id:familyLink.secret(4)+i,file,name:file.name,key:same(file),weight:Math.max(1,file.type.startsWith('image/')?Math.min(file.size,5e5):file.size),done:'',part:0}))
+ const old=batches.find(b=>b.name===name&&!b.stop&&(open_(b)||name==='Songs'||state?.channels.some(c=>c.album&&c.name===name)))
+ if(old){const had=new Set(old.items.filter(i=>i.done!=='bad').map(i=>i.key)),more=items.filter(i=>!had.has(i.key));old.skipped=(old.skipped||0)+list.length-more.length;old.items.push(...more)}
+ else batches.unshift({id:familyLink.secret(8),name,into,look:askLook,skipped:list.length-items.length,items})
  draw();if(line?.ok)pump();else connect()
 }
 function page(p){pages=p;for(const n of ['photos','remote'])$(n+'Page').hidden=n!==p;for(const b of document.querySelectorAll('[data-page]'))b.dataset.page===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0)}
