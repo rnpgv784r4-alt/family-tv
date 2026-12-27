@@ -6,7 +6,7 @@ const launchers=document.querySelectorAll('.music')
 const audio=new Audio()
 audio.preload='none'
 const defaults=(window.FAMILY_TV_TRACKS||[]).filter(name=>/^[^/\\:?#]+\.(mp3|wav|m4a|ogg|aac|flac)$/i.test(name)).map(name=>({name:({'snowflake.mp3':'Snowflake','winter-jazz.mp3':'Winter Jazz'})[name]||name,local:'music/'+encodeURIComponent(name)}))
-let master=1,files=[...defaults],index=0,url='',context,gain,request=0
+let master=1,tap,files=[...defaults],index=0,url='',context,gain,request=0
 function render(message=''){
  const empty=!files.length
  for(const el of [play,mute,tracks,byId('pl-next'),byId('pl-clear')])el.disabled=empty
@@ -22,7 +22,8 @@ function list(){
  render()
 }
 function level(){
- const v=Number(volume.value)/100*master*(window.levelTV?.gain(files[index])??1)
+ // 100 on the slider means as loud as the videos
+ const v=Math.pow(Number(volume.value)/100,1.6)*master*(window.levelTV?.gain(files[index])??1)
  if(gain)gain.gain.setTargetAtTime(v,context.currentTime,.025)
  else audio.volume=Math.min(1,v)
 }
@@ -42,11 +43,11 @@ async function start(){
   if(!context&&Engine){
    context=new Engine()
    gain=context.createGain()
-   gain.gain.value=Number(volume.value)/100
+   gain.gain.value=0
    gain.connect(window.levelTV.guard(context)).connect(context.destination)
-   context.createMediaElementSource(audio).connect(gain)
+   const from=context.createMediaElementSource(audio);from.connect(gain);tap=context.createAnalyser();tap.fftSize=8192;from.connect(tap)
   }
-  level();const song=files[index];window.levelTV?.learn(song).then(()=>{if(files[index]===song)level()})
+  level();const song=files[index];window.levelTV?.learn(song).then(()=>{if(files[index]!==song||id!==request)return;level();if(tap&&song instanceof Blob)window.levelTV.hear(song,{ctx:context,tap,current:()=>files[index]===song&&id===request,scale:()=>audio.paused||audio.muted?0:1,done:level})})
   if(!url)audio.src=url=files[index].local||URL.createObjectURL(files[index])
   if(audio.error)audio.load()
   await Promise.all([context?.resume(),audio.play()])
@@ -87,7 +88,10 @@ play.onclick=()=>{
 }
 byId('pl-next').onclick=()=>{wanted=true;advance()}
 mute.onclick=()=>document.getElementById('mute').click()
-volume.oninput=level
+// How loud the music is next to the videos. Kept for next time
+const balance=x=>{if(!Number.isFinite(x))return;volume.value=Math.max(0,Math.min(150,Math.round(x)));try{localStorage.setItem('family-tv-music',volume.value)}catch{}level()}
+try{const x=localStorage.getItem('family-tv-music');if(x!==null)volume.value=x}catch{}
+volume.oninput=()=>balance(Number(volume.value))
 byId('pl-clear').onclick=()=>{
  detach()
  files=[...defaults];index=0;wanted=false;save();list()
@@ -122,7 +126,7 @@ window.musicTV={
  add,
  // Photos: hush(true) stops the song where it is, and hush(false) carries on from there
  hush(on){hushed=on;if(on){++request;audio.pause()}else if(wanted&&audio.paused)start()},
- loud(x){master=x;level()},level,get songs(){return files},
+ loud(x){master=x;level()},level,balance,get level100(){return Number(volume.value)},get songs(){return files},
  wake(){if(wanted&&audio.paused)start()},
  get any(){return files.length>0},get playing(){return !audio.paused},
  active(on,quietly=false){

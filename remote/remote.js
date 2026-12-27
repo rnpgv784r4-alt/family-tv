@@ -28,7 +28,7 @@ function paint(){
  for(const k of ['volume','softer','louder'])$(k).disabled=!on
  if(Date.now()-moved>1200)showVolume(state.loud??100)
  $('adjust').disabled=off||state.scene;if(off&&!$('adjustBox').hidden)closeAdjust()
- takeTimes();showRoom();showLight();jog.show(on&&!!state.canStep,!!state.film,state.sought)
+ takeTimes();showRoom();showLight();$('musicRow').hidden=!on||state?.music===undefined;if(!$('musicRow').hidden&&Date.now()-musicAt>1500)showMusic(state.music);jog.show(on&&!!state.canStep,!!state.film,state.sought)
  $('tvUpdate').disabled=!on||state.canUpdate===undefined;if(!asked)$('tvUpdateNote').textContent=on&&state.canUpdate===undefined?'This TV needs one update by hand: close Family TV on the tablet and open it again.':'';else if(on)$('tvUpdateNote').textContent=/^(Update ready|Preparing)/.test(state.canUpdate)?'Updating. The TV restarts by itself…':Date.now()-asked>25e3?'The TV is up to date.':'Looking for an update…'
  for(const k of ['songs','beside','shuffle','even']){$(k+'On').disabled=!on||state[k]===undefined;$(k+'On').checked=!!state[k]}
  if(document.activeElement!==$('zip'))$('zip').value=state.zip||'';$('zipNote').textContent=state.zipNote||'Add a place to see the temperature on the TV.';$('zipSet').disabled=!on
@@ -67,6 +67,10 @@ function showLight(){
  for(const k of ['day','night']){const r=$(k+'Light');r.value=light[k];r.style.setProperty('--fill',(light[k]-10)/.9+'%');$(k+'Value').textContent=light[k]+'%';$(k+'Now').hidden=!able||light.now!==k;$(k+'At').textContent=timeDial.said(light[k+'At']);for(const e of [r,$(k+'Less'),$(k+'More'),$(k+'At')])e.disabled=!able}
  $('lightNote').textContent=line?.ok&&state&&!state.light?'Update the TV to use this.':'100% is as bright as the tablet itself is set. This can only go darker than that.'
 }
+// Music next to videos. The middle mark means equally loud
+let musicAt=0,musicWait
+function showMusic(x){$('musicLevel').value=x;$('musicLevel').style.setProperty('--fill',x/1.5+'%');$('musicSaid').textContent=x===100?'the same':x===0?'off':x<100?'softer':'louder'}
+$('musicLevel').oninput=()=>{let x=+$('musicLevel').value;if(Math.abs(x-100)<=5)x=100;musicAt=Date.now();showMusic(x);clearTimeout(musicWait);musicWait=setTimeout(()=>say('music',x),80)}
 const setLight=o=>{light={...light,...o};lit=Date.now();showLight();Object.assign(lightNext,o);if(!lightWait)lightWait=setTimeout(()=>{lightWait=0;say('light',lightNext);lightNext={}},80)}
 for(const k of ['day','night']){
  const go=x=>setLight({[k]:Math.max(10,Math.min(100,x))});$(k+'Light').oninput=()=>go(+$(k+'Light').value);$(k+'Less').onclick=()=>go(light[k]-10);$(k+'More').onclick=()=>go(light[k]+10)

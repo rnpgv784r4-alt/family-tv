@@ -28,7 +28,7 @@ const kind=c=>hasMovie(c)?'video':c.files?'album':'photo'
 function state(){
  const playing=!s.hidden
  return {t:'state',tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?at:-1,
-  paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',loud,beside:flag('beside'),songs:flag('songs'),shuffle:flag('shuffle'),even:flag('even'),anySongs:musicTV.any,zip:infoTV.text,zipNote:infoTV.status,wakeAt:$('wakeAt').value,sleepAt:$('sleepAt').value,canUpdate:$('offline').textContent,canAdd:true,canSort:true,canStep:true,film:playing&&powered&&!isScene()&&!v.hidden,sought,canZoom:canTrim,light:lightTV.state,room:room(),
+  paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',loud,beside:flag('beside'),songs:flag('songs'),shuffle:flag('shuffle'),even:flag('even'),music:musicTV.level100,anySongs:musicTV.any,zip:infoTV.text,zipNote:infoTV.status,wakeAt:$('wakeAt').value,sleepAt:$('sleepAt').value,canUpdate:$('offline').textContent,canAdd:true,canSort:true,canStep:true,film:playing&&powered&&!isScene()&&!v.hidden,sought,canZoom:canTrim,light:lightTV.state,room:room(),
   channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,album:!!c.files,id:albumTV.idOf(c),look:c.files?.length>1?lookOf(c):undefined})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
 }
 // Space. Chrome always answers "10 GB free" to protect privacy, so the total is an estimate until someone types the real free space
@@ -44,7 +44,7 @@ const actions={
  channel:n=>{if(Number.isInteger(n)&&n>=0&&n<list.length+scenes.length)s.hidden?startChannel(n):go(n)},
  power:()=>s.hidden?startChannel(0):power(!powered),pause:()=>powered&&!s.hidden&&$('pause').onclick(),mute:()=>$('mute').onclick(),
  menu:()=>{if(!s.hidden)$('exit').onclick()},turn:()=>powered&&isScene()&&$('pan').click(),
- volume:x=>{setLoud(x);if(x>0&&v.muted)$('mute').onclick()},beside:x=>setFlag('beside',!!x),songs:x=>setFlag('songs',!!x),shuffle:x=>setFlag('shuffle',!!x),even:x=>setFlag('even',!!x),zip:x=>infoTV.place(String(x||'').slice(0,40)),
+ volume:x=>{setLoud(x);if(x>0&&v.muted)$('mute').onclick()},beside:x=>setFlag('beside',!!x),songs:x=>setFlag('songs',!!x),shuffle:x=>setFlag('shuffle',!!x),even:x=>setFlag('even',!!x),music:x=>musicTV.balance(Number(x)),zip:x=>infoTV.place(String(x||'').slice(0,40)),
  fix:x=>{const c=list[x?.ch],f=c&&(c.files?c.files[x.n]:c);if(f&&photoFile(f))setFix(c,f,x.fix)},
  look:x=>list[at]&&!s.hidden&&setLook(list[at],x),
  light:x=>{if(x&&typeof x==='object')lightTV.set(x)},update:()=>window.lookNow?.(),

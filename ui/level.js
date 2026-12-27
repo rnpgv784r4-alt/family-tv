@@ -29,7 +29,7 @@ function change(r){if(typeof r!=='object'||!r||!(r.lufs>=-55))return 0;const up=
 root.levelMath={meter,change,TARGET}
 if(typeof document==='undefined')return
 
-const KEY='family-tv-level-1',key=f=>f.name+'|'+f.size,movieOrSong=f=>f instanceof Blob&&(/^(video|audio)\//.test(f.type)||/\.(mp4|webm|m4v|mov|mp3|m4a|wav|ogg|aac|flac)$/i.test(f.name||''))
+const KEY='family-tv-level-2',key=f=>f.name+'|'+f.size,movieOrSong=f=>f instanceof Blob&&(/^(video|audio)\//.test(f.type)||/\.(mp4|webm|m4v|mov|mp3|m4a|wav|ogg|aac|flac)$/i.test(f.name||''))
 let known=new Map();try{known=new Map(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch{}
 const keep=(f,r)=>{known.delete(key(f));known.set(key(f),r);while(known.size>3000)known.delete(known.keys().next().value);try{localStorage.setItem(KEY,JSON.stringify([...known]))}catch{}}
 const on=()=>{try{return localStorage.getItem('family-tv-even')!=='off'}catch{return true}},rest=ms=>new Promise(r=>setTimeout(r,ms))
@@ -41,7 +41,8 @@ async function measure(f){
  let sound;try{sound=await new OfflineAudioContext(1,1,24000).decodeAudioData(await f.arrayBuffer())}catch{return 'none'}
  const c=Math.min(2,sound.numberOfChannels),data=Array.from({length:c},(_,i)=>sound.getChannelData(i)),m=meter(sound.sampleRate,c)
  for(let i=0;i<sound.length;i+=48000){m.add(data,i,Math.min(sound.length,i+48000));await rest(0)}
- return m.result
+ // One channel plays from both speakers, which sounds 3 dB louder than the standard counts it
+ const r=m.result;if(c===1&&r.lufs>-70)r.lufs=+(r.lufs+3).toFixed(1);return r
 }
 let line=Promise.resolve();const doing=new Map()
 function learn(f){
@@ -62,18 +63,19 @@ function route(c){
  try{ctx=c;const from=c.createMediaElementSource(el);boost=c.createGain();tap=c.createAnalyser();tap.fftSize=8192;from.connect(tap);from.connect(boost);boost.connect(guard(c)).connect(c.destination);c.addEventListener('statechange',()=>{if(c.state!=='running'&&c.state!=='closed')c.resume().catch(()=>{})})}catch{boost=null}
  apply();if(now)listen(now)
 }
-// Measures while playing, for long videos
-async function listen(f){
- const r=known.get(key(f));if(!boost||r&&typeof r==='object')return
- const mine=++live,m=meter(ctx.sampleRate,1),b=[new Float32Array(tap.fftSize)];let last=ctx.currentTime,saved=0
- while(mine===live&&now===f&&on()){
-  await rest(100);if(mine!==live||now!==f)return;const n=Math.min(tap.fftSize,Math.round((ctx.currentTime-last)*ctx.sampleRate));last=ctx.currentTime;if(el.paused||el.muted||el.volume<.03||n<=0)continue
-  tap.getFloatTimeDomainData(b[0]);const k=1/el.volume;for(let i=tap.fftSize-n;i<tap.fftSize;i++)b[0][i]*=k;m.add(b,tap.fftSize-n,tap.fftSize)
-  if(m.seconds>=saved+5){saved=m.seconds;const x=m.result;if(x.lufs>-70){x.lufs=+(x.lufs+3).toFixed(1);known.set(key(f),x);apply();if(saved>=30)keep(f,x);if(saved>=180)return}}
+// Measures while playing, for long videos and songs. part: {ctx, tap, current() still this one?, scale() its volume, 0 while silent, done()}
+async function hear(f,part){
+ const r=known.get(key(f));if(r&&typeof r==='object')return
+ const {ctx,tap}=part,m=meter(ctx.sampleRate,1),b=[new Float32Array(tap.fftSize)];let last=ctx.currentTime,saved=0
+ while(part.current()&&on()){
+  await rest(100);if(!part.current())return;const n=Math.min(tap.fftSize,Math.round((ctx.currentTime-last)*ctx.sampleRate)),y=part.scale();last=ctx.currentTime;if(y<.03||n<=0)continue
+  tap.getFloatTimeDomainData(b[0]);const k=1/y;for(let i=tap.fftSize-n;i<tap.fftSize;i++)b[0][i]*=k;m.add(b,tap.fftSize-n,tap.fftSize)
+  if(m.seconds>=saved+5){saved=m.seconds;const x=m.result;if(x.lufs>-70){x.lufs=+(x.lufs+3).toFixed(1);known.set(key(f),x);part.done();if(saved>=30)keep(f,x);if(saved>=180)return}}
  }
 }
+function listen(f){if(!boost)return;const mine=++live;hear(f,{ctx,tap,current:()=>mine===live&&now===f,scale:()=>el.paused||el.muted?0:el.volume,done:apply})}
 function play(f){now=f;live++;apply();if(!f)return;learn(f).then(()=>{if(now===f){apply();listen(f)}})}
 // Measures everything else quietly in the background, one at a time
 async function rounds(all){for(;;){await rest(15000);if(!on())continue;for(const f of all()){if(f&&movieOrSong(f)&&!known.has(key(f))){await learn(f);await rest(4000)}}}}
-root.levelTV={start(video,all){el=video;apply();rounds(all)},route,play,learn,gain,guard,loud(x){master=x;if(el)apply()},changed(){if(el)apply();if(now)play(now)},get loudness(){return master},get boosting(){return !!boost},known:f=>known.get(key(f))}
+root.levelTV={hear,start(video,all){el=video;apply();rounds(all)},route,play,learn,gain,guard,loud(x){master=x;if(el)apply()},changed(){if(el)apply();if(now)play(now)},get loudness(){return master},get boosting(){return !!boost},known:f=>known.get(key(f))}
 })(typeof window==='object'?window:globalThis)

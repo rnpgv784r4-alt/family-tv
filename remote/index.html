@@ -90,6 +90,7 @@
   <h2 class="section-heading">Extras</h2>
   <div class="settings-card"><label class="switch"><input type="checkbox" id="songsOn"><span>Play my songs with photos</span></label><p class="help">Songs stop for videos that have sound, then carry on.</p>
    <label class="switch"><input type="checkbox" id="evenOn"><span>Even out the volume</span></label><p class="help">Makes quiet videos and songs louder and loud ones softer.</p>
+   <div id="musicRow" hidden><label class="ask-label" for="musicLevel">Music next to videos: <b id="musicSaid"></b></label><div class="range-row"><input id="musicLevel" type="range" min="0" max="150" step="5" value="100"></div></div>
    <label class="switch"><input type="checkbox" id="shuffleOn"><span>Mix up the order of albums</span></label>
    <label class="switch"><input type="checkbox" id="besideOn"><span>Clock and weather beside videos</span></label>
    <label class="ask-label" for="zip">Weather for (ZIP code or city)</label><div class="zip"><input id="zip" type="text" maxlength="40" autocomplete="off" enterkeyhint="done"><button type="button" class="brass" id="zipSet">Set</button></div><p class="help" id="zipNote"></p><button type="button" class="brown full" id="tvUpdate">Update the TV now</button><p id="tvUpdateNote" class="help" role="status"></p></div>
