@@ -45,7 +45,7 @@
  <section id="remotePage" class="plate" aria-label="Remote">
   <button type="button" id="preview" aria-label="What’s on the TV. Opens the channel guide"><span class="tube"><img id="shot" alt="" hidden><span id="shotEmpty">Not connected</span><canvas id="static" width="160" height="94" hidden></canvas><i class="glass"></i><small id="shotKind" hidden></small><small id="volShow" hidden></small><span class="led"><small>CH</small> <b id="ch">--</b></span></span></button>
   <p id="now"></p>
-  <div id="jogModes" role="group" aria-label="What the dial moves"><button type="button" class="chip" id="jogItems" aria-pressed="true">Pictures</button><button type="button" class="chip" id="jogFilm" aria-pressed="false">In this video</button><button type="button" class="chip" id="soundIt">Video sound</button></div>
+  <div id="jogModes" role="group" aria-label="What the dial moves"><button type="button" class="chip" id="jogItems" aria-pressed="true">Pictures</button><button type="button" class="chip" id="jogFilm" aria-pressed="false">In this video</button><button type="button" class="chip" id="soundIt">This video</button></div>
   <div id="jog" class="deck">
    <div class="rocker"><label class="key " id="chUp" data-do="next"><input type="checkbox" switch role="button" aria-label="Next channel"><svg class="icon"><use href="#i-up"/></svg></label><span>CH</span><label class="key " id="chDown" data-do="previous"><input type="checkbox" switch role="button" aria-label="Previous channel"><svg class="icon"><use href="#i-down"/></svg></label></div>
    <div class="dialWrap"><div id="jogDial" role="slider" tabindex="0" aria-label="Turn to go back or forward. Press to play or pause" aria-valuenow="0"><i class="knurl"></i><i class="metal"></i><i id="jogKnob"></i><svg class="icon press" id="dialIcon"><use href="#i-pause"/></svg><input type="checkbox" switch id="jogFeel" tabindex="-1" aria-hidden="true"></div></div>
@@ -58,8 +58,9 @@
 
  <section id="channelsPage" class="page" aria-label="Channels" hidden>
   <h2 class="rule">Your albums</h2><div id="channels" class="guide"></div>
-  <h2 class="rule" id="loopRule" hidden>Loops<span id="loopNum"></span></h2><p class="help" id="loopHelp" hidden></p><div id="loopList" class="strip"></div>
-  <h2 class="rule" id="demoRule" hidden>Demo<span id="demoNum"></span></h2><p class="help" id="demoHelp" hidden></p><button type="button" class="brown full" id="demoGo" hidden>Play the demo</button><div id="demoList" class="strip"></div>
+  <h2 class="rule" id="recentRule" hidden>Recents<span id="recentNum"></span></h2><div id="recentBox" hidden><label class="ask-label" for="recentHours">Added in the last <b id="recentSaid"></b></label><div class="range-row"><input id="recentHours" type="range" min="0" max="15" step="1" value="8"></div><p class="help" id="recentNote" role="status"></p><div class="two-buttons"><button type="button" class="brown" id="recentGo">Play on the TV</button><button type="button" class="brown" id="recentSee">See them</button></div></div>
+  <h2 class="rule" id="loopRule" hidden>Loops<span id="loopNum"></span></h2><p class="help" id="loopHelp" hidden></p><label class="switch" id="loopAllRow" hidden><input type="checkbox" id="loopAll"><span>Loop all of them</span></label><div id="loopList" class="strip"></div><p class="help" id="loopNote" role="status"></p>
+  <h2 class="rule" id="demoRule" hidden>Demo<span id="demoNum"></span></h2><p class="help" id="demoHelp" hidden></p><button type="button" class="brown full" id="demoGo" hidden>Play the demo</button><button type="button" class="brown full" id="demoEdit" hidden>Customize the demo</button><div id="demoList" class="strip"></div>
   <h2 class="rule" id="ambientRule">Ambient</h2><div id="ambient" class="guide"></div>
  </section>
 
@@ -88,6 +89,7 @@
   <details name="set" id="setPicture"><summary>Picture and transitions<span id="sumPicture"></span></summary><div class="in"><div id="picturePart">
    <p id="pictureNote" class="help" hidden>Pick a channel first.</p>
    <div id="lookBox" hidden><div id="nowLook"></div><p class="help" id="deepNote" role="status"></p></div>
+   <div id="nowBox"><p class="ask-label" id="nowWhat"></p><label class="switch" id="deepRow"><input type="checkbox" id="deepOn"><span>Make this photo 3D</span></label><div class="two-buttons"><button type="button" class="brown" id="toLoops">Add to Loops</button><button type="button" class="brown" id="toDemo">Add to Demo</button></div><p class="help" id="addNote" role="status"></p></div>
    <button type="button" class="brass full" id="adjust">Adjust a photo</button>
   <div id="adjustBox" class="settings-card" hidden>
    <p class="ask-label" id="pickPhoto">Tap the photo to change</p><div class="thumbs" id="thumbs"></div>
@@ -124,7 +126,7 @@
 <dialog id="albumBox" class="sheet" aria-labelledby="albumTitle"><header><h2 id="albumTitle"></h2><button type="button" class="brown" id="albumClose">Done</button></header>
  <div class="sheetBody"><button type="button" class="brown full" id="tuneIt" hidden>♫ Songs for this album: <b id="tuneSaid"></b></button><p id="albumHint" class="help" role="status"></p><div id="albumGrid"></div></div>
  <footer><p id="albumNote" class="ask-label" role="status"></p>
-  <div id="albumButtons"><button type="button" class="brass" id="moveIt">Move</button><button type="button" class="brass" id="copyIt">Copy</button><button type="button" class="brown" id="trimIt">Trim video</button><button type="button" class="brown" id="zoomIt">Close-up</button><button type="button" class="brown" id="hushIt">Mute video</button><button type="button" class="brown" id="soundOf">Sound</button><button type="button" class="brown" id="showIt">Show on TV</button></div>
+  <div id="albumButtons"><button type="button" class="brass" id="moveIt">Move</button><button type="button" class="brass" id="copyIt">Copy</button><button type="button" class="brown" id="trimIt">Trim video</button><button type="button" class="brown" id="zoomIt">Close-up</button><button type="button" class="brown" id="hushIt">Mute video</button><button type="button" class="brown" id="deepIt">Make 3D</button><button type="button" class="brown" id="soundOf">Sound</button><button type="button" class="brown" id="showIt">Show on TV</button></div>
   <div id="sortBox" hidden><label class="ask-label" for="sortTo" id="sortLabel"></label><select id="sortTo"></select><div id="sortNameBox"><label class="ask-label" for="sortName">Name of the new album</label><input id="sortName" type="text" maxlength="40" autocomplete="off"></div><div class="two-buttons"><button type="button" class="brass" id="sortGo"></button><button type="button" class="brown" id="sortCancel">Cancel</button></div></div></footer></dialog>
 <dialog id="songBox" class="sheet" aria-labelledby="songTitle"><header><h2 id="songTitle">Songs</h2><button type="button" class="brown" id="songClose">Done</button></header>
  <div class="sheetBody"><button type="button" class="brass full" id="addSongs">Add songs</button><p class="help" id="songHelp">A song given to an album plays only there. Shared songs play with every album that has none of its own.</p><div id="songList"></div></div>
@@ -148,11 +150,19 @@
  <footer><p id="zoomNote" class="ask-label" role="status"></p><div class="two-buttons"><button type="button" class="brass" id="zoomSave">Save</button><button type="button" class="brown" id="zoomAuto">Automatic</button></div></footer></dialog>
 <dialog id="shelf" class="low" aria-labelledby="shelfTitle"><header><h2 id="shelfTitle"></h2><button type="button" class="brown" id="shelfClose">Done</button></header><div id="shelfBody"></div></dialog>
 <dialog id="chanBox" class="low" aria-labelledby="chanTitle"><header><h2 id="chanTitle"></h2><button type="button" class="brown" id="chanClose">Done</button></header><div class="lowBody"><div id="chanLook"></div><button type="button" class="brown full" id="chanSongs">Songs for this album</button><button type="button" class="brown full" id="chanOpen">Open the album</button></div></dialog>
-<dialog id="soundBox" class="low" aria-labelledby="soundTitle"><header><h2 id="soundTitle">Video sound</h2><button type="button" class="brown" id="soundClose">Done</button></header><div class="lowBody"><p class="help" id="soundName"></p>
+<dialog id="soundBox" class="low" aria-labelledby="soundTitle"><header><h2 id="soundTitle">This video</h2><button type="button" class="brown" id="soundClose">Done</button></header><div class="lowBody"><p class="help" id="soundName"></p>
  <label for="soundGain" class="ask-label">How loud: <b id="soundSaid"></b></label><div class="range-row"><input id="soundGain" type="range" min="-12" max="12" step="1" value="0"></div>
  <p class="ask-label">Remove background noise</p><div class="four" id="soundClean" role="group" aria-label="Remove background noise"><button type="button" data-clean="0">Off</button><button type="button" data-clean="1">Light</button><button type="button" data-clean="2">Medium</button><button type="button" data-clean="3">Strong</button></div>
  <p class="help">Works on steady noise like wind, a fan or hiss. Strong can make voices sound a little hollow.</p>
+ <div id="smoothBox"><p class="ask-label">Smoothness</p><p class="help" id="smoothSaid" role="status"></p><button type="button" class="brown full" id="smoothIt">Make a smoother copy</button><button type="button" class="brown full" id="smoothBack" hidden>Go back to the original</button></div>
  <button type="button" class="brown full" id="overIt" aria-pressed="false" disabled>♫ Play music over this video</button><p class="ask-label" id="soundNote" role="status"></p></div></dialog>
+<dialog id="demoBox" class="sheet" aria-labelledby="demoTitle"><header><h2 id="demoTitle">Your demo</h2><button type="button" class="brown" id="demoClose">Done</button></header>
+ <div class="sheetBody"><label for="demoWords" class="ask-label">Opening words on the TV</label><input id="demoWords" type="text" maxlength="60" autocomplete="off" placeholder="Living pictures, for any time of day">
+  <h2 class="rule">Your clips</h2><p class="help" id="demoClipHelp"></p><div id="demoClips"></div>
+  <h2 class="rule">Suggested clips</h2><p class="help">From your albums. Tap one to add it. The album keeps its own.</p><div id="demoIdeas" class="strip"></div><button type="button" class="brown full" id="demoMore">Show others</button>
+  <h2 class="rule">What to show off</h2><div id="demoParts"></div>
+  <label for="demoSecs" class="ask-label">Each part stays for</label><select id="demoSecs"><option value="8">8 seconds</option><option value="12">12 seconds</option><option value="20">20 seconds</option></select></div>
+ <footer><p id="demoNote" class="ask-label" role="status"></p><button type="button" class="brass full" id="demoPlay">Play the demo</button></footer></dialog>
 <button type="button" id="sendBar" hidden><span><strong id="sendText"></strong><small id="sendLeft"></small></span><progress id="sendProgress" max="100" value="0"></progress></button>
 <nav class="bottom-nav" aria-label="Pages"><button type="button" data-page="remote" aria-current="page"><svg class="icon"><use href="#i-remote"/></svg><span>Remote</span></button><button type="button" data-page="channels"><svg class="icon"><use href="#i-tv"/></svg><span>Channels</span></button><button type="button" data-page="photos"><svg class="icon"><use href="#i-photo"/></svg><span>Library</span></button><button type="button" data-page="settings"><svg class="icon"><use href="#i-gear"/></svg><span>Settings</span></button></nav>
 <input type="file" id="files" accept="image/*,video/*" multiple hidden><input type="file" id="songs" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac" multiple hidden>

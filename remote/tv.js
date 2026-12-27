@@ -28,9 +28,9 @@ const kind=c=>hasMovie(c)?'video':c.files?'album':'photo'
 const onNow=()=>list[at]?.files?list[at].files[place.get(list[at])||0]:list[at]
 function state(){
  const playing=!s.hidden
- return {t:'state',tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?demoTV.on?demoTV.home:at:-1,demo:playing&&demoTV.on,canDemo:true,canDeep:!!window.deepTV,deepNote:list[at]?.files&&lookOf(list[at])==='spatial'?deepTV.note:'',
+ return {t:'state',tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?demoTV.on?demoTV.home:at:-1,demo:playing&&demoTV.on,canDemo:true,canDeep:!!window.deepTV,canMore:true,deep:!!extrasTV.now()?.deep,smooth:playing&&!isScene()&&!v.hidden&&extrasTV.now()?smoothTV.say(extrasTV.now()):null,making:smoothTV.busy,deepNote:list[at]?.files&&lookOf(list[at])==='spatial'?deepTV.note:'',
   paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',loud,beside:flag('beside'),songs:flag('songs'),shuffle:flag('shuffle'),even:flag('even'),music:musicTV.level100,anySongs:musicTV.any,zip:infoTV.text,zipNote:infoTV.status,wakeAt:$('wakeAt').value,sleepAt:$('sleepAt').value,canUpdate:$('offline').textContent,canAdd:true,canSort:true,canStep:true,canTune:true,songEvery,canShow:true,canLoop:true,cur:playing&&!isScene()&&list[at]?albumTV.idOf(onNow()):0,snd:playing&&!isScene()?onNow()?.snd||null:null,canSongs:musicTV.songs.length,over:!!(playing&&!isScene()&&onNow()?.hushed),film:playing&&powered&&!isScene()&&!v.hidden,sought,canZoom:canTrim,light:lightTV.state,room:room(),
-  channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,album:!!c.files,id:albumTV.idOf(c),tune:c.songs?c.songs.length:undefined,look:c.files?.length>1&&!c.loops&&!c.demo?lookOf(c):undefined,...(c.loops||c.demo?{[c.loops?'loops':'demo']:c.files.map(f=>({f:albumTV.idOf(f),name:f.name}))}:{})})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
+  channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,album:!!c.files,id:albumTV.idOf(c),tune:c.songs?c.songs.length:undefined,look:c.files?.length>1&&!c.loops&&!c.demo?lookOf(c):undefined,...(c.loops||c.demo?{[c.loops?'loops':'demo']:c.files.map(f=>({f:albumTV.idOf(f),name:f.name,...(c.loops?{on:loopsOn(c).includes(f)}:{off:demoTV.isOff(f)})}))}:{}),...(c.recent?{recent:c.recent,found:c.found_||0}:{})})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
 }
 // Space. Chrome always answers "10 GB free" to protect privacy, so the total is an estimate until someone types the real free space
 const SPACE='family-tv-space';let used=0,space=null
@@ -102,7 +102,8 @@ function arrive(line){
   if(o.t==='photos-done'){letGo();tell();return}
   if(o.t==='do'){if(Object.hasOwn(actions,o.do))actions[o.do](o.value);tell();return}
   if(o.t==='watch'){previewTV.watch(line,!!o.on);return}
-  if(o.t==='cover'){previewTV.cover(line,o.id,list.find(c=>albumTV.idOf(c)===o.id)||list.filter(c=>c.loops||c.demo).flatMap(c=>c.files).find(f=>albumTV.idOf(f)===o.id));return}
+  if(o.t==='cover'){previewTV.cover(line,o.id,list.find(c=>albumTV.idOf(c)===o.id)||[...list].filter(c=>c.files&&!c.recent).flatMap(c=>c.files).find(f=>albumTV.idOf(f)===o.id));return}
+  if(extrasTV.hear(o,line,tell))return
   if(albumTV.hear(o,line,tell))return
   if(o.t==='file')busy=busy.then(async()=>{
    if(!albums.has(o.album))albums.set(o.album,{id:o.album,name:String(o.name||'From my phone').slice(0,40),fresh:[],ids:[],saved:new Set(),channel:Number.isInteger(o.into)?[list[o.into],...list].find(c=>c?.files&&c.name.slice(0,40)===String(o.name).slice(0,40))||null:null,look:o.look})
@@ -119,7 +120,7 @@ function arrive(line){
   if(o.t==='end')busy=busy.then(async()=>{
    const f=file;file=null
    if(!f||f.id!==o.id||size!==f.size)return line.say({t:'bad',id:o.id,why:'cut'})
-   const whole=new File([...parts,...small],f.name,{type:f.type});parts=[];small=[]
+   const whole=new File([...parts,...small],f.name,{type:f.type});whole.added=Date.now();parts=[];small=[]
    if(!await works(whole))return line.say({t:'bad',id:f.id,why:'format'})
    if(song(whole)){const k=musicTV.songKey(whole);if(!musicTV.songs.some(x=>musicTV.songKey(x)===k))musicTV.add([whole]);album.saved.add(f.id);if(f.tune)await albumTV.addSong(f.tune,k,line);return line.say({t:'got',id:f.id})}
    if(album.saved.has(f.id)||album.ids.includes(f.id))return line.say({t:'got',id:f.id})

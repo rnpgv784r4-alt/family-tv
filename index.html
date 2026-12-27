@@ -226,15 +226,25 @@ input[type=range]{accent-color:var(--brass);max-width:100%}
 <div><button id="pl-add">Add music</button><button id="pl-play">Play</button><button id="pl-next">Next</button><button id="pl-mute">Mute</button></div>
 <footer><label>Music next to videos<input type="range" id="pl-volume" value="100" min="0" max="150"></label><button id="pl-clear">Clear imports</button></footer>
 </dialog>
-<script src="ui/dial.js"></script><script src="ui/light.js"></script><script src="ui/level.js"></script><script src="ui/wall.js"></script><script src="ui/bars.js"></script><script src="ui/closeup.js"></script><script src="ui/people.js"></script><script src="ui/color.js"></script><script src="ui/info.js"></script><script src="ui/deep.js"></script><script src="music/playlist.js"></script><script src="living/music.js"></script><script>
+<script src="ui/dial.js"></script><script src="ui/light.js"></script><script src="ui/level.js"></script><script src="ui/wall.js"></script><script src="ui/bars.js"></script><script src="ui/closeup.js"></script><script src="ui/people.js"></script><script src="ui/color.js"></script><script src="ui/info.js"></script><script src="ui/deep.js"></script><script src="ui/smooth.js"></script><script src="music/playlist.js"></script><script src="living/music.js"></script><script>
 const $=id=>document.getElementById(id),v=document.querySelector('video'),img=document.querySelector('img'),s=$('screen')
 let list=[],at=0,url,timer,hide
 const inOrder=l=>l.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}))
 // Channel memory: a copy of every file is kept in this browser, so a restart doesn't lose them
 const box=()=>new Promise((ok,no)=>{const q=indexedDB.open('family-tv',1);q.onupgradeneeded=()=>q.result.createObjectStore('channels');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})
 // A channel is one file, or a folder: {name, files}. Adding a folder leaves the channels already saved untouched
-const pack=c=>c.files?{name:c.name,look:c.look,loops:c.loops,demo:c.demo,from:c.from,songs:c.songs,files:c.files.map(pack)}:{name:c.name,type:c.type,data:c,fix:c.fix,cut:c.cut,zoom:c.zoom,soft:c.soft,hushed:c.hushed,snd:c.snd}
-const unpack=r=>r.files?{name:r.name,look:r.look,from:r.from,...(Array.isArray(r.songs)?{songs:r.songs}:{}),...(r.loops?{loops:true}:{}),...(r.demo?{demo:true}:{}),files:r.files.map(unpack)}:Object.assign(new File([r.data],r.name,{type:r.type}),r.fix?{fix:r.fix}:{},r.cut?{cut:r.cut}:{},r.zoom?{zoom:r.zoom}:{},r.soft?{soft:true}:{},r.hushed?{hushed:true}:{},r.snd?{snd:r.snd}:{})
+const pack=c=>c.recent?{name:c.name,look:c.look,recent:c.recent,songs:c.songs}:c.files?{name:c.name,look:c.look,loops:c.loops,demo:c.demo,from:c.from,songs:c.songs,files:c.files.map(pack)}:{name:c.name,type:c.type,data:c,fix:c.fix,cut:c.cut,zoom:c.zoom,soft:c.soft,hushed:c.hushed,snd:c.snd,deep:c.deep,light:c.light,lightRate:c.lightRate,added:c.added??=Date.now()}
+// Recents is a channel without files of its own: it shows what came in during the last so many hours, newest first
+const stampOf=f=>f.added||0
+function recentFiles(c){
+ const t=Date.now();if(c.seen_===list&&t-c.at_<700)return c.l_;const had=new Set(),all=[];for(const x of list)if(!x.recent&&!x.loops&&!x.demo&&x.files)for(const f of x.files){const k=f.name+'|'+f.size;if(!had.has(k)){had.add(k);all.push(f)}}
+ all.sort((a,b)=>stampOf(b)-stampOf(a));let l=all.filter(f=>t-stampOf(f)<=c.recent*36e5);c.found_=l.length;if(!l.length)l=all.slice(0,12)
+ c.seen_=list;c.at_=t;if(!c.l_||c.l_.length!==l.length||l.some((f,i)=>f!==c.l_[i]))c.l_=l;return c.l_
+}
+const makeRecent=r=>{const c={name:'Recents',look:r.look||'collage',recent:r.recent,...(Array.isArray(r.songs)?{songs:r.songs}:{})};for(const k of ['seen_','at_','l_','found_'])Object.defineProperty(c,k,{writable:true,enumerable:false});Object.defineProperty(c,'files',{enumerable:true,get(){return recentFiles(c)},set(){}});return c}
+// The album a file really lives in, for saving changes made while it plays in Recents
+const homeOf=(c,f)=>c&&!c.recent?c:list.find(x=>!x.recent&&(x.files?x.files.includes(f):x===f))
+const unpack=r=>r.recent?makeRecent(r):r.files?{name:r.name,look:r.look,from:r.from,...(Array.isArray(r.songs)?{songs:r.songs}:{}),...(r.loops?{loops:true}:{}),...(r.demo?{demo:true}:{}),files:r.files.map(unpack)}:Object.assign(new File([r.data],r.name,{type:r.type}),r.fix?{fix:r.fix}:{},r.cut?{cut:r.cut}:{},r.zoom?{zoom:r.zoom}:{},r.soft?{soft:true}:{},r.hushed?{hushed:true}:{},r.snd?{snd:r.snd}:{},r.deep?{deep:true}:{},r.light?{light:r.light,lightRate:r.lightRate||0}:{},{added:r.added||r.data?.lastModified||1})
 // Each saved channel keeps its own number, so changing or removing some leaves the rest alone. New ones go last
 const slots=new WeakMap();let nextSlot=0
 async function save(l,added,gone=[]){const db=await box();try{await new Promise((ok,no)=>{const t=db.transaction('channels','readwrite'),c=t.objectStore('channels');t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)
@@ -253,7 +263,7 @@ $('files').onchange=async e=>{const l=picked(e);await remembered;if(l.length){li
 $('folder').onchange=async e=>{const l=picked(e);if(!l.length)return;await remembered;const c={name:'Folder '+(list.filter(x=>x.files).length+1),files:l};list=[...list,c];store(c)}
 $('clear').onclick=()=>{if($('clear').textContent!='Tap again to remove them all')return $('clear').textContent='Tap again to remove them all';list=[];store().then(()=>{if(!list.length)$('status').textContent='No channels yet'})}
 function message(t,sticky=false){clearTimeout(timer);$('tag').textContent=t;if(!sticky)timer=setTimeout(()=>$('tag').textContent='',1800)}
-function clearMedia(){window.deepTV?.hide();levelTV.play(null);v.pause();v.removeAttribute('src');v.load();img.removeAttribute('src');if(url)URL.revokeObjectURL(url)}
+function clearMedia(){window.smoothTV?.play(null);window.deepTV?.hide();levelTV.play(null);v.pause();v.removeAttribute('src');v.load();img.removeAttribute('src');if(url)URL.revokeObjectURL(url)}
 const badFile=()=>message('Cannot play this file. Try another channel.',true)
 let quiet=false,powered=true,resume=false
 function play(){const src=v.src;v.play().catch(e=>{if(v.src!=src||e.name=='AbortError'||!powered)return
@@ -377,7 +387,13 @@ const PHOTO=8000,place=new Map();let slide,hold=false
 const inFolder=()=>list[at]&&list[at].files&&list[at].files.length>1
 // In the Loops album the chosen video plays over and over, and the choice is remembered
 const LOOPKEY='family-tv-loop',looping=()=>!!list[at]?.loops,demo=()=>!!window.demoTV?.on
-function loopPick(c){let k=null;try{k=localStorage.getItem(LOOPKEY)}catch{}const i=c.files.findIndex(f=>f.name+'|'+f.size===k);return Math.max(0,i)}
+const keyOf=f=>f.name+'|'+f.size
+// Which loops are ticked. One plays over and over; several take turns, over and over
+function loopsOn(c){let l=[];try{const x=localStorage.getItem(LOOPKEY);if(x)l=x[0]==='['?JSON.parse(x):[x]}catch{}return c.files.filter(f=>l.includes(keyOf(f)))}
+function keepLoops(l){try{localStorage.setItem(LOOPKEY,JSON.stringify(l.map(keyOf)))}catch{}}
+function loopPick(c){return Math.max(0,c.files.indexOf(loopsOn(c)[0]))}
+function setLoops(c,l){const f=c.files[place.get(c)||0];if(!l.length)l=[f];keepLoops(l);if(s.hidden||list[at]!==c)place.delete(c);else if(l.includes(f))v.loop=l.length<2&&!trimmed;else{place.set(c,c.files.indexOf(l[0]));load()}}
+function loopAgain(){const c=list[at],l=loopsOn(c);if(l.length<2){v.currentTime=trimmed?.from||0;play();return}place.set(c,c.files.indexOf(l[(l.indexOf(c.files[place.get(c)||0])+1)%l.length]));load()}
 function later(ms=PHOTO){clearTimeout(slide);if(inFolder()&&!looping()&&!demo()&&powered&&!hold)slide=setTimeout(advance,ms)}
 // Every time an album starts over it gets a new random order. The saved album keeps its own order
 const decks=new WeakMap(),met=new WeakMap(),mixed_=l=>{l=[...l];for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}return l}
@@ -436,7 +452,7 @@ $('look').onclick=openLooks
 // Changes made by hand to one photo. They're saved with the photo, and the photo itself stays as it was
 let fixTimer
 function setFix(c,f,fix){const clean={};for(const k of ['b','c','w','s'])if(Number.isFinite(fix?.[k])&&fix[k])clean[k]=Math.max(-100,Math.min(100,Math.round(fix[k])));if(typeof fix?.auto==='boolean')clean.auto=fix.auto
-if(Object.keys(clean).length)f.fix=clean;else delete f.fix;for(const e of [img,...$('wall').children])if(e.file===f)tint(e,f);if(!s.hidden&&!isScene()&&!v.hidden&&(c.files?c.files[place.get(c)||0]:c)===f)filmTint(f);clearTimeout(fixTimer);fixTimer=setTimeout(()=>{if(list.includes(c))store(c)},900)}
+if(Object.keys(clean).length)f.fix=clean;else delete f.fix;for(const e of [img,...$('wall').children])if(e.file===f)tint(e,f);if(!s.hidden&&!isScene()&&!v.hidden&&(c.files?c.files[place.get(c)||0]:c)===f)filmTint(f);clearTimeout(fixTimer);fixTimer=setTimeout(()=>{if(list.includes(c))store(homeOf(c,f))},900)}
 // Small switches, all on until someone turns them off
 const flag=k=>{try{return localStorage.getItem('family-tv-'+k)!=='off'}catch(e){return true}}
 function setFlag(k,on){try{localStorage.setItem('family-tv-'+k,on?'on':'off')}catch(e){}$(k).checked=on;if(k==='songs')soundtrack();if(k==='even'){levelTV.changed();musicTV.level?.()}if(k==='beside'&&!s.hidden&&!isScene()&&url&&list[at]){const c=list[at];fillScreen(c,c.files?c.files[place.get(c)||0]:c,!v.hidden,true)}}
@@ -449,10 +465,14 @@ let loud=100;try{const x=localStorage.getItem('family-tv-loud');if(x!==null&&x!=
 function setLoud(x,show=true){if(!Number.isFinite(x))return;loud=Math.max(0,Math.min(100,Math.round(x)));const y=Math.pow(loud/100,1.6);levelTV.loud(y);musicTV.loud?.(y);try{localStorage.setItem('family-tv-loud',loud)}catch(e){}if(show&&!s.hidden)message('Volume '+loud)}
 setLoud(loud,false)
 levelTV.start(v,()=>[...list.flatMap(c=>c.files||[c]),...(musicTV.songs||[])])
+// A lighter copy is ready: keep it with every copy of that video, and carry on from the same moment if it's playing
+window.smoothTV?.start(v,()=>list.flatMap(c=>c.recent?[]:c.files||[c]).filter(movieFile),async f=>{const l=list.flatMap(c=>c.recent?[]:c.files||[c]).filter(x=>keyOf(x)===keyOf(f)),old=new Map();for(const x of l)if(x!==f){old.set(x,[x.light,x.lightRate]);x.light=f.light;x.lightRate=f.lightRate}
+ await store([...new Set(l.map(x=>homeOf(null,x)))]);if(!stored){for(const [x,o] of old){[x.light,x.lightRate]=o;if(!x.light)delete x.light}return false}
+ if(!s.hidden&&!isScene()&&!v.hidden&&url){const c=list[at],x=c?.files?c.files[place.get(c)||0]:c;if(l.includes(x)){const t=v.currentTime,was=v.paused;load();const src=v.src;v.addEventListener('loadedmetadata',()=>{if(v.src===src){v.currentTime=t;if(was)v.pause()}},{once:true})}}return true})
 // Songs with photos. A video stops the song at once, and if the video turns out to be silent the song carries on
 let listen
 // Silences one video for good, so the music carries on over it
-async function setHushed(c,l,on){for(const f of l)if(on)f.hushed=true;else delete f.hushed;if(on&&musicTV.any){musicTV.wish();if(!flag('songs'))setFlag('songs',true)}levelTV.refresh();if(!s.hidden&&!isScene())soundtrack();await store(c);return stored}
+async function setHushed(c,l,on){for(const f of l)if(on)f.hushed=true;else delete f.hushed;if(on&&musicTV.any){musicTV.wish();if(!flag('songs'))setFlag('songs',true)}levelTV.refresh();if(!s.hidden&&!isScene())soundtrack();await store([...new Set(l.map(f=>homeOf(c,f)))]);return stored}
 // How often the song changes with the pictures: every 1, 3 or 5 of them, or 0 to let each song finish
 let songEvery=1,songSeen=0,songFor=null,songFile=null;try{const x=localStorage.getItem('family-tv-song-every');if(x!==null)songEvery=Number(x)}catch(e){}
 function setSongEvery(n){if(![0,1,3,5].includes(n))return;songEvery=n;songSeen=0;try{localStorage.setItem('family-tv-song-every',n)}catch(e){}}
@@ -528,7 +548,7 @@ function watchBars(c,f){
  };guess=null;eyeTimer=setTimeout(look,120)
 }
 async function fillScreen(c,f,movie,fresh=false){
- const mine=++turn,deep=!movie&&lookOf(c)==='spatial',look=lookOf(c)==='spatial'?'single':lookOf(c),flat=deep||window.deepTV?.hide(),again=!fresh&&$('wall').childElementCount>0;let style=look==='mix'?MOVES[(again?mixed:++mixed)%4]:look;showLook();if(!shown.has(c))shown.set(c,new Set());const done=shown.get(c);done.add(f)
+ const mine=++turn,deep=!movie&&(lookOf(c)==='spatial'||!!f.deep),look=deep||lookOf(c)==='spatial'?'single':lookOf(c),flat=deep||window.deepTV?.hide(),again=!fresh&&$('wall').childElementCount>0;let style=look==='mix'?MOVES[(again?mixed:++mixed)%4]:look;showLook();if(!shown.has(c))shown.set(c,new Set());const done=shown.get(c);done.add(f)
  try{
   let main=await(movie?movieShape():shapeOf(f));if(mine!==turn)return;const cut=movie?trim(f):FULL;main*=cut.w/cut.h
   // The close-up comes first. When it shows nobody well, the photo is grouped with others as usual
@@ -536,7 +556,7 @@ async function fillScreen(c,f,movie,fresh=false){
   let box=null;if(wantsClose&&f.zoom){if(!movie)await img.decode().catch(()=>{});if(mine!==turn)return;box=zoomAt(f.zoom,movie?v.currentTime:0,cut,movie?v.videoWidth:img.naturalWidth,movie?v.videoHeight:img.naturalHeight,fullPhoto?wide:wide-main);if(movie)follow.set(f,{cut,box,now:{...box}})}
   else if(wantsClose&&movie){const o=follow.get(f);box=o&&o.cut===cut?o.box:null}
   else if(wantsClose){await img.decode().catch(()=>{});const people=await Promise.race([peopleTV.find(f),pause_(2500,[])]);if(mine!==turn)return;if(people.length)box=closeup(people,img.naturalWidth,img.naturalHeight,wide-main)}
-  const files=deck(c),from=files.indexOf(f),rest=[...files.slice(from+1),...files.slice(0,from)].filter(x=>x!==f&&!movieFile(x))
+  const files=deck(c),from=files.indexOf(f),rest=[...files.slice(from+1),...files.slice(0,from)].filter(x=>x!==f&&!movieFile(x)&&(!x.deep||look==='single'))
   const line=[...rest.filter(x=>!done.has(x)),...rest.filter(x=>done.has(x))].slice(0,9)
   const others=main&&look!=='single'&&!box?await Promise.all(line.map(async x=>({a:await shapeOf(x),used:done.has(x),met:timesMet(f,x)}))):[];if(mine!==turn)return
   // A tall photo wants a square one beside it, and the other way around. Look further down the album when none is close
@@ -574,21 +594,21 @@ async function fillScreen(c,f,movie,fresh=false){
  }catch(e){}finally{if(mine===turn)s.classList.remove('settling')}
 }
 let refit;addEventListener('resize',()=>{clearTimeout(refit);refit=setTimeout(()=>{if(!s.hidden&&!isScene()&&url&&list[at]){const c=list[at];fillScreen(c,c.files?c.files[place.get(c)||0]:c,!v.hidden)}},250)})
-function load(){clearTimeout(slide);shutdownScene(!isScene()&&flag('songs'));clearMedia();clearWall();if(isScene()){mountScene();return}const c=list[at];if(c.loops&&!place.has(c))place.set(c,loopPick(c));if(c.files&&!place.has(c)&&flag('shuffle'))place.set(c,c.files.indexOf(deck(c)[0]));const f=c.files?c.files[place.get(c)||0]:c;sought=null;if(c.loops)try{localStorage.setItem(LOOPKEY,f.name+'|'+f.size)}catch{}if(c.files)visited(c,f);url=URL.createObjectURL(f);const movie=f.type.startsWith('video/')||/\.(mp4|webm|m4v|mov)$/i.test(f.name);img.hidden=movie;v.hidden=!movie;v.loop=(!inFolder()||looping())&&!demo()
-keepTrim(null);filmTint(movie?f:null);if(movie){sound();v.src=url;levelTV.play(f);keepTrim(f);play()}else{img.src=url;later()}s.classList.add('settling');fillScreen(c,f,movie);if(movie){watchBars(c,f);if(['closeup','mix'].includes(lookOf(c))&&c.files)watchPeople(c,f)}soundtrack();nextSong(c,f)}
-function show(i){const total=list.length+scenes.length;if(!total)return;if(window.demoTV?.takes((i+total)%total))return message('Demo');if((url||isScene())&&total>1)tune();at=(i+total)%total;hold=false;message('CH '+String(at+1).padStart(2,'0')+(isScene()?' · '+current().name:''));load()}
+function load(){clearTimeout(slide);shutdownScene(!isScene()&&flag('songs'));clearMedia();clearWall();if(isScene()){mountScene();return}const c=list[at];if(c.loops&&!place.has(c))place.set(c,loopPick(c));if(c.files&&!place.has(c)&&flag('shuffle'))place.set(c,c.files.indexOf(deck(c)[0]));const f=c.files?c.files[place.get(c)||0]:c;sought=null;if(c.loops&&!loopsOn(c).includes(f))keepLoops([f]);if(c.files)visited(c,f);url=URL.createObjectURL(f.light||f);const movie=f.type.startsWith('video/')||/\.(mp4|webm|m4v|mov)$/i.test(f.name);img.hidden=movie;v.hidden=!movie;v.loop=(!inFolder()||looping()&&loopsOn(c).length<2)&&!demo()
+keepTrim(null);filmTint(movie?f:null);if(movie){sound();v.src=url;levelTV.play(f);window.smoothTV?.play(f);keepTrim(f);play()}else{img.src=url;later()}s.classList.add('settling');fillScreen(c,f,movie);if(movie){watchBars(c,f);if(['closeup','mix'].includes(lookOf(c))&&c.files)watchPeople(c,f)}soundtrack();nextSong(c,f)}
+function show(i){const total=list.length+scenes.length;if(!total)return;const to=list[(i+total)%total];if(to?.recent&&!to.files.length){list=list.filter(c=>c!==to);store([],[to]);return show(Math.min(i,list.length+scenes.length-1))}if(window.demoTV?.takes((i+total)%total))return message('Demo');if((url||isScene())&&total>1)tune();at=(i+total)%total;hold=false;message('CH '+String(at+1).padStart(2,'0')+(isScene()?' · '+current().name:''));load()}
 // While someone on the phone adjusts a video, it starts over instead of moving on
 let stayUntil=0;const staying=()=>Date.now()<stayUntil
 // Brightness, contrast, warmth and color of a video. One color sum, so the graphics chip does it without slowing the video
 const filmTint=(()=>{const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg'),fl=document.createElementNS(NS,'filter'),m=document.createElementNS(NS,'feColorMatrix');svg.setAttribute('width','0');svg.setAttribute('height','0');svg.style.position='absolute';fl.id='filmTint';fl.setAttribute('color-interpolation-filters','sRGB');m.setAttribute('type','matrix');fl.append(m);svg.append(fl);document.body.append(svg)
  return f=>{const {b=0,c=0,w=0,s:sat=0}=f?.fix||{};s.classList.toggle('tinted',!!(b||c||w||sat));if(!(b||c||w||sat))return;const S=sat<0?1+sat/100:1+sat/100*.9,C=1+c/100*.7,L=[.2126,.7152,.0722],o=.5-.5*C;m.setAttribute('values',[0,1,2].map(r=>{const k=C*Math.pow(2,b/100*.8)*(1+[.18,.02,-.18][r]*w/100);return [0,1,2].map(i=>(k*(L[i]*(1-S)+(i===r?S:0))).toFixed(4)).join(' ')+' 0 '+o.toFixed(4)}).join(' ')+' 0 0 0 1 0')}})()
-v.onended=()=>{if(staying()||looping()){v.currentTime=trimmed?.from||0;play();return}if(demo())demoTV.next();else if(inFolder())advance();else if(trimmed){v.currentTime=trimmed.from;play()}}
+v.onended=()=>{if(staying()){v.currentTime=trimmed?.from||0;play();return}if(looping())return loopAgain();if(demo())demoTV.next();else if(inFolder())advance();else if(trimmed){v.currentTime=trimmed.from;play()}}
 // A trimmed video starts at its start mark and stops, or starts over, at its end mark
 let trimmed=null,trimTimer
 function keepTrim(f){
  clearInterval(trimTimer);trimmed=f?.cut||null;if(!trimmed)return
  const mine=v.src,t=trimmed;v.loop=false;const go=()=>{if(v.src===mine&&v.currentTime<t.from-.05)v.currentTime=t.from};v.readyState>=1?go():v.addEventListener('loadedmetadata',go,{once:true})
- trimTimer=setInterval(()=>{if(v.src!==mine||trimmed!==t)return clearInterval(trimTimer);if(!v.paused&&!v.seeking&&v.currentTime>=t.to-.04){if((inFolder()||demo())&&!staying()&&!looping()){clearInterval(trimTimer);demo()?demoTV.next():advance()}else v.currentTime=t.from}},50)
+ trimTimer=setInterval(()=>{if(v.src!==mine||trimmed!==t)return clearInterval(trimTimer);if(!v.paused&&!v.seeking&&v.currentTime>=t.to-.04){if((inFolder()||demo())&&!staying()&&!(looping()&&loopsOn(list[at]).length<2)){clearInterval(trimTimer);demo()?demoTV.next():looping()?loopAgain():advance()}else v.currentTime=t.from}},50)
 }
 v.onerror=img.onerror=e=>{if(e.target.hasAttribute('src')){badFile();if(demo())setTimeout(()=>demo()&&demoTV.next(),2500);else later(2500)}}
 // Timers. The daily times are kept for next time; the sleep button counts down once
@@ -702,11 +722,11 @@ $('offline').textContent='Preparing offline files…';navigator.serviceWorker.re
 // A new version starts by itself once nobody is using the TV, and comes back to the same place
 let hurry=false,newer=false,used=Date.now(),started=Date.now();for(const k of ['pointerdown','keydown','change'])addEventListener(k,()=>used=Date.now(),true)
 const PLACE='family-tv-back',calm=20e3
-function canRestart(now=Date.now()){if(newer&&hurry&&(!list.length||stored))return true;return newer&&now-used>calm&&now-started>calm&&!hold&&!document.querySelector('dialog[open]')&&(!list.length||stored)&&!(typeof phoneBusy==='function'&&phoneBusy())&&(s.hidden||!powered||isScene()||v.hidden||!inFolder()&&now-used>9*calm)}
+function canRestart(now=Date.now()){if(newer&&hurry&&(!list.length||stored))return true;if(window.smoothTV?.busy)return false;return newer&&now-used>calm&&now-started>calm&&!hold&&!document.querySelector('dialog[open]')&&(!list.length||stored)&&!(typeof phoneBusy==='function'&&phoneBusy())&&(s.hidden||!powered||isScene()||v.hidden||!inFolder()&&now-used>9*calm)}
 function restart(){newer=false;try{const c=current();sessionStorage.setItem(PLACE,JSON.stringify({menu:s.hidden,at:demo()?demoTV.home:at,n:isScene()?0:place.get(c)||0,off:!powered,quiet:v.muted,nap}))}catch{return}location.reload()}
 setInterval(()=>{if(canRestart())restart()},1000)
 function comeBack(b){if(b.menu||b.at>=list.length+scenes.length)return;const c=list[b.at];if(c?.files?.length>b.n)place.set(c,b.n);begin(b.at);if(b.quiet&&!v.muted)$('mute').onclick();if(b.nap>Date.now())nap=b.nap;if(b.off)power(false)}
 let back=null;try{back=JSON.parse(sessionStorage.getItem(PLACE));sessionStorage.removeItem(PLACE)}catch{}
 // After a restart, go straight back to the saved channels
 count();remembered=(async()=>{for(let i=0;;i++)try{return await recall()}catch(e){if(i==3)throw e;await new Promise(r=>setTimeout(r,400*(i+1)))}})().then(l=>{if(l.length&&!list.length){let chosen=current();list=l;stored=true;count(', saved');if(back)comeBack(back);else if(s.hidden)begin();else if(chosen)at=list.length+scenes.indexOf(chosen)}}).catch(()=>{unread=true;nextSlot=Date.now();$('status').textContent='The saved albums could not be read just now. They are still kept. Close Family TV and open it again.'})
-</script><script src="remote/qrcode.js"></script><script src="remote/link.js"></script><script src="remote/albums-tv.js"></script><script src="remote/preview-tv.js"></script><script src="remote/demo-tv.js"></script><script src="remote/tv.js"></script></html>
+</script><script src="remote/qrcode.js"></script><script src="remote/link.js"></script><script src="remote/albums-tv.js"></script><script src="remote/preview-tv.js"></script><script src="remote/demo-tv.js"></script><script src="remote/extras-tv.js"></script><script src="remote/tv.js"></script></html>

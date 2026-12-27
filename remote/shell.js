@@ -36,20 +36,76 @@ function guide(){
    k.textContent=c.kind==='scene'?'Living picture':c.album?link.files(c.count):c.kind==='video'?'Video':'Photo';t.className='what';t.append(s,k);lamp.className='on';b.append(n,p,t,lamp);b.onclick=()=>{jog.tick();link.do('channel',i)};r.append(b)
    if(c.album){const m=document.createElement('button');m.type='button';m.className='more';m.setAttribute('aria-label','Customize '+c.name);m.innerHTML='<svg class="icon"><use href="#i-dots"/></svg>';m.onclick=()=>customize(i);r.append(m)}
    return r})
-  $('channels').replaceChildren(...rows.filter((_,i)=>l[i].kind!=='scene'&&!l[i].loops&&!l[i].demo));$('ambient').replaceChildren(...rows.filter((_,i)=>l[i].kind==='scene'));$('ambientRule').hidden=!$('ambient').children.length
+  $('channels').replaceChildren(...rows.filter((_,i)=>l[i].kind!=='scene'&&!l[i].loops&&!l[i].demo&&!l[i].recent));$('ambient').replaceChildren(...rows.filter((_,i)=>l[i].kind==='scene'));$('ambientRule').hidden=!$('ambient').children.length
   if(!$('channels').children.length)$('channels').innerHTML='<p class="help">No albums on the TV yet. Add photos in Library.</p>'
  }
  strip(l,'loops','loop','Loop ',state?.canLoop,'Tap one and it plays over and over.','Pick a video in any album, tap Copy or Move, and choose Loops. It then plays over and over from here.')
  strip(l,'demo','demo','Clip ',state?.canDemo,'Shows off what the TV can do, with your own videos in between.','Shows off what the TV can do. To add your own videos and photos, open an album, tap Copy or Move, and choose Demo.')
- $('demoGo').hidden=!state?.canDemo;$('demoGo').disabled=!on||!!state?.demo;$('demoGo').textContent=state?.demo?'The demo is playing':'Play the demo'
+ $('demoGo').hidden=!state?.canDemo;$('demoEdit').hidden=!state?.canMore;$('demoEdit').disabled=!on;recents(l);drawClips();$('demoGo').disabled=!on||!!state?.demo;$('demoGo').textContent=state?.demo?'The demo is playing':'Play the demo'
  for(const r of document.querySelectorAll('.chan')){const i=+r.querySelector('.num').textContent-1,b=r.querySelector('.tune');b.disabled=!on;b.setAttribute('aria-pressed',String(i===state?.at));const m=r.querySelector('.more');if(m)m.disabled=!on}
 }
 // Loops and Demo: a row of small pictures, one for each video in them
 function strip(l,kind,id,word,can,full,none){
- const at=l.findIndex(c=>c[kind]),c=l[at],box=$(id+'List'),key=JSON.stringify([at,c?.[kind]]);$(id+'Rule').hidden=$(id+'Help').hidden=!can;$(id+'Help').textContent=c?full:none
- if(box.dataset.key!==key){box.dataset.key=key;$(id+'Num').textContent=c?'CH '+String(at+1).padStart(2,'0'):'';box.replaceChildren(...(c?.[kind]||[]).map((x,i)=>{const b=document.createElement('button'),p=document.createElement('span'),k=document.createElement('small');b.type='button';b.dataset.f=x.f;p.className='pic';p.dataset.cover=x.f;k.textContent=word+(i+1);b.setAttribute('aria-label','Play '+x.name);b.append(p,k);b.onclick=()=>{jog.tick();link.send({t:'show-file',f:x.f})};return b}))}
- for(const b of box.children){b.disabled=!on;b.setAttribute('aria-pressed',String(at===state?.at&&+b.dataset.f===state.cur))}
+ const at=l.findIndex(c=>c[kind]),c=l[at],box=$(id+'List'),key=JSON.stringify([at,c?.[kind].map(x=>[x.f,x.name,x.on===undefined])]);$(id+'Rule').hidden=$(id+'Help').hidden=!can;$(id+'Help').textContent=c?full:none
+ if(box.dataset.key!==key){box.dataset.key=key;$(id+'Num').textContent=c?'CH '+String(at+1).padStart(2,'0'):'';box.replaceChildren(...(c?.[kind]||[]).map((x,i)=>{const b=document.createElement('button'),p=document.createElement('span'),k=document.createElement('small');b.type='button';b.dataset.f=x.f;p.className='pic';p.dataset.cover=x.f;b.setAttribute('aria-label','Play '+x.name);b.onclick=()=>{jog.tick();link.send({t:'show-file',f:x.f})};if(kind!=='loops'||x.on===undefined){k.textContent=word+(i+1);b.append(p,k);return b}
+  // A loop has a checkbox under its picture. The ticked ones take turns
+  const d=document.createElement('div'),q=document.createElement('label'),t=document.createElement('input');d.className='loop';b.append(p);t.type='checkbox';t.checked=x.on;t.dataset.f=x.f;t.setAttribute('aria-label','Keep '+x.name+' in the loop');t.onchange=()=>{jog.tick();sendLoops([...box.querySelectorAll('input')].filter(i=>i.checked).map(i=>+i.dataset.f))};k.textContent=word+(i+1);q.append(t,k);const z=document.createElement('button');z.type='button';z.className='out';z.innerHTML='<i><svg class="icon"><use href="#i-close"/></svg></i>';z.setAttribute('aria-label','Take '+x.name+' out of Loops');z.onclick=()=>{jog.tick();z.disabled=true;loopT=0;loopSay('Saving on the TV…');link.send({t:'drop',from:'loops',f:x.f})};d.append(b,z,q);return d}))}
+ if(kind==='loops'){const l=c?.loops||[],n=l.filter(x=>x.on).length;$('loopAllRow').hidden=!can||l.length<2||l[0].on===undefined;if(Date.now()-loopT>1500){for(const i of box.querySelectorAll('input'))i.checked=!!l.find(x=>x.f===+i.dataset.f)?.on;$('loopAll').checked=l.length>0&&n===l.length}if(c&&l[0]?.on!==undefined)$('loopHelp').textContent=l.length<2?full:n>1?(n===l.length?'All of them':n+' of them')+' take turns, over and over.':'Tap a picture to loop just that one, or tick several to loop them together.'}
+ for(const b of box.querySelectorAll('button:not(.out)')){b.disabled=!on;b.setAttribute('aria-pressed',String(at===state?.at&&+b.dataset.f===state.cur))}
 }
+let loopT=0;const sendLoops=l=>{loopT=Date.now();link.send({t:'loop-set',files:l});$('loopAll').checked=l.length===$('loopList').querySelectorAll('input').length}
+let loopSaidT;const loopSay=t=>{$('loopNote').textContent=t;clearTimeout(loopSaidT);loopSaidT=setTimeout(()=>$('loopNote').textContent='',6000)}
+$('loopAll').onchange=()=>{const l=[...$('loopList').querySelectorAll('input')],on=$('loopAll').checked;l.forEach((i,n)=>i.checked=on||n===0);sendLoops(l.filter(i=>i.checked).map(i=>+i.dataset.f))}
+// Recents: how far back is a slider, from an hour to a month
+const BACK=[1,2,3,4,6,8,12,18,24,36,48,72,120,168,336,720],spell=h=>h===1?'hour':h<48?h+' hours':h/24+' days';let recentT=0,recentWait
+const askRecent=play=>link.send({t:'recent',hours:BACK[$('recentHours').value],play:!!play})
+$('recentHours').oninput=()=>{recentT=Date.now();$('recentSaid').textContent=spell(BACK[$('recentHours').value]);$('recentHours').style.setProperty('--fill',$('recentHours').value/15*100+'%');clearTimeout(recentWait);recentWait=setTimeout(()=>askRecent(false),150)}
+$('recentGo').onclick=()=>{jog.tick();askRecent(true)}
+$('recentSee').onclick=()=>{const c=state?.channels.find(c=>c.recent);if(c)phoneAlbums.show(c.id);else{seeSoon=Date.now();askRecent(false)}}
+let seeSoon=0
+function recents(l){
+ const can=!!state?.canMore,at=l.findIndex(c=>c.recent),c=l[at];$('recentRule').hidden=$('recentBox').hidden=!can;if(!can)return
+ if(c&&Date.now()-recentT>1500){let i=BACK.findIndex(h=>h>=c.recent);if(i<0)i=15;$('recentHours').value=i}$('recentHours').style.setProperty('--fill',$('recentHours').value/15*100+'%');$('recentSaid').textContent=spell(BACK[$('recentHours').value])
+ $('recentNum').textContent=c?'CH '+String(at+1).padStart(2,'0'):'';$('recentNote').textContent=!c?'':c.found?link.files(c.found)+'.':'Nothing new in that time, so it shows the newest '+c.count+'.'
+ for(const k of ['recentHours','recentGo','recentSee'])$(k).disabled=!on;$('recentGo').classList.toggle('lit',!!c&&at===state.at);if(c&&seeSoon&&Date.now()-seeSoon<4000){seeSoon=0;phoneAlbums.show(c.id)}
+}
+// Adding what's on the TV now, from Picture
+let addT;const sayAdd=t=>{$('addNote').textContent=t;clearTimeout(addT);addT=setTimeout(()=>$('addNote').textContent='',6000)}
+for(const [k,to] of [['toLoops','loops'],['toDemo','demo']])$(k).onclick=()=>{jog.tick();sayAdd('Saving on the TV…');link.send({t:'add',now:true,to})}
+$('deepOn').onchange=()=>{deepT=Date.now();jog.tick();link.send({t:'deep',now:true,on:$('deepOn').checked})};let deepT=0
+function nowPart(s){
+ const can=on&&!!s.canMore&&!!s.cur;$('nowBox').hidden=!can;if(!can)return;$('nowWhat').textContent=s.film?'This video':'This photo';$('deepRow').hidden=s.film;$('toLoops').hidden=!s.film;if(Date.now()-deepT>1500)$('deepOn').checked=!!s.deep
+}
+function heardAdd(o){
+ const w=o.to==='demo'?'Demo':'Loops',t=o.ok?(o.had?'It’s already in '+w+'.':'Added to '+w+'. You’ll find it under Channels.'):o.why==='full'?'The TV doesn’t have enough room.':o.why==='photo'?'Loops is for videos.':'That didn’t work. Try again.';sayAdd(t);$('demoNote').textContent=o.ok?'':t
+}
+// How smoothly this video plays
+$('smoothIt').onclick=()=>{jog.tick();link.send({t:'smooth',f:state.cur})};$('smoothBack').onclick=()=>link.send({t:'smooth',f:state.cur,back:true})
+function smooth(s){
+ const x=s.smooth;$('smoothBox').hidden=!x||!snd||snd.f!==s.cur;if(!x)return;const size=x.W?x.W+' × '+x.H+'. ':'',skip=x.lost===null?'Still counting how many pictures it skips.':x.lost<1?'It skips almost nothing.':'It skips '+(x.lost>=50?'about half':'about 1 in '+Math.max(2,Math.round(100/x.lost)))+' of its pictures, which looks jumpy.'
+ $('smoothSaid').textContent=x.part!==null?'Making a smoother copy… '+x.part+'%. Keep the TV on.':(x.light?'Playing the smoother copy. ':'')+size+skip+(x.bad==='no'?' This tablet couldn’t make a copy of it.':x.bad==='full'?' There’s no room for a copy.':!x.light&&x.wants&&x.able?' The TV makes a smoother copy by itself when no video is playing, or do it now.':'')
+ $('smoothIt').hidden=!x.able||!x.more||x.part!==null;$('smoothIt').disabled=!on||s.making;$('smoothIt').textContent=x.light?'Make it lighter still':'Make a smoother copy';$('smoothBack').hidden=!x.light||x.part!==null
+}
+const outSaid=o=>!o.ok?'That didn’t work. Try again.':o.put?'Taken out. It was the only one, so it’s now in the album '+o.put+'.':'Taken out. It’s still in its album.'
+// The demo page
+let demo=null
+$('demoEdit').onclick=()=>{demo={};$('demoNote').textContent='Asking the TV…';$('demoBox').showModal();link.send({t:'demo-page'})}
+const closeDemo=()=>{if(!demo)return;if(document.activeElement===$('demoWords'))$('demoWords').blur();demo=null;if($('demoBox').open)$('demoBox').close()};$('demoClose').onclick=closeDemo;$('demoBox').addEventListener('cancel',()=>demo=null)
+$('demoMore').onclick=()=>link.send({t:'demo-page',more:true});$('demoWords').onchange=()=>link.send({t:'demo-set',words:$('demoWords').value});$('demoSecs').onchange=()=>link.send({t:'demo-set',secs:+$('demoSecs').value});$('demoPlay').onclick=()=>{link.do('demo');closeDemo()}
+const tick=(on,name,text,f)=>{const l=document.createElement('label'),i=document.createElement('input'),t=document.createElement('span'),k=document.createElement('small');l.className='switch part';i.type='checkbox';i.checked=on;t.textContent=name;k.textContent=text;t.append(k);i.onchange=()=>{jog.tick();f(i.checked)};l.append(i,t);return l}
+const setDemo=(id,x)=>link.send({t:'demo-set',[x?'on':'off']:[id]})
+function drawDemo(){
+ if(!demo?.parts)return;if(document.activeElement!==$('demoWords'))$('demoWords').value=demo.words;$('demoSecs').value=String(demo.secs)
+ $('demoParts').replaceChildren(...demo.parts.map(x=>tick(x.on,x.name,x.needs?'Add '+x.needs+(x.needs>1?' photos':' photo')+' to the demo to see this':'“'+x.says+'”',v=>setDemo(x.id,v))))
+ $('demoIdeas').replaceChildren(...demo.suggest.map(x=>{const b=document.createElement('button'),p=document.createElement('span'),k=document.createElement('small');b.type='button';p.className='pic';p.dataset.cover=x.f;k.textContent=(x.movie?'▶ ':'')+x.name;b.setAttribute('aria-label','Add one from '+x.name);b.append(p,k);b.onclick=()=>{jog.tick();b.disabled=true;$('demoNote').textContent='Saving on the TV…';link.send({t:'add',f:x.f,to:'demo',page:true})};return b}));$('demoMore').hidden=demo.suggest.length<6;if(!demo.suggest.length)$('demoIdeas').innerHTML='<p class="help">Everything is in the demo already.</p>';covers()
+}
+let clipKey='';function drawClips(){
+ if(!demo)return;const l=state?.channels.find(c=>c.demo)?.demo||[],k=JSON.stringify(l);if(k===clipKey&&$('demoClips').children.length===l.length)return;clipKey=k;$('demoClipHelp').textContent=l.length?'They play in this order, one between each part. Untick one to leave it out.':'None yet. Add some from the suggestions below.'
+ $('demoClips').replaceChildren(...l.map((x,i)=>{const d=document.createElement('div'),p=document.createElement('span'),t=tick(!x.off,'Clip '+(i+1),'',v=>setDemo(x.f,v)),btn=(w,say,f,dis)=>{const b=document.createElement('button');b.type='button';b.className='brown';b.innerHTML='<svg class="icon"><use href="#i-'+w+'"/></svg>';b.setAttribute('aria-label',say);b.disabled=dis;b.onclick=()=>{jog.tick();f()};return b};d.className='clip';p.className='pic';p.dataset.cover=x.f
+  d.append(p,t,btn('up','Earlier',()=>link.send({t:'demo-move',f:x.f,d:-1}),!i),btn('down','Later',()=>link.send({t:'demo-move',f:x.f,d:1}),i===l.length-1),btn('close','Take it out',()=>link.send({t:'drop',from:'demo',f:x.f,page:true}),false));return d}));covers()
+}
+// Sliding a finger up or down on the picture of the TV changes the volume
+let slide=null;const face=$('preview');face.addEventListener('pointerdown',e=>slide={y:e.clientY,done:0,moved:false});face.addEventListener('pointermove',e=>{if(!slide)return;const n=Math.trunc((slide.y-e.clientY)/14);if(n!==slide.done){slide.moved=true;nudgeVolume((n-slide.done)*4);slide.done=n;jog.tick()}});for(const k of ['pointerup','pointercancel'])addEventListener(k,()=>{if(slide?.moved)slidT=Date.now();slide=null});let slidT=0
 $('demoGo').onclick=()=>link.do('demo')
 let ch=-1;lookPicker($('chanLook'),x=>link.do('lookOf',{ch,look:x}))
 function customize(i){ch=i;const c=state.channels[i];$('chanTitle').textContent=c.name;$('chanLook').hidden=!c.look||!state.canShow;if(c.look)$('chanLook').mark(c.look);$('chanBox').showModal()}
@@ -60,7 +116,7 @@ function shelf(id,title){const e=$(id);home={e,at:e.parentNode};$('shelfTitle').
 function putBack(){if(!home)return;link.closeAdjust();home.at.append(home.e);home=null}
 $('shelf').addEventListener('close',putBack);$('shelfClose').onclick=()=>$('shelf').close()
 for(const id of ['shelf','chanBox','soundBox'])$(id).addEventListener('click',e=>{if(e.target===$(id))$(id).close()})
-$('sleepIt').querySelector('input').onchange=()=>shelf('sleepPart','Sleep timer');$('pictureIt').querySelector('input').onchange=()=>shelf('picturePart','Picture');$('preview').onclick=()=>link.page('channels')
+$('sleepIt').querySelector('input').onchange=()=>shelf('sleepPart','Sleep timer');$('pictureIt').querySelector('input').onchange=()=>shelf('picturePart','Picture');$('preview').onclick=()=>{if(Date.now()-slidT>400)link.page('channels')}
 // --- Sound of one video. Heard on the TV at once, saved on Done
 let snd=null,sndT
 const words=g=>g===0?'normal':(g>0?'louder':'softer')+' by '+Math.abs(g)
@@ -85,10 +141,10 @@ window.shell={covers,volume,sound,
  paint(s,x){state=s;on=x;if(!s||!x){$('shotEmpty').textContent=x?'':'Not connected';if(!x){$('shotEmpty').hidden=false;$('shot').hidden=true;$('shotKind').hidden=true}}
   const gone=!on||!s||s.at<0||!s.powered;for(const k of ['sleepIt','pictureIt']){$(k).querySelector('input').disabled=gone;$(k).classList.toggle('off',gone)}$('soundIt').disabled=!on||!s?.film||!s.canShow
   if(s){if(lastAt!==null&&s.at!==lastAt&&s.at>=0&&lastAt>=0&&!hiss)fuzz();lastAt=s.at;if(on&&!s.canShow){$('shotEmpty').textContent='Update the TV to see its picture here';$('shotEmpty').hidden=false}}
-  guide();sums();watch();covers()},
+  guide();if(s){sums();nowPart(s);smooth(s)}watch();covers()},
  pressed(d){if(d==='next'||d==='previous'){jog.tick();if(on)fuzz()}else jog.tick()},
  page(p){page=p;watch();setTimeout(covers,50)},
- hear(o){if(o.t==='shot'){shot(o);return true}if(o.t==='cover'){clearTimeout(askT);have.set(o.id,o.pic||'');asked=null;covers();return true}if(o.t==='sounded'){return true}return false},
- lost(){watching=false;on=false;asked=null;clearTimeout(askT);have.clear();drawn='';lastAt=null;quiet();if($('soundBox').open){snd=null;$('soundBox').close()}if($('chanBox').open)$('chanBox').close()}}
+ hear(o){if(o.t==='shot'){shot(o);return true}if(o.t==='cover'){clearTimeout(askT);have.set(o.id,o.pic||'');asked=null;covers();return true}if(o.t==='sounded'){return true}if(o.t==='added'){heardAdd(o);return true}if(o.t==='demo'){if(demo){Object.assign(demo,o);if($('demoNote').textContent==='Asking the TV…'||$('demoNote').textContent==='Saving on the TV…')$('demoNote').textContent='';drawDemo();clipKey='';drawClips()}return true}if(o.t==='dropped'){if(o.from==='demo')$('demoNote').textContent=outSaid(o);else loopSay(outSaid(o));return true}return false},
+ lost(){watching=false;on=false;asked=null;clearTimeout(askT);have.clear();drawn='';lastAt=null;quiet();if($('soundBox').open){snd=null;$('soundBox').close()}if($('chanBox').open)$('chanBox').close();closeDemo()}}
 shell.paint(link.state,link.ok)
 })()

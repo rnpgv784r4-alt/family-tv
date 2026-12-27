@@ -1,0 +1,37 @@
+// More of the phone's wishes: Recents, which loops play, the demo's settings, 3D for one photo, and adding what's on now to Loops or Demo
+(()=>{
+const id=x=>albumTV.idOf(x),key=f=>f.name+'|'+f.size,now=()=>s.hidden||isScene()||!list[at]?null:list[at].files?list[at].files[place.get(list[at])||0]:list[at]
+const find=n=>{for(const c of list){if(c.recent)continue;const f=c.files?c.files.find(f=>id(f)===n):id(c)===n?c:null;if(f)return f}}
+async function add(f,to){
+ if(!f)return {ok:false,why:'gone'};if(to==='loops'&&!movieFile(f))return {ok:false,why:'photo'};const c=homeOf(null,f);if(!c)return {ok:false,why:'gone'};if(c[to])return {ok:true,had:1}
+ return albumTV.shift({from:c.files?id(c):'singles',files:[id(f)],copy:true,[to]:true})
+}
+// Taking something out of Loops or Demo never deletes the only one there is: that one goes to an album called Other videos
+async function drop(f,from){
+ const c=list.find(c=>c[from]),other=f&&list.find(x=>x!==c&&!x.recent&&!x.loops&&!x.demo&&x.files?.some(y=>key(y)===key(f)));if(!c||!c.files.includes(f))return {ok:false,why:'gone'};if(!other){const o=list.find(x=>x.files&&!x.recent&&!x.loops&&!x.demo&&x.name==='Other videos'),r=await albumTV.shift({from:id(c),to:o?id(o):0,name:'Other videos',files:[id(f)]});return {...r,put:r.name}}
+ return albumTV.shift({from:id(c),to:id(other),files:[id(f)]})
+}
+async function deep(files,on){const l=files.map(find).filter(f=>f&&photoFile(f));for(const f of l)if(on)f.deep=true;else delete f.deep;if(l.includes(now())&&powered)load();await store([...new Set(l.map(f=>homeOf(null,f)))]);return {ok:stored&&l.length>0}}
+function recent(h){h=Math.max(1,Math.min(24*60,Math.round(h)||24));let c=list.find(c=>c.recent);if(c){if(c.recent!==h){c.recent=h;store(c)}}else{if(!list.some(c=>!c.files||c.files.length))return null;const scene=current();c=makeRecent({recent:h});list=[...list,c];if(scene)at=list.length+scenes.indexOf(scene);store(c)}return c}
+const demo=()=>({t:'demo',...demoTV.settings,parts:demoTV.parts,suggest:suggest()})
+let skip=0
+// A few videos and photos that aren't in the demo yet, one from each album in turn
+function suggest(){
+ const c=list.find(c=>c.demo),had=new Set((c?.files||[]).map(key)),fresh=f=>!had.has(key(f))&&!!had.add(key(f)),l=list.filter(x=>x.files&&!x.demo&&!x.recent&&!x.loops).map(x=>({name:x.name,files:[...x.files.filter(movieFile),...x.files.filter(f=>!movieFile(f)).slice(0,6)].filter(fresh)})),out=[]
+ for(let i=0;l.some(x=>x.files[i]);i++)for(const x of l)if(x.files[i])out.push({f:id(x.files[i]),name:x.name,movie:movieFile(x.files[i])});if(!out.length)return [];const from=skip*6%out.length;return [...out.slice(from),...out.slice(0,from)].slice(0,6)
+}
+window.extrasTV={now,recent,
+ hear(o,line,tell){
+  const back=(p,x)=>{Promise.resolve(p).catch(()=>({ok:false})).then(r=>{tell();line.say({...x,...r})});return true}
+  if(o.t==='add')return back(add(o.now?now():find(o.f),o.to==='demo'?'demo':'loops').then(async r=>{if(o.page)setTimeout(()=>line.say(demo()),0);return r}),{t:'added',to:o.to})
+  if(o.t==='drop')return back(drop(list.find(c=>c[o.from])?.files.find(f=>id(f)===o.f),o.from==='demo'?'demo':'loops').then(r=>{if(o.page)setTimeout(()=>line.say(demo()),0);return r}),{t:'dropped',from:o.from})
+  if(o.t==='deep')return back(deep(o.now?[id(now()||{})]:[].concat(o.files||[]),!!o.on),{t:'deepened',files:o.files||[],on:!!o.on})
+  if(o.t==='loop-set'){const c=list.find(c=>c.loops);if(c)setLoops(c,c.files.filter(f=>[].concat(o.files||[]).includes(id(f))));tell();return true}
+  if(o.t==='demo-page'){if(o.more)skip++;line.say(demo());return true}
+  if(o.t==='demo-set'){demoTV.set(o);line.say(demo());return true}
+  if(o.t==='demo-move'){const c=list.find(c=>c.demo),i=c?.files.findIndex(f=>id(f)===o.f)??-1,j=i+(o.d<0?-1:1);if(i>=0&&c.files[j]){const l=[...c.files];[l[i],l[j]]=[l[j],l[i]];c.files=l;store(c)}tell();return true}
+  if(o.t==='recent'){const c=recent(o.hours);if(c&&o.play){if(!powered)power(true);place.delete(c);const i=list.indexOf(c);s.hidden?startChannel(i):show(i)}tell();return true}
+  if(o.t==='smooth'){const f=find(o.f);if(f){if(o.back){smoothTV.back(f);store(homeOf(null,f));if(now()===f)load()}else smoothTV.ask(f)}tell();return true}
+  return false
+ }}
+})()

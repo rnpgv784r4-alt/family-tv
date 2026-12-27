@@ -89,7 +89,7 @@ function lookPicker(box,pick){
 window.lookPicker=lookPicker;lookPicker($('askLook'),x=>askLook=x);lookPicker($('nowLook'),x=>say('look',x));$('askLook').mark(askLook)
 const say=(d,value)=>line?.ok&&line.say({t:'do',do:d,value})
 jog.turn=(k,n)=>say(k,n)
-window.phoneLink={do:say,files:n=>files(n),page,closeAdjust:()=>{if(!$('adjustBox').hidden)closeAdjust()},songsFor(id){songsFor=id;choosing=Date.now();$('songs').click()},send:o=>line?.ok&&line.say(o),get state(){return state},get ok(){return !!line?.ok}}
+window.phoneLink={do:say,files:n=>files(n),page,closeAdjust:()=>{if(!$('adjustBox').hidden)closeAdjust()},songsFor(id){songsFor=id;choosing=Date.now();$('songs').click()},send:o=>line?.ok&&line.say(o),drop:()=>line?.end(),get state(){return state},get ok(){return !!line?.ok}}
 async function connect(){
  clearTimeout(retryTimer)
  if(line||trying)return

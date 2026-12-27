@@ -23,21 +23,24 @@ async function still(f,t,box,cover){
  return draw(x.el,x.el.videoWidth,x.el.videoHeight,box,cover)
 }
 async function thumb(f){
- if(small.has(f))return small.get(f);let pic=''
+ if(small.has(f))return small.get(f);const k=f.name+'|'+f.size+(f.cut?'|'+f.cut.from:'');let pic=await kept(k);if(pic){small.set(f,pic);return pic}
  try{
   if(movieFile(f)){await openFilm(f);pic=await still(f,f.cut?f.cut.from+.1:Math.min(1,(film.el.duration||0)/3),140,true)}
-  else{const i=new Image(),u=URL.createObjectURL(f);i.src=u;try{await i.decode();pic=draw(i,i.naturalWidth,i.naturalHeight,140,true)}finally{URL.revokeObjectURL(u)}}
+  else{const b=await createImageBitmap(f,{resizeWidth:220});pic=draw(b,b.width,b.height,140,true);b.close();await new Promise(r=>setTimeout(r,15))}
  }catch(e){}
- if(pic)small.set(f,pic);return pic
+ if(pic){small.set(f,pic);keepPic(k,pic)}return pic
 }
-const copyOf=f=>{const c=new File([f],f.name,{type:f.type});if(f.fix)c.fix={...f.fix};if(f.cut)c.cut={...f.cut};if(f.zoom)c.zoom=f.zoom.map(p=>({...p}));if(f.soft)c.soft=true;if(f.hushed)c.hushed=true;if(f.snd)c.snd={...f.snd};return c}
+const picDB=()=>new Promise((ok,no)=>{const q=indexedDB.open('family-tv-thumbs',1);q.onupgradeneeded=()=>q.result.createObjectStore('pics');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})
+async function kept(k){try{const d=await picDB();try{return await new Promise(ok=>{const q=d.transaction('pics').objectStore('pics').get(k);q.onsuccess=()=>ok(q.result||'');q.onerror=()=>ok('')})}finally{d.close()}}catch{return ''}}
+async function keepPic(k,x){try{const d=await picDB();const t=d.transaction('pics','readwrite');t.objectStore('pics').put(x,k);t.oncomplete=t.onabort=()=>d.close()}catch{}}
+const copyOf=f=>{const c=new File([f],f.name,{type:f.type});if(f.fix)c.fix={...f.fix};if(f.cut)c.cut={...f.cut};if(f.zoom)c.zoom=f.zoom.map(p=>({...p}));if(f.soft)c.soft=true;if(f.hushed)c.hushed=true;if(f.snd)c.snd={...f.snd};if(f.deep)c.deep=true;if(f.light){c.light=f.light;c.lightRate=f.lightRate}c.added=f.added;return c}
 // Puts the picture and the counters right after files came or went
 function settle(scene,playing,cur,file){
  if(scene)at=list.length+scenes.indexOf(scene);else{const i=list.indexOf(cur);at=i>=0?i:Math.min(at,list.length+scenes.length-1)}
  if(playing&&!scene&&(!list.includes(cur)||(cur.files&&!cur.files.includes(file))))load()
 }
 async function shift(o){
- const src=o.from==='singles'?null:channel(o.from),all=filesIn(o.from),files=all.filter(f=>o.files.includes(idOf(f)));if(!files.length)return {ok:false,why:'gone'}
+ const src=o.from==='singles'?null:channel(o.from);if(src?.recent&&!o.copy)return {ok:false,why:'recent'};const all=filesIn(o.from),files=all.filter(f=>o.files.includes(idOf(f)));if(!files.length)return {ok:false,why:'gone'}
  const kind=o.loops?'loops':o.demo?'demo':'';let to=kind?list.find(c=>c[kind])||null:o.to?channel(o.to):null;if(kind&&to&&to===src)return {ok:false,why:'gone'};if(o.to&&(!to?.files||to===src))return {ok:false,why:'gone'}
  const scene=current(),playing=!s.hidden,cur=list[at],file=cur?.files?cur.files[place.get(cur)||0]:cur
  const old={list,src:src&&[...src.files],to:to&&[...to.files],spot:src&&place.get(src)}
@@ -57,13 +60,13 @@ async function shift(o){
  return {ok:false,why:'full'}
 }
 async function cut(o){
- const c=list.find(c=>c.files?c.files.some(f=>idOf(f)===o.f):idOf(c)===o.f),f=c&&(c.files?c.files.find(f=>idOf(f)===o.f):c);if(!f||!movieFile(f))return {ok:false,why:'gone'}
+ const c=list.find(c=>c.recent?false:c.files?c.files.some(f=>idOf(f)===o.f):idOf(c)===o.f),f=c&&(c.files?c.files.find(f=>idOf(f)===o.f):c);if(!f||!movieFile(f))return {ok:false,why:'gone'}
  const before=f.cut;if(o.to-o.from>=.5&&o.from>=0)f.cut={from:+o.from,to:+o.to};else delete f.cut
  small.delete(f);if(!s.hidden&&!isScene()&&list[at]===c&&(!c.files||c.files[place.get(c)||0]===f))load()
  await store(c);if(stored)return {ok:true,cut:f.cut||null};if(before)f.cut=before;else delete f.cut;return {ok:false,why:'full'}
 }
 // Close-ups by hand. Sends pictures from the video, each with the box the TV zooms in on
-const owner=f=>list.find(c=>c.files?c.files.includes(f):c===f),used=new WeakMap();let wantSpots=0
+const owner=f=>list.find(c=>c.recent?false:c.files?c.files.includes(f):c===f),used=new WeakMap();let wantSpots=0
 const cropped=(el,W,H,q,box)=>{const w=W*q.w,h=H*q.h,k=Math.min(1,box/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(el,q.x*W,q.y*H,w,h,0,0,c.width,c.height);return c}
 // A slow tablet can still be busy with the jump before this one, so make sure it has really arrived
 const toTime=async(el,t)=>{if(Math.abs(el.currentTime-t)>=.01)el.currentTime=t;for(let i=0;el.seeking&&i<4;i++)await until(el,'seeked');return !el.seeking}
@@ -125,11 +128,11 @@ async function sound(o,f){
  if(!f||!movieFile(f))return {ok:false};const g=Math.max(-15,Math.min(15,Math.round(+o.g||0))),clean=Math.max(0,Math.min(3,Math.round(+o.clean||0)));if(g||clean)f.snd={g,clean};else delete f.snd
  levelTV.refresh();stayUntil=o.keep?0:Date.now()+45e3;if(o.keep){await store(owner(f));return {ok:stored,snd:f.snd||null}}return {ok:true,snd:f.snd||null}
 }
-window.albumTV={idOf,async addSong(id,k,line){if(await tune(id,[...(channel(id)?.songs||[]),k]))line.say(songsOf(id))},
+window.albumTV={idOf,shift,async addSong(id,k,line){if(await tune(id,[...(channel(id)?.songs||[]),k]))line.say(songsOf(id))},
  // Returns true when the message was one of ours
  hear(o,line,tell){
   const find=id=>{for(const c of list){const f=c.files?c.files.find(f=>idOf(f)===id):idOf(c)===id?c:null;if(f)return f}}
-  if(o.t==='album'){const turn=++wantAlbum;queue(async()=>{if(turn!==wantAlbum)return;const l=filesIn(o.id),items=[];for(const f of l.slice(o.at,o.at+4))items.push({f:idOf(f),name:f.name,movie:movieFile(f),cut:f.cut||null,hushed:!!f.hushed,snd:f.snd||null,pic:await thumb(f)});line.say({t:'album',id:o.id,at:o.at,total:l.length,items})});return true}
+  if(o.t==='album'){const turn=++wantAlbum;queue(async()=>{if(turn!==wantAlbum)return;const l=filesIn(o.id),items=[];for(const f of l.slice(o.at,o.at+4))items.push({f:idOf(f),name:f.name,movie:movieFile(f),cut:f.cut||null,hushed:!!f.hushed,snd:f.snd||null,deep:!!f.deep,pic:await thumb(f)});line.say({t:'album',id:o.id,at:o.at,total:l.length,items})});return true}
   if(o.t==='album-done'){wantAlbum++;wantFrame++;wantSpots++;queue(closeFilm);return true}
   if(o.t==='film'){const f=find(o.f),turn=++wantFrame;queue(async()=>{if(turn!==wantFrame)return;if(!f||!(await openFilm(f)).good)return line.say({t:'film',f:o.f,bad:true});line.say({t:'film',f:o.f,len:film.el.duration,cut:f.cut||null})});return true}
   if(o.t==='frame'){const f=find(o.f),turn=++wantFrame;queue(async()=>{if(f&&turn===wantFrame)line.say({t:'frame',f:o.f,at:o.at,pic:await still(f,o.at,420,false)})});return true}
@@ -146,6 +149,6 @@ window.albumTV={idOf,async addSong(id,k,line){if(await tune(id,[...(channel(id)?
   if(o.t==='zoom'){zoom(find(o.f),o.points,o.soft).catch(()=>({ok:false})).then(r=>line.say({t:'zoomed',f:o.f,...r}));return true}
   if(o.t==='shift'){shift({...o,files:[].concat(o.files||[])}).catch(()=>({ok:false})).then(r=>{tell?.();line.say({t:'shifted',...r})});return true}
   if(o.t==='cut'){cut(o).catch(()=>({ok:false})).then(r=>line.say({t:'cut',f:o.f,...r}));return true}
-  if(o.t==='show-file'){const i=list.findIndex(c=>c.files?c.files.some(f=>idOf(f)===o.f):idOf(c)===o.f);if(i>=0){const c=list[i];if(c.demo){if(!powered)power(true);if(s.hidden)startChannel(i);demoTV.start(c.files.find(f=>idOf(f)===o.f));return true}if(c.files){place.set(c,c.files.findIndex(f=>idOf(f)===o.f));shown.get(c)?.clear()}if(!powered)power(true);s.hidden?startChannel(i):show(i)}return true}
+  if(o.t==='show-file'){const has=c=>c.files?c.files.some(f=>idOf(f)===o.f):idOf(c)===o.f,i=o.recent?list.findIndex(c=>c.recent):list.findIndex(c=>!c.recent&&has(c));if(i>=0){const c=list[i];if(c.demo){if(!powered)power(true);if(s.hidden)startChannel(i);demoTV.start(c.files.find(f=>idOf(f)===o.f));return true}if(c.files){place.set(c,c.files.findIndex(f=>idOf(f)===o.f));shown.get(c)?.clear()}if(!powered)power(true);s.hidden?startChannel(i):show(i)}return true}
  }}
 })()
