@@ -35,7 +35,8 @@ const KEY='family-tv-level-3',key=f=>f.name+'|'+f.size,movieOrSong=f=>f instance
 let known=new Map();try{known=new Map(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch{}
 const keep=(f,r)=>{known.delete(key(f));known.set(key(f),r);while(known.size>3000)known.delete(known.keys().next().value);try{localStorage.setItem(KEY,JSON.stringify([...known]))}catch{}}
 const on=()=>{try{return localStorage.getItem('family-tv-even')!=='off'}catch{return true}},rest=ms=>new Promise(r=>setTimeout(r,ms))
-const gain=f=>on()&&f?10**(change(known.get(key(f)))/20):1
+// snd: what someone set by hand for one video. g is louder or softer in dB, clean how much background noise to take out (0 to 3)
+const gain=f=>(on()&&f?10**(change(known.get(key(f)))/20):1)*10**((f?.snd?.g||0)/20)
 const length=f=>new Promise(r=>{const e=document.createElement('video'),u=URL.createObjectURL(f),end=x=>{clearTimeout(t);e.removeAttribute('src');e.load();URL.revokeObjectURL(u);r(x)},t=setTimeout(()=>end(0),8000);e.preload='metadata';e.muted=true;e.onloadedmetadata=()=>end(e.duration);e.onerror=()=>end(0);e.src=u})
 // Too long to unpack at once on a small tablet: those are measured while they play instead
 async function measure(f){
@@ -55,14 +56,23 @@ function learn(f){
 function guard(ctx){const c=ctx.createDynamicsCompressor();c.threshold.value=-3;c.knee.value=0;c.ratio.value=20;c.attack.value=.002;c.release.value=.2;return c}
 
 // The picture's own sound. It only goes through the booster once the browser allows sound, so it can never get stuck silent
-let el,ctx,boost,tap,master=1,now=null,live=0
+let from,cleaner,cleaning=0,cleanFor=null,cleanWait;let el,ctx,boost,tap,master=1,now=null,live=0
 function apply(){
  const g=!now?1:now.hushed?0:gain(now)
- if(boost){el.volume=master;boost.gain.setTargetAtTime(g,ctx.currentTime,.12)}else el.volume=master*Math.min(1,g);if(now?.hushed)el.volume=0
+ if(boost){el.volume=master;boost.gain.setTargetAtTime(g,ctx.currentTime,.12)}else el.volume=master*Math.min(1,g);if(now?.hushed)el.volume=0;tidy(now?.snd?.clean||0)
 }
-function route(c){
- if(boost||!el||!c||c.state!=='running'||!on())return
- try{ctx=c;const from=c.createMediaElementSource(el);boost=c.createGain();tap=c.createAnalyser();tap.fftSize=8192;from.connect(tap);from.connect(boost);boost.connect(guard(c)).connect(c.destination);c.addEventListener('statechange',()=>{if(c.state!=='running'&&c.state!=='closed')c.resume().catch(()=>{})})}catch{boost=null}
+// Puts the noise remover between the video and the booster, only while it's wanted
+async function tidy(n){
+ if(!boost||n===cleaning&&(!n||cleanFor===now))return
+ if(!n){cleaning=0;cleanFor=null;if(cleaner){try{from.disconnect(cleaner)}catch{}from.connect(boost);cleaner.disconnect()}return}
+ try{cleanWait||=ctx.audioWorklet.addModule('ui/clean-worklet.js');await cleanWait}catch{cleanWait=null;return}
+ if((now?.snd?.clean||0)!==n)return
+ cleaner||=new AudioWorkletNode(ctx,'family-tv-clean',{outputChannelCount:[2],processorOptions:{level:n}});cleaner.port.postMessage({level:n,fresh:cleanFor!==now});if(!cleaning){from.disconnect(boost);from.connect(cleaner);cleaner.connect(boost)}cleaning=n;cleanFor=now
+}
+let offered;function route(c){
+ offered=c||offered
+ if(boost||!el||!c||c.state!=='running'||!on()&&!now?.snd)return
+ try{ctx=c;from=c.createMediaElementSource(el);boost=c.createGain();tap=c.createAnalyser();tap.fftSize=8192;from.connect(tap);from.connect(boost);boost.connect(guard(c)).connect(c.destination);c.addEventListener('statechange',()=>{if(c.state!=='running'&&c.state!=='closed')c.resume().catch(()=>{})})}catch{boost=null}
  apply();if(now)listen(now)
 }
 // Measures while playing, for long videos and songs. part: {ctx, tap, current() still this one?, scale() its volume, 0 while silent, done()}
@@ -79,5 +89,5 @@ function listen(f){if(!boost)return;const mine=++live;hear(f,{ctx,tap,current:()
 function play(f){now=f;live++;apply();if(!f)return;learn(f).then(()=>{if(now===f){apply();listen(f)}})}
 // Measures everything else quietly in the background, one at a time
 async function rounds(all){for(;;){await rest(15000);if(!on())continue;for(const f of all()){if(f&&movieOrSong(f)&&!known.has(key(f))){await learn(f);await rest(4000)}}}}
-root.levelTV={hear,start(video,all){el=video;apply();rounds(all)},route,play,learn,gain,guard,loud(x){master=x;if(el)apply()},changed(){if(el)apply();if(now)play(now)},refresh(){if(el)apply()},get loudness(){return master},get boosting(){return !!boost},known:f=>known.get(key(f))}
+root.levelTV={hear,start(video,all){el=video;apply();rounds(all)},route,play,learn,gain,guard,loud(x){master=x;if(el)apply()},changed(){if(el)apply();if(now)play(now)},refresh(){if(!boost)route(offered);if(el)apply()},get loudness(){return master},get boosting(){return !!boost},get cleaning(){return cleaning},known:f=>known.get(key(f))}
 })(typeof window==='object'?window:globalThis)

@@ -1,7 +1,7 @@
 // The phone app: picks photos and videos, sends them to the TV, and works as a remote.
 (()=>{
 const $=id=>document.getElementById(id),KEY='family-tv-phone'
-let tv=null,line=null,state=null,trying=false,pages='photos',picked=[],batches=[],pumping=false,waits=new Map(),lock=null,retryTimer
+let tv=null,line=null,state=null,trying=false,pages='remote',picked=[],batches=[],pumping=false,waits=new Map(),lock=null,retryTimer
 // The code on the TV opens this page with the TV's address after the #. It never leaves the phone.
 const read=()=>{const p=new URLSearchParams(location.hash.slice(1)),id=p.get('tv'),key=p.get('key');if(/^familytv-[0-9a-f]{24}$/.test(id||'')&&/^[0-9a-f]{32}$/.test(key||''))return {id,key};try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}}
 const HELP={
@@ -10,34 +10,35 @@ const HELP={
  offline:['No connection','Check that this phone is on the internet, then try again.'],
  blocked:['The phone found the TV but couldn’t reach it','Put the phone and the TV on the same home Wi-Fi. Guest Wi-Fi and VPNs often block this.'],
  no:['This code is out of date','Scan the code on the TV again.']}
-function help(why){$('help').hidden=!why;$('isTV').hidden=why!=='none';$('photosPage').classList.toggle('waiting',why==='none');if(why){[$('helpTitle').textContent,$('helpText').textContent]=HELP[why];$('retry').hidden=why==='none'||why==='no'}}
+// A real iPhone switch inside each main button gives the little tick, so those are labels. This turns either kind off and on
+const block=(e,x)=>{const i=e.tagName==='LABEL'?e.querySelector('input'):e;i.disabled=x;e.classList.toggle('off',x)},label=(e,t)=>e.querySelector('input').setAttribute('aria-label',t),onTap=(e,f)=>{if(e.tagName==='LABEL')e.querySelector('input').onchange=f;else e.onclick=f}
+function help(why){$('help').hidden=!why;$('isTV').hidden=why!=='none';document.body.classList.toggle('unpaired',why==='none');if(why){[$('helpTitle').textContent,$('helpText').textContent]=HELP[why];$('retry').hidden=why==='none'||why==='no'}}
 function paint(){
  const on=!!line?.ok;$('statusText').textContent=on?'Connected':trying?'Connecting to the TV…':'Not connected';$('status').classList.toggle('demo',on)
- for(const b of document.querySelectorAll('#power,[data-do],[data-nap],.channel-list button'))b.disabled=!on
- if(!state)return
+ document.body.classList.toggle('live',on);for(const b of document.querySelectorAll('#power,[data-do],[data-nap]'))block(b,!on)
+ if(!state){window.shell?.paint(null,on);return}
  $('tvName').textContent=state.tv;const c=state.channels[state.at]
  $('ch').textContent=c?String(state.at+1).padStart(2,'0'):'--';$('now').textContent=!c?'The TV is on its menu':!state.powered?'Picture off':c.name
  $('power').setAttribute('aria-pressed',String(state.powered&&!!c))
  const off=!on||!c||!state.powered
- $('pause').disabled=$('menu').disabled=off;$('turn').disabled=off||!state.scene
- $('pause').querySelector('span').textContent=state.paused?'Play':'Pause';$('pause').querySelector('use').setAttribute('href',state.paused?'#i-play':'#i-pause')
+ block($('pause'),off);$('menu').disabled=off;$('turn').disabled=off||!state.scene
+ $('pause').querySelector('span').textContent=state.paused?'Play':'Pause';for(const i of [$('pause'),$('dialIcon')])i.querySelector('use').setAttribute('href',state.paused?'#i-play':'#i-pause')
  $('mute').querySelector('span').textContent=state.muted?'Sound on':'Mute';$('mute').querySelector('use').setAttribute('href',state.muted?'#i-sound':'#i-mute')
  $('turn').querySelector('span').textContent=state.turning?'Stop pan':'Slow pan'
  for(const b of $('naps').children){b.disabled=off;b.setAttribute('aria-pressed',String(state.nap?Math.abs(state.nap-b.dataset.nap)===Math.min(...[15,30,60,120].map(x=>Math.abs(state.nap-x)))&&b.dataset.nap!=='0':b.dataset.nap==='0'))}
  $('lookBox').hidden=off||!c.look;if(c?.look)$('nowLook').mark(c.look)
- for(const k of ['volume','softer','louder'])$(k).disabled=!on
+ for(const k of ['volume','softer','louder'])block($(k),!on)
  if(Date.now()-moved>1200)showVolume(state.loud??100)
- $('adjust').disabled=off||state.scene;if(off&&!$('adjustBox').hidden)closeAdjust()
+ $('adjust').disabled=off||state.scene;$('adjust').textContent=state.film?'Adjust this video':'Adjust a photo';$('pictureNote').hidden=!off;if(off&&!$('adjustBox').hidden)closeAdjust()
  takeTimes();showRoom();showLight();$('everyRow').hidden=!on||state?.songEvery===undefined;if(document.activeElement!==$('songEvery'))$('songEvery').value=String(state.songEvery??1);$('musicRow').hidden=!on||state?.music===undefined;if(!$('musicRow').hidden&&Date.now()-musicAt>1500)showMusic(state.music);$('overIt').disabled=!on||!state.film;$('overIt').setAttribute('aria-pressed',String(!!state.over));$('overIt').textContent=state.over?'♫ Music plays over this video':'♫ Play music over this video';jog.show(on&&!!state.canStep,!!state.film,state.sought)
  $('tvUpdate').disabled=!on||state.canUpdate===undefined;if(!asked)$('tvUpdateNote').textContent=on&&state.canUpdate===undefined?'This TV needs one update by hand: close Family TV on the tablet and open it again.':'';else if(on)$('tvUpdateNote').textContent=/^(Update ready|Preparing)/.test(state.canUpdate)?'Updating. The TV restarts by itself…':Date.now()-asked>25e3?'The TV is up to date.':'Looking for an update…'
  for(const k of ['songs','beside','shuffle','even']){$(k+'On').disabled=!on||state[k]===undefined;$(k+'On').checked=!!state[k]}
  if(document.activeElement!==$('zip'))$('zip').value=state.zip||'';$('zipNote').textContent=state.zipNote||'Add a place to see the temperature on the TV.';$('zipSet').disabled=!on
- const names=JSON.stringify(state.channels)
- if($('channels').dataset.names!==names){$('channels').dataset.names=names;$('channels').replaceChildren(...state.channels.map((c,i)=>{const b=document.createElement('button');b.type='button';const n=document.createElement('span'),t=document.createElement('strong');n.textContent=String(i+1).padStart(2,'0');t.textContent=c.name;b.append(n,t);if(c.count>1){const k=document.createElement('small');k.textContent=c.count+' files';b.append(k)}b.onclick=()=>say('channel',i);return b}));draw()}
- ;[...$('channels').children].forEach((b,i)=>{b.disabled=!on;b.setAttribute('aria-pressed',String(i===state.at))})
+ window.shell?.paint(state,on)
+ const names=JSON.stringify(state.channels);if(names!==named){named=names;draw()}
 }
 const LOOKS=[['single','One at a time','one'],['collage','Collage','two']],STYLES=[['collage','Still','two'],['unpack','Pile','pile'],['slide','Slide in','slide'],['unfold','Unfold','fold'],['pop','Pop in','pop'],['closeup','Close-up','near'],['mix','Surprise mix','mix']]
-let moved=0,volumeWait=0
+let moved=0,volumeWait=0,named=''
 const showVolume=x=>{$('volume').value=x;$('volume').style.setProperty('--fill',x+'%');$('volumeValue').textContent=x}
 // Daily times. Kept on the phone until the TV has taken them, so they aren't lost if it is off or on an older version
 const TKEY='family-tv-times';let times={wakeAt:'',sleepAt:''},waiting=null,asked=0
@@ -85,10 +86,10 @@ function lookPicker(box,pick){
  top.append(...LOOKS.map(l=>tile(l,id=>go(id==='single'?id:last))));sub.append(...STYLES.map(l=>tile(l,go)));box.append(top,h,sub)
  box.mark=id=>{if(id!=='single')last=id;top.children[0].setAttribute('aria-pressed',String(id==='single'));top.children[1].setAttribute('aria-pressed',String(id!=='single'));sub.hidden=h.hidden=id==='single';for(const b of sub.children)b.setAttribute('aria-pressed',String(b.dataset.look===id))}
 }
-lookPicker($('askLook'),x=>askLook=x);lookPicker($('nowLook'),x=>say('look',x));$('askLook').mark(askLook)
+window.lookPicker=lookPicker;lookPicker($('askLook'),x=>askLook=x);lookPicker($('nowLook'),x=>say('look',x));$('askLook').mark(askLook)
 const say=(d,value)=>line?.ok&&line.say({t:'do',do:d,value})
 jog.turn=(k,n)=>say(k,n)
-window.phoneLink={songsFor(id){songsFor=id;choosing=Date.now();$('songs').click()},send:o=>line?.ok&&line.say(o),get state(){return state},get ok(){return !!line?.ok}}
+window.phoneLink={do:say,files:n=>files(n),page,closeAdjust:()=>{if(!$('adjustBox').hidden)closeAdjust()},songsFor(id){songsFor=id;choosing=Date.now();$('songs').click()},send:o=>line?.ok&&line.say(o),get state(){return state},get ok(){return !!line?.ok}}
 async function connect(){
  clearTimeout(retryTimer)
  if(line||trying)return
@@ -96,11 +97,11 @@ async function connect(){
  trying=true;help();paint();let l
  try{l=await familyLink.call(tv.id)}catch(e){trying=false;help(HELP[e.message]?e.message:'offline');paint();if(!document.hidden)retryTimer=setTimeout(connect,8000);return}
  line=l
- l.onclose=()=>{const was=l.ok;line=null;trying=false;$('adjustBox').hidden=true;$('adjust').hidden=false;fixing=null;for(const f of waits.values())f({t:'gone'});waits.clear();paint();window.phoneAlbums?.lost();draw();if(l.refused)help('no');else if(!document.hidden)retryTimer=setTimeout(connect,was?800:8000)}
+ l.onclose=()=>{const was=l.ok;line=null;trying=false;$('adjustBox').hidden=true;$('adjust').hidden=false;fixing=null;for(const f of waits.values())f({t:'gone'});waits.clear();paint();window.phoneAlbums?.lost();window.shell?.lost();draw();if(l.refused)help('no');else if(!document.hidden)retryTimer=setTimeout(connect,was?800:8000)}
  l.onwords=o=>{
   if(o.t==='no'){l.refused=true;l.end();return}
   if(o.t==='welcome'){l.ok=true;trying=false;try{localStorage.setItem(KEY,JSON.stringify(tv))}catch{}help();paint();pump()}
-  if(o.t==='state'){state=o;paint();window.phoneAlbums?.paint()}else window.phoneAlbums?.hear(o)
+  if(o.t==='state'){state=o;paint();window.phoneAlbums?.paint()}else if(!window.shell?.hear(o))window.phoneAlbums?.hear(o)
   if(o.t==='photos')showThumbs(o.list)
   if(['send','got','bad'].includes(o.t)){const f=waits.get(o.id);waits.delete(o.id);f?.(o)}
   if(o.t==='saved'){const b=batches.find(b=>b.id===o.album);if(b){for(const i of b.items)if(o.ids.includes(i.id)){i.done='saved';i.file=null}b.full=o.full;draw()}waits.get('save'+o.album)?.(o);waits.delete('save'+o.album)}
@@ -179,8 +180,8 @@ function draw(){
 let fixing=null,fixWait
 function closeAdjust(){$('adjustBox').hidden=true;$('adjust').hidden=false;fixing=null;if(line?.ok)line.say({t:'photos-done'})}
 function showThumbs(list){
- $('sliders').hidden=true;fixing=null
- $('thumbs').replaceChildren(...list.map(x=>{const b=document.createElement('button');b.type='button';const i=new Image();i.src=x.thumb;i.alt='Photo on the TV';b.append(i);b.onclick=()=>{fixing=x;for(const t of $('thumbs').children)t.setAttribute('aria-pressed',String(t===b));$('sliders').hidden=false;slides()};return b}))
+ $('sliders').hidden=true;fixing=null;const movie=!!list[0]?.movie;$('fixAuto').hidden=movie;$('pickPhoto').textContent=movie?'This video':'Tap the photo to change'
+ $('thumbs').replaceChildren(...list.map(x=>{const b=document.createElement('button');b.type='button';const i=new Image();i.src=x.thumb;i.alt=x.movie?'Video on the TV':'Photo on the TV';b.append(i);b.onclick=()=>{fixing=x;for(const t of $('thumbs').children)t.setAttribute('aria-pressed',String(t===b));$('sliders').hidden=false;slides()};return b}))
  if(!list.length)$('thumbs').textContent='No photo is on the TV right now. Wait for one, then tap Adjust a photo again.'
  if(list.length===1)$('thumbs').firstChild.click()
 }
@@ -188,10 +189,11 @@ const slides=()=>{const auto=fixing.fix.auto??fixing.auto;for(const r of documen
 function sendFix(now){const x=fixing,go=()=>{fixWait=0;say('fix',{ch:x.ch,n:x.n,fix:x.fix})};slides();if(now){clearTimeout(fixWait);go()}else if(!fixWait)fixWait=setTimeout(go,90)}
 for(const r of document.querySelectorAll('[data-fix]'))r.oninput=()=>{const v=Math.abs(r.value)<5?0:+r.value;fixing.fix={...fixing.fix,[r.dataset.fix]:v};sendFix()}
 $('fixAuto').onclick=()=>{fixing.fix={auto:true};sendFix(true)};$('fixNone').onclick=()=>{fixing.fix={auto:false};sendFix(true)}
-$('adjust').onclick=()=>{if(!line?.ok)return;$('thumbs').textContent='Getting the photos from the TV…';$('sliders').hidden=true;$('adjustBox').hidden=false;$('adjust').hidden=true;line.say({t:'photos'})}
+$('adjust').onclick=()=>{if(!line?.ok)return;$('thumbs').textContent=state?.film?'Getting the video from the TV…':'Getting the photos from the TV…';$('sliders').hidden=true;$('adjustBox').hidden=false;$('adjust').hidden=true;line.say({t:'photos'})}
 $('adjustDone').onclick=closeAdjust
 const setVolume=x=>{x=Math.max(0,Math.min(100,Math.round(x)));moved=Date.now();showVolume(x);if(!volumeWait)volumeWait=setTimeout(()=>{volumeWait=0;say('volume',+$('volume').value)},80)}
-$('volume').oninput=()=>setVolume(+$('volume').value);$('softer').onclick=()=>setVolume(+$('volume').value-10);$('louder').onclick=()=>setVolume(+$('volume').value+10)
+$('volume').oninput=()=>setVolume(+$('volume').value)
+window.nudgeVolume=d=>{setVolume(+$('volume').value+d);window.shell?.volume(+$('volume').value)}
 for(const k of ['songs','beside','shuffle','even'])$(k+'On').onchange=()=>say(k,$(k+'On').checked)
 const setZip=()=>{$('zip').blur();$('zipNote').textContent='Looking…';say('zip',$('zip').value)};$('zipSet').onclick=setZip;$('zip').onkeydown=e=>{if(e.key==='Enter')setZip()}
 // While the iPhone's photo picker is open, nothing may reload this page
@@ -206,7 +208,7 @@ let songsFor=0 // an album's own songs, or 0 for everyone
 $('songs').addEventListener('cancel',()=>songsFor=0)
 $('songEvery').onchange=()=>{say('songEvery',+$('songEvery').value);$('songEvery').blur()}
 $('overIt').onclick=()=>say('over',!state?.over)
-$('addSongs').onclick=()=>{songsFor=0;choosing=Date.now();$('songs').click()}
+$('addSongs').onclick=$('addMusic').onclick=()=>{songsFor=0;choosing=Date.now();$('songs').click()}
 $('songs').onchange=e=>{const l=Array.from(e.target.files);e.target.value='';if(l.length)queue('Songs',l,undefined,songsFor);songsFor=0}
 $('cancel').onclick=()=>{picked=[];$('files').value='';$('ask').hidden=true}
 $('send').onclick=()=>{
@@ -227,7 +229,7 @@ function showRoom(){
  const min=Math.floor(left/1e8),many=left/6e5,n=many>=1000?Math.floor(many/1000)*1000:Math.floor(many/50)*50
  $('roomText').textContent=size(r.used)+' used of about '+size(r.total)+'. '+(left<2e8?'Almost full. Remove an album before adding more.':'Room for roughly '+n.toLocaleString()+' more photos, or '+(min<120?min+' minutes':Math.floor(min/60)+' hours')+' of video.')+(r.set?'':' The total is my estimate.')
 }
-$('freeSet').onclick=()=>{const g=parseFloat($('freeGB').value.replace(',','.'));if(!(g>0&&g<2000))return $('roomText').textContent='Type a number, like 18.';$('freeGB').blur();say('space',g)}
+$('freeSet').onclick=()=>{const g=parseFloat($('freeGB').value.replace(',','.'));if(!(g>0&&g<2000))return $('freeNote').textContent='Type a number, like 18.';$('freeGB').blur();say('space',g);$('freeNote').textContent='Saved. The storage bar in Library uses it now.'}
 $('freeGB').onkeydown=e=>{if(e.key==='Enter')$('freeSet').click()}
 // The same photos sent again to the same album are skipped, for example after a second tap
 const same=f=>f.name+'|'+f.size+'|'+f.type
@@ -238,13 +240,13 @@ function queue(name,list,into,tune){
  else batches.unshift({id:familyLink.secret(8),name,into,look:askLook,skipped:list.length-items.length,items})
  draw();if(line?.ok)pump();else connect()
 }
-function page(p){pages=p;for(const n of ['photos','remote'])$(n+'Page').hidden=n!==p;for(const b of document.querySelectorAll('[data-page]'))b.dataset.page===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0)}
+function page(p){pages=p;for(const n of ['remote','channels','photos','settings'])$(n+'Page').hidden=n!==p;document.querySelector('main').dataset.pageNow=p;$('pageName').hidden=p==='remote';$('tvName').hidden=p!=='remote';$('pageName').textContent={channels:'Channels',photos:'Library',settings:'Settings'}[p]||'';window.shell?.page(p);for(const b of document.querySelectorAll('[data-page]'))b.dataset.page===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0)}
 for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>page(b.dataset.page)
-for(const b of document.querySelectorAll('[data-do]'))b.onclick=()=>say(b.dataset.do)
+for(const b of document.querySelectorAll('[data-do]'))onTap(b,()=>{window.shell?.pressed(b.dataset.do);say(b.dataset.do)})
 $('dailyClear').onclick=()=>setTimes({wakeAt:'',sleepAt:''})
 $('tvUpdate').onclick=()=>{if(batches.some(b=>!b.stop&&b.items.some(i=>!i.done||i.done==='got')))return $('tvUpdateNote').textContent='Wait until your photos have been sent.';asked=Date.now();$('tvUpdateNote').textContent='Looking for an update…';say('update');setTimeout(()=>{paint()},26e3);setTimeout(()=>asked=0,60e3)}
 for(const b of $('naps').children)b.onclick=()=>say('sleep',Number(b.dataset.nap))
-$('power').onclick=()=>say('power');$('retry').onclick=connect
+onTap($('power'),()=>say('power'));jog.press=()=>say('pause');$('retry').onclick=connect
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)connect()})
 addEventListener('online',connect);addEventListener('hashchange',()=>{line?.end();connect()})
 addEventListener('beforeunload',e=>{if(batches.some(b=>!b.stop&&b.items.some(i=>!i.done||i.done==='got')))e.preventDefault()})
@@ -254,7 +256,7 @@ async function newer(){
  if(document.hidden||Date.now()-looked<60e3||batches.some(b=>!b.stop&&b.items.some(i=>i.done!=='saved'&&i.done!=='bad'))||!$('ask').hidden||!$('adjustBox').hidden||timeDial.open||window.phoneAlbums?.open||Date.now()-choosing<30*60e3)return
  looked=Date.now()
  try{
-  const files=['./','remote.js','remote.css','link.js'],get=(f,cache)=>fetch(f,{cache}).then(r=>{if(!r.ok)throw 0;return r.text()})
+  const files=['./','remote.js','remote.css','link.js','albums.js','shell.js','jog.js'],get=(f,cache)=>fetch(f,{cache}).then(r=>{if(!r.ok)throw 0;return r.text()})
   const mine=await Promise.all(files.map(f=>get(f,'force-cache'))),now=await Promise.all(files.map(f=>get(f,'no-cache')))
   if(!now[0].includes('id="statusText"')||mine.every((x,i)=>x===now[i])||!$('ask').hidden||batches.length&&pumping||choosing||timeDial.open||window.phoneAlbums?.open)return
   if(Date.now()-(+sessionStorage.getItem('family-tv-new')||0)<30e3)return

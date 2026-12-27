@@ -25,11 +25,12 @@ $('tile-remote').addEventListener('click',openCode)
 $('phone-forget').onclick=()=>{for(const l of lines)l.end();ear?.stop();ear=null;online='';mine=fresh();keep();draw();start();paint()}
 // What the phone sees
 const kind=c=>hasMovie(c)?'video':c.files?'album':'photo'
+const onNow=()=>list[at]?.files?list[at].files[place.get(list[at])||0]:list[at]
 function state(){
  const playing=!s.hidden
  return {t:'state',tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?at:-1,
-  paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',loud,beside:flag('beside'),songs:flag('songs'),shuffle:flag('shuffle'),even:flag('even'),music:musicTV.level100,anySongs:musicTV.any,zip:infoTV.text,zipNote:infoTV.status,wakeAt:$('wakeAt').value,sleepAt:$('sleepAt').value,canUpdate:$('offline').textContent,canAdd:true,canSort:true,canStep:true,canTune:true,songEvery,canSongs:musicTV.songs.length,over:!!(playing&&!isScene()&&(list[at]?.files?list[at].files[place.get(list[at])||0]:list[at])?.hushed),film:playing&&powered&&!isScene()&&!v.hidden,sought,canZoom:canTrim,light:lightTV.state,room:room(),
-  channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,album:!!c.files,id:albumTV.idOf(c),tune:c.songs?c.songs.length:undefined,look:c.files?.length>1?lookOf(c):undefined})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
+  paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',loud,beside:flag('beside'),songs:flag('songs'),shuffle:flag('shuffle'),even:flag('even'),music:musicTV.level100,anySongs:musicTV.any,zip:infoTV.text,zipNote:infoTV.status,wakeAt:$('wakeAt').value,sleepAt:$('sleepAt').value,canUpdate:$('offline').textContent,canAdd:true,canSort:true,canStep:true,canTune:true,songEvery,canShow:true,canLoop:true,cur:playing&&!isScene()&&list[at]?albumTV.idOf(onNow()):0,snd:playing&&!isScene()?onNow()?.snd||null:null,canSongs:musicTV.songs.length,over:!!(playing&&!isScene()&&onNow()?.hushed),film:playing&&powered&&!isScene()&&!v.hidden,sought,canZoom:canTrim,light:lightTV.state,room:room(),
+  channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,album:!!c.files,id:albumTV.idOf(c),tune:c.songs?c.songs.length:undefined,look:c.files?.length>1&&!c.loops?lookOf(c):undefined,...(c.loops?{loops:c.files.map(f=>({f:albumTV.idOf(f),name:f.name}))}:{})})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
 }
 // Space. Chrome always answers "10 GB free" to protect privacy, so the total is an estimate until someone types the real free space
 const SPACE='family-tv-space';let used=0,space=null
@@ -40,13 +41,13 @@ const room=()=>({used,total:Math.max(used,space?space.used+Math.max(space.free-1
 const actions={
  space:async g=>{if(!(g>0&&g<2000))return;await measure();space={free:g*1e9,used};try{localStorage.setItem(SPACE,JSON.stringify(space))}catch{}},
  next:()=>s.hidden?startChannel(0):go(at+1),previous:()=>s.hidden?startChannel(list.length+scenes.length-1):go(at-1),
- step,wind,songEvery:x=>setSongEvery(Number(x)),
+ step,wind,lookOf:x=>setLook(list[x?.ch],x?.look),songEvery:x=>setSongEvery(Number(x)),
  over:x=>{const c=list[at];if(s.hidden||isScene()||v.hidden||!c)return;setHushed(c,[c.files?c.files[place.get(c)||0]:c],!!x)},
  channel:n=>{if(Number.isInteger(n)&&n>=0&&n<list.length+scenes.length)s.hidden?startChannel(n):go(n)},
  power:()=>s.hidden?startChannel(0):power(!powered),pause:()=>powered&&!s.hidden&&$('pause').onclick(),mute:()=>$('mute').onclick(),
  menu:()=>{if(!s.hidden)$('exit').onclick()},turn:()=>powered&&isScene()&&$('pan').click(),
  volume:x=>{setLoud(x);if(x>0&&v.muted)$('mute').onclick()},beside:x=>setFlag('beside',!!x),songs:x=>setFlag('songs',!!x),shuffle:x=>setFlag('shuffle',!!x),even:x=>setFlag('even',!!x),music:x=>musicTV.balance(Number(x)),zip:x=>infoTV.place(String(x||'').slice(0,40)),
- fix:x=>{const c=list[x?.ch],f=c&&(c.files?c.files[x.n]:c);if(f&&photoFile(f))setFix(c,f,x.fix)},
+ fix:x=>{const c=list[x?.ch],f=c&&(c.files?c.files[x.n]:c);if(f&&(photoFile(f)||movieFile(f)))setFix(c,f,x.fix)},
  look:x=>list[at]&&!s.hidden&&setLook(list[at],x),
  light:x=>{if(x&&typeof x==='object')lightTV.set(x)},update:()=>window.lookNow?.(),
  times:x=>{const good=t=>t===''||/^([01]\d|2[0-3]):[0-5]\d$/.test(t);if(x&&good(x.wake)&&good(x.sleep)){$('wakeAt').value=x.wake;$('sleepAt').value=x.sleep;$('sleepAt').onchange();if(!s.hidden)message('Daily times saved')}},
@@ -55,6 +56,7 @@ const actions={
 // Small copies of the photos on screen now, so the phone can show them while you adjust one
 function onScreen(){
  const c=list[at];if(!c||s.hidden||isScene())return []
+ if(!v.hidden){const f=onNow(),k=130/Math.max(v.videoWidth||1,v.videoHeight||1),g=document.createElement('canvas');g.width=Math.round(v.videoWidth*k)||1;g.height=Math.round(v.videoHeight*k)||1;try{g.getContext('2d').drawImage(v,0,0,g.width,g.height)}catch{}return [{ch:at,n:c.files?c.files.indexOf(f):0,thumb:g.toDataURL('image/jpeg',.65),fix:f.fix||{},auto:false,movie:true}]}
  return [...(img.hidden?[]:[img]),...$('wall').children].filter(e=>e.file&&e.naturalWidth&&!e.classList.contains('close')).map(e=>{const k=130/Math.max(e.naturalWidth,e.naturalHeight),g=document.createElement('canvas');g.width=Math.round(e.naturalWidth*k);g.height=Math.round(e.naturalHeight*k);g.getContext('2d').drawImage(e,0,0,g.width,g.height);return {ch:at,n:c.files?c.files.indexOf(e.file):0,thumb:g.toDataURL('image/jpeg',.65),fix:e.file.fix||{},auto:autoColor}})
 }
 const go=n=>{if(!powered)power(true);show(n)}
@@ -86,7 +88,7 @@ function arrive(line){
  const tell=()=>{const x=JSON.stringify(state());if(x!==shown){shown=x;line.say(JSON.parse(x))}}
  const timer=setInterval(()=>line.ok&&tell(),500)
  const saved=async a=>{const good=await commit(a);line.say({t:'saved',album:a.id,ids:[...a.saved],full:!good});tell()}
- const letGo=()=>{if(holding){holding=false;hold=false;later()}}
+ const letGo=()=>{stayUntil=0;if(holding){holding=false;hold=false;later()}}
  line.onclose=()=>{letGo();clearTimeout(knock);clearInterval(timer);lines.delete(line);paint();file=null;if(album)busy=busy.then(()=>commit(album))}
  line.onbytes=b=>{line.used=Date.now();if(!line.ok||!file)return;size+=b.byteLength;if(size>file.size){file=null;return}small.push(b);held+=b.byteLength;if(held>4e6){parts.push(new Blob(small));small=[];held=0}}
  line.onwords=o=>{
@@ -96,9 +98,11 @@ function arrive(line){
    else{line.say({t:'no'});setTimeout(()=>line.end(),300)}
    return
   }
-  if(o.t==='photos'){if(!holding&&!hold&&!s.hidden&&!isScene()){holding=true;hold=true;clearTimeout(slide)}line.say({t:'photos',list:onScreen()});tell();return}
+  if(o.t==='photos'){if(!s.hidden&&!isScene()&&!v.hidden)stayUntil=Date.now()+6e5;else if(!holding&&!hold&&!s.hidden&&!isScene()){holding=true;hold=true;clearTimeout(slide)}line.say({t:'photos',list:onScreen()});tell();return}
   if(o.t==='photos-done'){letGo();tell();return}
   if(o.t==='do'){if(Object.hasOwn(actions,o.do))actions[o.do](o.value);tell();return}
+  if(o.t==='watch'){previewTV.watch(line,!!o.on);return}
+  if(o.t==='cover'){previewTV.cover(line,o.id,list.find(c=>albumTV.idOf(c)===o.id)||list.find(c=>c.loops)?.files.find(f=>albumTV.idOf(f)===o.id));return}
   if(albumTV.hear(o,line,tell))return
   if(o.t==='file')busy=busy.then(async()=>{
    if(!albums.has(o.album))albums.set(o.album,{id:o.album,name:String(o.name||'From my phone').slice(0,40),fresh:[],ids:[],saved:new Set(),channel:Number.isInteger(o.into)?[list[o.into],...list].find(c=>c?.files&&c.name.slice(0,40)===String(o.name).slice(0,40))||null:null,look:o.look})

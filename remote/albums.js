@@ -3,10 +3,11 @@
 const $=id=>document.getElementById(id),link=window.phoneLink
 let open=null,items=[],total=0,picked=new Set(),mode='',busy=false,trim=null,frameAt=null,frameBusy=false,waitT
 const files=n=>n+(n===1?' file':' files'),time=t=>{t=Math.round(t*10)/10;const m=Math.floor(t/60),x=t-m*60;return m+':'+(x<10?'0':'')+(Number.isInteger(+x.toFixed(1))?Math.round(x):x.toFixed(1))}
-const groups=()=>{const l=link.state?.channels||[],a=l.filter(c=>c.album).map(c=>({id:c.id,name:c.name,count:c.count})),one=l.filter(c=>!c.album&&c.kind!=='scene').length;if(one)a.push({id:'singles',name:'Not in an album',count:one});return a}
+const groups=()=>{const l=link.state?.channels||[],a=l.filter(c=>c.album).map(c=>({id:c.id,name:c.name,count:c.count,...(c.loops?{loops:true}:{})})),one=l.filter(c=>!c.album&&c.kind!=='scene').length;if(one)a.push({id:'singles',name:'Not in an album',count:one});return a}
 function listAlbums(){
- const l=link.state?.canSort&&link.ok?groups():[];$('albumsBox').hidden=!l.length;const key=JSON.stringify(l);if($('albumList').dataset.key===key)return;$('albumList').dataset.key=key
- $('albumList').replaceChildren(...l.map(a=>{const b=document.createElement('button'),n=document.createElement('strong'),k=document.createElement('small');b.type='button';n.textContent=a.name;k.textContent=files(a.count);b.append(n,k);b.onclick=()=>openAlbum(a);return b}))
+ const l=link.state?.canSort&&link.ok?groups():[];$('albumsBox').hidden=!l.some(a=>a.id!=='singles');const key=JSON.stringify(l);if($('albumList').dataset.key===key)return;$('albumList').dataset.key=key
+ $('unsorted').replaceChildren(...l.filter(a=>a.id==='singles').map(a=>{const b=document.createElement('button');b.type='button';b.className='line';b.innerHTML='<svg class="icon"><use href="#i-box"/></svg><strong>Unsorted media</strong>';const k=document.createElement('span');k.textContent=files(a.count);b.append(k);b.onclick=()=>openAlbum({...a,name:'Unsorted media'});return b}))
+ $('albumList').replaceChildren(...l.filter(a=>a.id!=='singles').map(a=>{const b=document.createElement('button'),n=document.createElement('strong'),k=document.createElement('small');b.type='button';n.textContent=a.name;k.textContent=files(a.count);const pic=document.createElement('span');pic.className='cover';pic.dataset.cover=a.id;b.append(pic,n,k);b.onclick=()=>openAlbum(a);return b}));window.shell?.covers()
 }
 function openAlbum(a){open=a;items=[];total=a.count;picked.clear();mode='';busy=false;$('albumNote').textContent='';$('albumTitle').textContent=a.name;$('albumGrid').replaceChildren();if(!$('albumBox').open)$('albumBox').showModal();paint();ask(0)}
 const ask=at=>{clearTimeout(waitT);link.send({t:'album',id:open.id,at});waitT=setTimeout(()=>open&&items.length<total&&ask(items.length),20000)}
@@ -16,7 +17,7 @@ function paint(){
  const one=picked.size===1?items.find(i=>picked.has(i.f)):null
  $('albumHint').textContent=picked.size?picked.size+' picked':total?'Tap photos or videos to pick them.'+(items.length<total?' Loading '+items.length+' of '+total+'…':''):'This album is empty.'
  for(const b of $('albumGrid').children)b.setAttribute('aria-pressed',String(picked.has(+b.dataset.f)))
- $('moveIt').disabled=$('copyIt').disabled=!picked.size||busy;$('trimIt').disabled=!one?.movie||busy;$('zoomIt').disabled=!one||busy;const films=items.filter(i=>picked.has(i.f)&&i.movie),quiet=films.length>0&&films.every(i=>i.hushed);$('hushIt').disabled=!films.length||busy;$('hushIt').textContent=(quiet?'Unmute ':'Mute ')+(films.length>1?films.length+' videos':'video');$('showIt').disabled=!one||busy
+ $('moveIt').disabled=$('copyIt').disabled=!picked.size||busy;$('trimIt').disabled=!one?.movie||busy;$('zoomIt').disabled=!one||busy;const films=items.filter(i=>picked.has(i.f)&&i.movie),quiet=films.length>0&&films.every(i=>i.hushed);$('hushIt').disabled=!films.length||busy;$('soundOf').disabled=!one?.movie||busy;$('hushIt').textContent=(quiet?'Unmute ':'Mute ')+(films.length>1?films.length+' videos':'video');$('showIt').disabled=!one||busy
  $('sortBox').hidden=!mode;$('albumButtons').hidden=!!mode
 }
 function tile(i){
@@ -26,12 +27,12 @@ function tile(i){
  b.onclick=()=>{if(busy)return;picked.has(i.f)?picked.delete(i.f):picked.add(i.f);paint()};return b
 }
 function choose(m){
- mode=m;const l=groups().filter(a=>a.id!==open.id&&a.id!=='singles');$('sortTo').replaceChildren(...l.map(a=>new Option(a.name,a.id)),new Option('A new album',''));$('sortNameBox').hidden=$('sortTo').value!=='';$('sortName').value=''
+ mode=m;const all=groups(),l=all.filter(a=>a.id!==open.id&&a.id!=='singles'&&!a.loops),here=all.find(a=>a.id===open.id),films=items.filter(i=>picked.has(i.f)).every(i=>i.movie);$('sortTo').replaceChildren(...l.map(a=>new Option(a.name,a.id)),...(link.state?.canLoop&&films&&!here?.loops?[new Option('Loops (plays one video over and over)','loops')]:[]),new Option('A new album',''));$('sortNameBox').hidden=$('sortTo').value!=='';$('sortName').value=''
  $('sortLabel').textContent=(m==='copy'?'Copy ':'Move ')+files(picked.size)+' to';$('sortGo').textContent=m==='copy'?'Copy':'Move';paint()
 }
 $('sortTo').onchange=()=>$('sortNameBox').hidden=$('sortTo').value!==''
 $('moveIt').onclick=()=>choose('move');$('copyIt').onclick=()=>choose('copy');$('sortCancel').onclick=()=>{mode='';paint()}
-$('sortGo').onclick=()=>{const to=$('sortTo').value,name=$('sortName').value.trim();if(!to&&!name){$('sortName').focus();$('albumNote').textContent='Give the new album a name first.';return}busy=true;$('albumNote').textContent='Saving on the TV…';link.send({t:'shift',from:open.id,to:to?+to:0,name,files:[...picked],copy:mode==='copy'});mode='';paint()}
+$('sortGo').onclick=()=>{const to=$('sortTo').value,name=$('sortName').value.trim();if(!to&&!name){$('sortName').focus();$('albumNote').textContent='Give the new album a name first.';return}busy=true;$('albumNote').textContent='Saving on the TV…';link.send({t:'shift',from:open.id,to:+to||0,...(to==='loops'?{loops:true}:{}),name,files:[...picked],copy:mode==='copy'});mode='';paint()}
 $('showIt').onclick=()=>{link.send({t:'show-file',f:[...picked][0]});$('albumNote').textContent='Showing it on the TV.'}
 $('albumClose').onclick=closeAlbum;$('albumBox').addEventListener('cancel',e=>{e.preventDefault();closeAlbum()})
 // Trimming. The TV keeps the whole video and only plays the part between start and end
@@ -47,6 +48,7 @@ for(const b of document.querySelectorAll('[data-nudge]'))b.onclick=()=>{const [k
 const sendCut=(from,to)=>{for(const b of ['trimSave','trimWhole'])$(b).disabled=true;$('trimNote').textContent='Saving on the TV…';link.send({t:'cut',f:trim.f,from,to})}
 $('trimSave').onclick=()=>trim.from<.05&&trim.to>trim.len-.05?sendCut(0,0):sendCut(trim.from,trim.to);$('trimWhole').onclick=()=>sendCut(0,0)
 const closeTrim=()=>{trim=null;if($('trimBox').open)$('trimBox').close()};$('trimCancel').onclick=closeTrim;$('trimBox').addEventListener('cancel',()=>trim=null)
+$('soundOf').onclick=()=>{const i=items.find(i=>picked.has(i.f));if(link.state?.canShow===undefined){$('albumNote').textContent=UPDATE;return}link.send({t:'show-file',f:i.f});shell.sound({f:i.f,name:i.name,snd:i.snd,done:x=>{i.snd=x;paint()}})}
 $('hushIt').onclick=()=>{const l=items.filter(i=>picked.has(i.f)&&i.movie);if(link.state?.canSongs===undefined){$('albumNote').textContent=UPDATE;return}$('albumNote').textContent='Saving on the TV…';link.send({t:'hush',files:l.map(i=>i.f),on:!l.every(i=>i.hushed)})}
 function heardHush(o){if(!open)return;if(!o.ok){$('albumNote').textContent='That didn’t work. Try again.';return}for(const i of items)if(o.files.includes(i.f)&&i.movie){i.hushed=o.on;$('albumGrid').querySelector(`[data-f="${i.f}"]`)?.replaceWith(tile(i))}paint();$('albumNote').textContent=!o.on?'Its own sound is back.':o.songs?'Muted. Your music plays over it.':'Muted. Add songs and they play over it.'}
 const UPDATE='The TV needs its update first. Tap Done, then Remote, then Update the TV now under Extras.'
@@ -124,7 +126,7 @@ function heardZoom(o){
  if(o.t==='zoomed'){if(!o.ok){lock(false);showZoom();say(WHY[o.why]||'That didn’t work. Try again.');return}const zoomedSplit=zoom.spots.some(p=>!p.full);closeZoom();$('albumNote').textContent=o.own?'Saved. '+($('zoomSoft').checked&&zoomedSplit?'The close-up is blurred.':'The TV zooms in where you put the box.'):'Saved. The TV decides by itself again.';link.send({t:'spots-done'})}
 }
 const WHY={full:'There isn’t enough room on the TV for that. Nothing was changed.',gone:'That isn’t on the TV anymore. Close this and open the album again.'}
-window.phoneAlbums={get open(){return !!open},paint(){listAlbums();songsMoved();if(open)paint()},lost(){closeTrim();closeZoom();closeTune();if(songs){songs=null;if($('songBox').open)$('songBox').close()};if(open){open=null;clearTimeout(waitT);if($('albumBox').open)$('albumBox').close()}listAlbums()},
+window.phoneAlbums={get open(){return !!open||!!tune||!!songs},show(id){const a=groups().find(a=>a.id===id);if(a)openAlbum(a)},tune(id){tune={id,mode:'',list:[],pick:null};$('tuneList').replaceChildren();$('tuneNote').textContent='Asking the TV…';$('tuneBox').showModal();link.send({t:'songs',id})},paint(){listAlbums();songsMoved();if(open)paint()},lost(){closeTrim();closeZoom();closeTune();if(songs){songs=null;if($('songBox').open)$('songBox').close()};if(open){open=null;clearTimeout(waitT);if($('albumBox').open)$('albumBox').close()}listAlbums()},
  hear(o){
   if(o.t==='songs')return heardSongs(o)
   if(o.t==='songlist'||o.t==='songbad')return heardSongList(o)

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8"><!-- Lee's rule: nothing goes to another company without his permission. This list is the only places the page can contact: weather and the phone introducer --><meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://api.open-meteo.com https://geocoding-api.open-meteo.com https://0.peerjs.com wss://0.peerjs.com http://127.0.0.1:* ws://127.0.0.1:*">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#221f1b"><meta name="color-scheme" content="dark"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1b130e"><meta name="color-scheme" content="dark"><meta name="referrer" content="no-referrer">
 <title>Family TV phone app</title>
 <link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="stylesheet" href="remote.css">
-<script src="link.js" defer></script><script src="../ui/dial.js" defer></script><script src="jog.js" defer></script><script src="remote.js" defer></script><script src="albums.js" defer></script>
+<script src="link.js" defer></script><script src="../ui/dial.js" defer></script><script src="jog.js" defer></script><script src="remote.js" defer></script><script src="albums.js" defer></script><script src="shell.js" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="symbols" aria-hidden="true"><defs>
@@ -27,17 +27,46 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
     <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m9 1 3 4 3-4M9 22h6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m4.5 15.5 7.5-7.5 7.5 7.5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m4.5 8.5 7.5 7.5 7.5-7.5"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+    <symbol id="i-rew" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 5v14L2 12zM22 5v14l-10-7z"/></symbol>
+    <symbol id="i-fwd" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 5v14l10-7zM2 5v14l10-7z"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l11-2.5V15.5"/><circle cx="6.3" cy="18" r="2.7"/><circle cx="17.3" cy="15.5" r="2.7"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.9" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 8h18v11.5H3zM3 8l3-4h12l3 4M9.5 12h5"/></symbol>
 </defs></svg>
-<main>
- <header class="page-head"><div><h1 id="tvName">Family TV</h1><p class="connection-line" id="status" role="status"><span class="status-dot"></span><span id="statusText">Starting…</span></p></div>
-  <button type="button" id="power" class="power-knob" aria-label="Picture on or off" disabled><svg class="icon"><use href="#i-power"/></svg></button></header>
+<main data-page-now="remote">
+ <header class="mast"><span class="lamp" aria-hidden="true"></span><h1 id="tvName">Family TV</h1><h1 id="pageName" hidden></h1><p id="status" role="status"><span id="statusText">Starting…</span></p>
+  <label class="key " id="power" ><input type="checkbox" switch role="button" aria-label="Picture on or off"><svg class="icon"><use href="#i-power"/></svg></label></header>
  <div class="pair-banner" id="help" hidden><div><strong id="helpTitle"></strong><p id="helpText"></p></div><button type="button" class="brass" id="retry">Try again</button></div>
  <a class="brown full back" id="isTV" href="../" hidden>This is the TV. Go back to Family TV</a>
- <section id="photosPage">
-  <button type="button" class="brass full big" id="add"><svg class="icon"><use href="#i-plus"/></svg>Choose photos and videos</button>
+
+ <section id="remotePage" class="plate" aria-label="Remote">
+  <button type="button" id="preview" aria-label="What’s on the TV. Opens the channel guide"><span class="tube"><img id="shot" alt="" hidden><span id="shotEmpty">Not connected</span><canvas id="static" width="160" height="94" hidden></canvas><i class="glass"></i><small id="shotKind" hidden></small><small id="volShow" hidden></small><span class="led"><small>CH</small> <b id="ch">--</b></span></span></button>
+  <p id="now"></p>
+  <div id="jogModes" role="group" aria-label="What the dial moves"><button type="button" class="chip" id="jogItems" aria-pressed="true">Pictures</button><button type="button" class="chip" id="jogFilm" aria-pressed="false">In this video</button><button type="button" class="chip" id="soundIt">Video sound</button></div>
+  <div id="jog" class="deck">
+   <div class="rocker"><label class="key " id="chUp" data-do="next"><input type="checkbox" switch role="button" aria-label="Next channel"><svg class="icon"><use href="#i-up"/></svg></label><span>CH</span><label class="key " id="chDown" data-do="previous"><input type="checkbox" switch role="button" aria-label="Previous channel"><svg class="icon"><use href="#i-down"/></svg></label></div>
+   <div class="dialWrap"><div id="jogDial" role="slider" tabindex="0" aria-label="Turn to go back or forward. Press to play or pause" aria-valuenow="0"><i class="knurl"></i><i class="metal"></i><i id="jogKnob"></i><svg class="icon press" id="dialIcon"><use href="#i-pause"/></svg><input type="checkbox" switch id="jogFeel" tabindex="-1" aria-hidden="true"></div></div>
+   <div class="rocker"><label class="key " id="louder" ><input type="checkbox" switch role="button" aria-label="Louder"><svg class="icon"><use href="#i-plus"/></svg></label><span>VOL</span><label class="key " id="softer" ><input type="checkbox" switch role="button" aria-label="Quieter"><svg class="icon"><use href="#i-minus"/></svg></label></div>
+  </div>
+  <p id="jogNote" class="sr" role="status"></p>
+  <div class="transport"><label class="key" id="backKey"><input type="checkbox" switch role="button" id="jogBack" aria-label="Previous"><svg class="icon"><use href="#i-rew"/></svg></label><label class="key " id="pause" data-do="pause"><input type="checkbox" switch role="button" aria-label="Play or pause"><svg class="icon"><use href="#i-pause"/></svg><span class="sr">Pause</span></label><label class="key" id="onKey"><input type="checkbox" switch role="button" id="jogOn" aria-label="Next"><svg class="icon"><use href="#i-fwd"/></svg></label></div>
+  <div class="trio"><label class="key " id="mute" data-do="mute"><input type="checkbox" switch role="button" aria-label="Mute or unmute"><svg class="icon"><use href="#i-mute"/></svg><span>Mute</span></label><label class="key " id="sleepIt" ><input type="checkbox" switch role="button" aria-label="Sleep timer"><svg class="icon"><use href="#i-moon"/></svg><span id="sleepSaid">Sleep</span></label><label class="key " id="pictureIt" ><input type="checkbox" switch role="button" aria-label="How this channel looks"><svg class="icon"><use href="#i-photo"/></svg><span>Picture</span></label></div>
+ </section>
+
+ <section id="channelsPage" class="page" aria-label="Channels" hidden>
+  <h2 class="rule">Your albums</h2><div id="channels" class="guide"></div>
+  <h2 class="rule" id="loopRule" hidden>Loops<span id="loopNum"></span></h2><p class="help" id="loopHelp" hidden></p><div id="loops"></div>
+  <h2 class="rule" id="ambientRule">Ambient</h2><div id="ambient" class="guide"></div>
+ </section>
+
+ <section id="photosPage" class="page" aria-label="Library" hidden>
+  <div class="adders"><button type="button" class="brass big" id="add"><svg class="icon"><use href="#i-plus"/></svg>Add photos and videos</button><button type="button" class="brown big" id="addMusic"><svg class="icon"><use href="#i-note"/></svg>Add music</button></div>
+  <p class="infoRow"><button type="button" class="info" id="uploadInfo" aria-expanded="false" aria-controls="uploadHelp"><i>i</i>How sending works</button></p>
+  <p class="help" id="uploadHelp" hidden>Pick as many as you like. They go straight to the TV, into a new album or one you already have, and nothing is posted online. After the blue checkmark your phone needs a moment to get them ready, so 20 or 30 at a time goes smoothest. Keep this app open until it says they’re saved.</p>
   <div id="waiting" class="settings-card" role="status" hidden><strong>Your phone is getting them ready</strong><div class="busy"><i></i></div><p class="help">Tap the blue checkmark only once, then wait. Phones don’t show a counter for this step, and a big pick with videos can take a few minutes. Sending starts after that, and it does have a counter.</p></div>
-  <button type="button" class="brown full" id="openSongs">♫ Songs</button>
-  <p class="help">Pick as many as you like. They go straight to the TV, into a new album or one you already have, and nothing is posted online. After the blue checkmark your phone needs a moment to get them ready, so 20 or 30 at a time goes smoothest. Keep this page open until it says they’re saved.</p>
   <div id="ask" class="settings-card" hidden>
    <strong id="askTitle"></strong>
    <div id="intoBox" hidden><label for="into" class="ask-label">Put them in</label><select id="into"></select></div>
@@ -47,62 +76,54 @@
    <button type="button" class="brass full" id="send">Send to the TV</button><button type="button" class="brown full" id="cancel">Cancel</button>
   </div>
   <div id="batches"></div>
-  <div id="albumsBox" hidden><h2 class="section-heading">On the TV</h2><p class="help">Open an album to move, copy or trim what’s in it, or choose where a close-up zooms in.</p><div id="albumList" class="channel-list albums"></div></div>
-  <div class="settings-card" id="roomCard" hidden><strong class="room-title">Space on the TV</strong><div class="room" role="img" id="roomBar"><i></i></div><p class="help" id="roomText"></p>
-   <details><summary>Make this more exact</summary><p class="help">On the tablet, open Settings, then Storage. Type how many GB are free.</p><div class="zip"><input id="freeGB" type="text" inputmode="decimal" maxlength="6" autocomplete="off" aria-label="Free space on the tablet in GB" placeholder="18"><button type="button" class="brass" id="freeSet">Set</button></div></details></div>
+  <div id="albumsBox" hidden><h2 class="rule">Albums</h2><div id="albumList" class="shelfGrid"></div></div>
+  <h2 class="rule">More</h2>
+  <button type="button" class="line" id="openSongs"><svg class="icon"><use href="#i-note"/></svg><strong>Music library</strong><span id="songCount"></span></button>
+  <div id="unsorted"></div>
+  <div id="roomCard" hidden><h2 class="rule">Storage</h2><div class="room" role="img" id="roomBar"><i></i></div><p class="help" id="roomText"></p></div>
  </section>
- <section id="remotePage" hidden>
-  <div class="channel-strip tactile">
-   <button type="button" class="channel-btn tactile" data-do="previous"><svg class="icon"><use href="#i-prev"/></svg><span>Previous</span></button>
-   <div class="crt"><strong id="ch">--</strong><span>CHANNEL</span></div>
-   <button type="button" class="channel-btn tactile" data-do="next"><svg class="icon"><use href="#i-next"/></svg><span>Next</span></button>
-  </div>
-  <p id="now" class="now"></p>
-  <div id="jog" class="settings-card" hidden>
-   <div class="jogRow"><label class="brown jogTap"><input type="checkbox" switch id="jogBack" aria-label="Back"><svg class="icon"><use href="#i-prev"/></svg><span>Back</span></label>
-    <div id="jogDial" role="slider" tabindex="0" aria-label="Turn to go back or forward" aria-valuenow="0"><i id="jogKnob"></i><input type="checkbox" switch id="jogFeel" tabindex="-1" aria-hidden="true"></div>
-    <label class="brown jogTap"><input type="checkbox" switch id="jogOn" aria-label="Forward"><svg class="icon"><use href="#i-next"/></svg><span>Forward</span></label></div>
-   <p id="jogNote" class="help" role="status"></p>
-   <div class="two-buttons" id="jogModes" role="group" aria-label="What the dial moves"><button type="button" class="brown" id="jogItems" aria-pressed="true">Photos and videos</button><button type="button" class="brown" id="jogFilm" aria-pressed="false">Inside this video</button></div></div>
-  <div class="two-buttons"><button type="button" class="sage control" data-do="pause" id="pause"><svg class="icon"><use href="#i-pause"/></svg><span>Pause</span></button><button type="button" class="brass control" data-do="mute" id="mute"><svg class="icon"><use href="#i-mute"/></svg><span>Mute</span></button></div>
-  <button type="button" class="brown full" id="overIt" aria-pressed="false" disabled>♫ Play music over this video</button>
-  <div class="volume-panel tactile"><button type="button" class="step" id="softer" aria-label="Quieter">−</button><div><label for="volume">Volume</label><div class="range-row"><input id="volume" type="range" min="0" max="100" value="100"><output id="volumeValue" for="volume">100</output></div></div><button type="button" class="step" id="louder" aria-label="Louder">+</button></div>
-  <div class="two-buttons"><button type="button" class="brown control" data-do="turn" id="turn"><svg class="icon"><use href="#i-eye"/></svg><span>Slow pan</span></button><button type="button" class="brown control" data-do="menu" id="menu"><svg class="icon"><use href="#i-tv"/></svg><span>TV menu</span></button></div>
-  <div id="lookBox" hidden><h2 class="section-heading">How this channel looks</h2><div id="nowLook"></div></div>
-  <button type="button" class="brass full" id="adjust">Adjust a photo</button>
+
+ <section id="settingsPage" class="page" aria-label="Settings" hidden>
+  <details name="set" id="setPicture"><summary>Picture and transitions<span id="sumPicture"></span></summary><div class="in"><div id="picturePart">
+   <p id="pictureNote" class="help" hidden>Pick a channel first.</p>
+   <div id="lookBox" hidden><div id="nowLook"></div></div>
+   <button type="button" class="brass full" id="adjust">Adjust a photo</button>
   <div id="adjustBox" class="settings-card" hidden>
-   <p class="ask-label">Tap the photo to change</p><div class="thumbs" id="thumbs"></div>
+   <p class="ask-label" id="pickPhoto">Tap the photo to change</p><div class="thumbs" id="thumbs"></div>
    <div id="sliders" hidden>
     <div class="two-buttons"><button type="button" class="sage control" id="fixAuto">Auto</button><button type="button" class="brown control" id="fixNone">Original</button></div>
     <label>Brightness<input type="range" min="-100" max="100" value="0" data-fix="b"></label><label>Contrast<input type="range" min="-100" max="100" value="0" data-fix="c"></label><label>Warmth<input type="range" min="-100" max="100" value="0" data-fix="w"></label><label>Color<input type="range" min="-100" max="100" value="0" data-fix="s"></label>
-    <p class="help">Watch the TV while you slide. It saves by itself, and your photo isn’t changed.</p>
+    <p class="help">Watch the TV while you slide. It saves by itself, and the original isn’t changed.</p>
    </div>
    <button type="button" class="brass full" id="adjustDone">Done</button>
   </div>
-  <h2 class="section-heading">Brightness</h2>
-  <div class="volume-panel tactile"><button type="button" class="step" id="dayLess" aria-label="Day darker">−</button><div><label for="dayLight">Day brightness <small id="dayNow" hidden>on now</small></label><div class="range-row"><input id="dayLight" type="range" min="10" max="100" value="100"><output id="dayValue" for="dayLight">100%</output></div></div><button type="button" class="step" id="dayMore" aria-label="Day brighter">+</button></div>
+   <button type="button" class="brown full" id="turn" data-do="turn"><svg class="icon"><use href="#i-eye"/></svg><span>Slow pan</span></button></div></div></details>
+  <details name="set" id="setLight"><summary>Brightness<span id="sumLight"></span></summary><div class="in"><div class="volume-panel tactile"><button type="button" class="step" id="dayLess" aria-label="Day darker">−</button><div><label for="dayLight">Day brightness <small id="dayNow" hidden>on now</small></label><div class="range-row"><input id="dayLight" type="range" min="10" max="100" value="100"><output id="dayValue" for="dayLight">100%</output></div></div><button type="button" class="step" id="dayMore" aria-label="Day brighter">+</button></div>
   <div class="volume-panel tactile"><button type="button" class="step" id="nightLess" aria-label="Night darker">−</button><div><label for="nightLight">Night brightness <small id="nightNow" hidden>on now</small></label><div class="range-row"><input id="nightLight" type="range" min="10" max="100" value="100"><output id="nightValue" for="nightLight">100%</output></div></div><button type="button" class="step" id="nightMore" aria-label="Night brighter">+</button></div>
   <div class="daily"><div><span id="dayAtName">Day starts at</span><button type="button" class="brown time" id="dayAt" aria-describedby="dayAtName"></button></div><div><span id="nightAtName">Night starts at</span><button type="button" class="brown time" id="nightAt" aria-describedby="nightAtName"></button></div></div>
-  <p class="help" id="lightNote"></p>
-  <h2 class="section-heading">Sleep timer</h2>
-  <div class="naps" id="naps"><button type="button" data-nap="0">Off</button><button type="button" data-nap="15">15 min</button><button type="button" data-nap="30">30 min</button><button type="button" data-nap="60">1 hour</button><button type="button" data-nap="120">2 hours</button></div>
-  <div class="daily"><div><span id="wakeName">Turn on every day at</span><button type="button" class="brown time" id="wakeAt" aria-describedby="wakeName">Set a time</button></div><div><span id="sleepName">Turn off every day at</span><button type="button" class="brown time" id="sleepAt" aria-describedby="sleepName">Set a time</button></div></div>
-  <p id="dailyNote" class="ask-label" role="status"></p><button type="button" class="brown full" id="dailyClear" hidden>Stop the daily times</button>
-  <h2 class="section-heading">Extras</h2>
-  <div class="settings-card"><label class="switch"><input type="checkbox" id="songsOn"><span>Play my songs with photos</span></label><p class="help">Songs stop for videos that have sound, then carry on.</p>
+  <p class="help" id="lightNote"></p></div></details>
+  <details name="set" id="setPower"><summary>Power schedule<span id="sumPower"></span></summary><div class="in"><div class="daily"><div><span id="wakeName">Turn on every day at</span><button type="button" class="brown time" id="wakeAt" aria-describedby="wakeName">Set a time</button></div><div><span id="sleepName">Turn off every day at</span><button type="button" class="brown time" id="sleepAt" aria-describedby="sleepName">Set a time</button></div></div>
+  <p id="dailyNote" class="ask-label" role="status"></p><button type="button" class="brown full" id="dailyClear" hidden>Stop the daily times</button></div></details>
+  <details name="set" id="setSleep"><summary>Sleep timer<span id="sumSleep"></span></summary><div class="in"><div id="sleepPart"><p class="help">Turns the picture off after this long.</p><div class="naps" id="naps"><button type="button" data-nap="0">Off</button><button type="button" data-nap="15">15 min</button><button type="button" data-nap="30">30 min</button><button type="button" data-nap="60">1 hour</button><button type="button" data-nap="120">2 hours</button></div></div></div></details>
+  <details name="set" id="setSound"><summary>Music and sound<span id="sumSound"></span></summary><div class="in">
+   <label for="volume" class="ask-label">TV volume</label><div class="range-row"><input id="volume" type="range" min="0" max="100" value="100"><output id="volumeValue" for="volume">100</output></div>
+   <label class="switch"><input type="checkbox" id="songsOn"><span>Play my songs with photos</span></label><p class="help">Songs stop for videos that have sound, then carry on.</p>
    <div id="everyRow" hidden><label class="ask-label" for="songEvery">Change the song</label><select id="songEvery"><option value="1">With every picture</option><option value="3">Every 3 pictures</option><option value="5">Every 5 pictures</option><option value="0">When the song ends</option></select></div>
    <label class="switch"><input type="checkbox" id="evenOn"><span>Even out the volume</span></label><p class="help">Makes quiet videos and songs louder and loud ones softer.</p>
-   <div id="musicRow" hidden><label class="ask-label" for="musicLevel">Music next to videos: <b id="musicSaid"></b></label><div class="range-row"><input id="musicLevel" type="range" min="0" max="150" step="5" value="100"></div></div>
-   <label class="switch"><input type="checkbox" id="shuffleOn"><span>Mix up the order of albums</span></label>
-   <label class="switch"><input type="checkbox" id="besideOn"><span>Clock and weather beside videos</span></label>
-   <label class="ask-label" for="zip">Weather for (ZIP code or city)</label><div class="zip"><input id="zip" type="text" maxlength="40" autocomplete="off" enterkeyhint="done"><button type="button" class="brass" id="zipSet">Set</button></div><p class="help" id="zipNote"></p><button type="button" class="brown full" id="tvUpdate">Update the TV now</button><p id="tvUpdateNote" class="help" role="status"></p></div>
-  <h2 class="section-heading">Channels</h2><div id="channels" class="channel-list"></div>
+   <div id="musicRow" hidden><label class="ask-label" for="musicLevel">Music next to videos: <b id="musicSaid"></b></label><div class="range-row"><input id="musicLevel" type="range" min="0" max="150" step="5" value="100"></div></div></div></details>
+  <details name="set" id="setClock"><summary>Clock and weather<span id="sumClock"></span></summary><div class="in"><label class="switch"><input type="checkbox" id="besideOn"><span>Clock and weather beside videos</span></label>
+   <label class="ask-label" for="zip">Weather for (ZIP code or city)</label><div class="zip"><input id="zip" type="text" maxlength="40" autocomplete="off" enterkeyhint="done"><button type="button" class="brass" id="zipSet">Set</button></div><p class="help" id="zipNote"></p></div></details>
+  <details name="set" id="setPlay"><summary>Playback preferences<span id="sumPlay"></span></summary><div class="in"><label class="switch"><input type="checkbox" id="shuffleOn"><span>Mix up the order of albums</span></label><p class="help">Each time an album starts over, it gets a new order.</p></div></details>
+  <details name="set" id="setDevice"><summary>Device and storage<span id="sumDevice"></span></summary><div class="in">
+   <button type="button" class="brown full" data-do="menu" id="menu"><svg class="icon"><use href="#i-tv"/></svg><span>Show the TV’s menu</span></button>
+   <p class="ask-label">Free space on the tablet</p><p class="help">On the tablet, open Settings, then Storage, and type how many GB are free. That makes the storage bar more exact.</p><div class="zip"><input id="freeGB" type="text" inputmode="decimal" maxlength="6" autocomplete="off" aria-label="Free space on the tablet in GB" placeholder="18"><button type="button" class="brass" id="freeSet">Set</button></div><p class="help" id="freeNote"></p></div></details>
+  <details name="set" id="setAbout"><summary>About and updates<span id="sumAbout"></span></summary><div class="in"><button type="button" class="brass full" id="tvUpdate">Update the TV now</button><p id="tvUpdateNote" class="help" role="status"></p><p class="help">This app updates itself when you open it. Photos, videos and songs stay on your phone and the TV.</p></div></details>
  </section>
 </main>
 <dialog id="albumBox" class="sheet" aria-labelledby="albumTitle"><header><h2 id="albumTitle"></h2><button type="button" class="brown" id="albumClose">Done</button></header>
  <div class="sheetBody"><button type="button" class="brown full" id="tuneIt" hidden>♫ Songs for this album: <b id="tuneSaid"></b></button><p id="albumHint" class="help" role="status"></p><div id="albumGrid"></div></div>
  <footer><p id="albumNote" class="ask-label" role="status"></p>
-  <div id="albumButtons"><button type="button" class="brass" id="moveIt">Move</button><button type="button" class="brass" id="copyIt">Copy</button><button type="button" class="brown" id="trimIt">Trim video</button><button type="button" class="brown" id="zoomIt">Close-up</button><button type="button" class="brown" id="hushIt">Mute video</button><button type="button" class="brown" id="showIt">Show on TV</button></div>
+  <div id="albumButtons"><button type="button" class="brass" id="moveIt">Move</button><button type="button" class="brass" id="copyIt">Copy</button><button type="button" class="brown" id="trimIt">Trim video</button><button type="button" class="brown" id="zoomIt">Close-up</button><button type="button" class="brown" id="hushIt">Mute video</button><button type="button" class="brown" id="soundOf">Sound</button><button type="button" class="brown" id="showIt">Show on TV</button></div>
   <div id="sortBox" hidden><label class="ask-label" for="sortTo" id="sortLabel"></label><select id="sortTo"></select><div id="sortNameBox"><label class="ask-label" for="sortName">Name of the new album</label><input id="sortName" type="text" maxlength="40" autocomplete="off"></div><div class="two-buttons"><button type="button" class="brass" id="sortGo"></button><button type="button" class="brown" id="sortCancel">Cancel</button></div></div></footer></dialog>
 <dialog id="songBox" class="sheet" aria-labelledby="songTitle"><header><h2 id="songTitle">Songs</h2><button type="button" class="brown" id="songClose">Done</button></header>
  <div class="sheetBody"><button type="button" class="brass full" id="addSongs">Add songs</button><p class="help" id="songHelp">A song given to an album plays only there. Shared songs play with every album that has none of its own.</p><div id="songList"></div></div>
@@ -124,7 +145,14 @@
   <label class="switch" id="softRow"><input type="checkbox" id="zoomSoft"><span>Blur the close-up</span></label>
   <button type="button" class="brown full" id="zoomAll">Use this in every picture</button></div>
  <footer><p id="zoomNote" class="ask-label" role="status"></p><div class="two-buttons"><button type="button" class="brass" id="zoomSave">Save</button><button type="button" class="brown" id="zoomAuto">Automatic</button></div></footer></dialog>
+<dialog id="shelf" class="low" aria-labelledby="shelfTitle"><header><h2 id="shelfTitle"></h2><button type="button" class="brown" id="shelfClose">Done</button></header><div id="shelfBody"></div></dialog>
+<dialog id="chanBox" class="low" aria-labelledby="chanTitle"><header><h2 id="chanTitle"></h2><button type="button" class="brown" id="chanClose">Done</button></header><div class="lowBody"><div id="chanLook"></div><button type="button" class="brown full" id="chanSongs">Songs for this album</button><button type="button" class="brown full" id="chanOpen">Open the album</button></div></dialog>
+<dialog id="soundBox" class="low" aria-labelledby="soundTitle"><header><h2 id="soundTitle">Video sound</h2><button type="button" class="brown" id="soundClose">Done</button></header><div class="lowBody"><p class="help" id="soundName"></p>
+ <label for="soundGain" class="ask-label">How loud: <b id="soundSaid"></b></label><div class="range-row"><input id="soundGain" type="range" min="-12" max="12" step="1" value="0"></div>
+ <p class="ask-label">Remove background noise</p><div class="four" id="soundClean" role="group" aria-label="Remove background noise"><button type="button" data-clean="0">Off</button><button type="button" data-clean="1">Light</button><button type="button" data-clean="2">Medium</button><button type="button" data-clean="3">Strong</button></div>
+ <p class="help">Works on steady noise like wind, a fan or hiss. Strong can make voices sound a little hollow.</p>
+ <button type="button" class="brown full" id="overIt" aria-pressed="false" disabled>♫ Play music over this video</button><p class="ask-label" id="soundNote" role="status"></p></div></dialog>
 <button type="button" id="sendBar" hidden><span><strong id="sendText"></strong><small id="sendLeft"></small></span><progress id="sendProgress" max="100" value="0"></progress></button>
-<nav class="bottom-nav" aria-label="Pages"><div class="nav-inner two"><button type="button" data-page="photos" aria-current="page"><svg class="icon"><use href="#i-photo"/></svg><span>Photos</span></button><button type="button" data-page="remote"><svg class="icon"><use href="#i-remote"/></svg><span>Remote</span></button></div></nav>
+<nav class="bottom-nav" aria-label="Pages"><button type="button" data-page="remote" aria-current="page"><svg class="icon"><use href="#i-remote"/></svg><span>Remote</span></button><button type="button" data-page="channels"><svg class="icon"><use href="#i-tv"/></svg><span>Channels</span></button><button type="button" data-page="photos"><svg class="icon"><use href="#i-photo"/></svg><span>Library</span></button><button type="button" data-page="settings"><svg class="icon"><use href="#i-gear"/></svg><span>Settings</span></button></nav>
 <input type="file" id="files" accept="image/*,video/*" multiple hidden><input type="file" id="songs" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac" multiple hidden>
 </body></html>

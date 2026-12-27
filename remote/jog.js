@@ -15,23 +15,23 @@ const mode=()=>film&&$('jogFilm').getAttribute('aria-pressed')==='true'?'wind':'
 // Fast turning is sent in small bundles, so the TV only has to open the picture you end on
 function flush(){if(owed){const n=owed;owed=0;jog.turn(mode(),n);return true}}
 const pace=()=>{wait=flush()?setTimeout(pace,180):0}
-function click(d){angle+=d*STEP;$('jogKnob').style.transform='rotate('+angle+'deg)';$('jogDial').setAttribute('aria-valuenow',String(angle/STEP));owed+=d;sound();if(!wait)pace()}
+function click(d){angle+=d*STEP;$('jogDial').style.setProperty('--turn',angle+'deg');$('jogDial').setAttribute('aria-valuenow',String(angle/STEP));owed+=d;sound();if(!wait)pace()}
 const dial=$('jogDial'),aim=e=>{const r=dial.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;return Math.hypot(x,y)<r.width*.1?null:Math.atan2(y,x)*180/Math.PI}
-let held=null
-dial.addEventListener('pointerdown',e=>{if(!able||held!==null)return;held=e.pointerId;last=aim(e);left=0;side=feel.checked?1:-1;hop(e.clientX);if(e.pointerType==='mouse'){e.preventDefault();dial.setPointerCapture(e.pointerId)}})
+let held=null,from=null
+dial.addEventListener('pointerdown',e=>{if(!able||held!==null)return;held=e.pointerId;last=aim(e);left=0;from={x:e.clientX,y:e.clientY,n:jog.clicks,t:Date.now()};dial.classList.add('down');side=feel.checked?1:-1;hop(e.clientX);if(e.pointerType==='mouse'){e.preventDefault();dial.setPointerCapture(e.pointerId)}})
 dial.addEventListener('pointermove',e=>{
  if(e.pointerId!==held)return;const a=aim(e)
  if(a!==null&&last!==null){let d=a-last;if(d>180)d-=360;if(d<-180)d+=360;left+=d;while(Math.abs(left)>=STEP*.75){const k=Math.sign(left);left-=k*STEP;click(k);buzz()}}
  if(a!==null)last=a;hop(e.clientX)
 })
-for(const k of ['pointerup','pointercancel'])addEventListener(k,e=>{if(e.pointerId===held){held=null;last=null}},true)
-dial.onkeydown=e=>{const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(d&&able){e.preventDefault();click(d)}}
+for(const k of ['pointerup','pointercancel'])addEventListener(k,e=>{if(e.pointerId!==held)return;held=null;last=null;dial.classList.remove('down');if(k==='pointerup'&&jog.clicks===from.n&&Date.now()-from.t<600&&Math.hypot(e.clientX-from.x,e.clientY-from.y)<10){sound();jog.clicks--;jog.press()}},true)
+dial.onkeydown=e=>{const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(d&&able){e.preventDefault();click(d)}else if(able&&(e.key==='Enter'||e.key===' ')){e.preventDefault();jog.press()}}
 dial.oncontextmenu=e=>e.preventDefault()
 // Back and Forward are labels around a real switch, so a tap on them ticks too
 for(const [k,d] of [['jogBack',-1],['jogOn',1]])$(k).onchange=()=>{if(!able)return;wake();click(d);navigator.vibrate?.(12)}
 const setMode=x=>{flush();$('jogFilm').setAttribute('aria-pressed',String(x));$('jogItems').setAttribute('aria-pressed',String(!x));note()}
 $('jogItems').onclick=()=>setMode(false);$('jogFilm').onclick=()=>setMode(true)
 let where=null;const time=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
-function note(){$('jogNote').textContent=mode()==='wind'?(where?time(where.at)+' of '+time(where.len):'Turn to rewind or skip ahead.'):'Turn the dial, or tap Back and Forward.'}
-window.jog={clicks:0,turn(){},show(on,movie,sought){able=on;film=movie;where=sought;$('jog').hidden=!on;$('jogFilm').disabled=!movie;if(!movie&&$('jogFilm').getAttribute('aria-pressed')==='true')setMode(false);note()}}
+function note(){$('jogFilm').textContent=mode()==='wind'&&where?time(where.at)+' / '+time(where.len):'In this video';$('jogNote').textContent=mode()==='wind'?(where?time(where.at)+' of '+time(where.len):'Turn to rewind or skip ahead'):''}
+window.jog={clicks:0,turn(){},press(){},tick:()=>{sound();jog.clicks--},show(on,movie,sought){able=on;film=movie;where=sought;$('jogDial').classList.toggle('off',!on);for(const k of ['jogBack','jogOn']){$(k).disabled=!on;$(k).parentNode.classList.toggle('off',!on)}$('jogItems').disabled=!on;$('jogFilm').disabled=!movie;if(!movie&&$('jogFilm').getAttribute('aria-pressed')==='true')setMode(false);note()}}
 })()
