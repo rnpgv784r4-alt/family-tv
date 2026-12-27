@@ -1,7 +1,7 @@
 // Connects a phone to a TV. Everything about the outside "helper" stays in this file, so it can be swapped later.
 // The helper (PeerJS) only introduces the two. Photos and buttons then go straight between phone and TV, encrypted.
 (()=>{
-const HELPER={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}}
+const HELPER={debug:0,config:{iceServers:[{urls:['stun:stun.cloudflare.com:3478']}]}}
 const here=document.currentScript.src
 let loading
 const library=()=>loading||=window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=new URL('peerjs.min.js',here);s.onload=ok;s.onerror=()=>{loading=null;no(Error('offline'))};document.head.append(s)})

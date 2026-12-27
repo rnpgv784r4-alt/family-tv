@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html><html lang="en"><meta charset="utf-8"><!-- Lee's rule: nothing goes to another company without his permission. This list is the only places the page can contact: weather and the phone introducer --><meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://api.open-meteo.com https://geocoding-api.open-meteo.com https://0.peerjs.com wss://0.peerjs.com http://127.0.0.1:* ws://127.0.0.1:*"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#221f1b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Family TV"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Family TV</title>
@@ -116,7 +116,7 @@ input[type=range]{accent-color:var(--brass);max-width:100%}
 .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}
 .settings-grid button{justify-content:flex-start}
 #screen{background:black;position:fixed;inset:0}
-#screen>video,#screen>img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;display:block}#screen.filled>video,#screen.filled>img{object-fit:cover}#screen.settling>video,#screen.settling>img,#screen.settling>#wall,#screen.settling>#haze{opacity:0}#screen.pair>video,#screen.pair>img,#wall img{padding:2px}#wall,#haze{position:absolute;inset:0;width:100%;height:100%}#wall img{position:absolute;object-fit:cover;object-position:50% 32%}#screen.filled>img{object-position:50% 32%}#haze{filter:brightness(.45)}@keyframes unpack{0%{transform:translate(var(--dx),var(--dy)) rotate(var(--tilt)) scale(.4);opacity:0}12%,34%{transform:translate(var(--dx),var(--dy)) rotate(var(--tilt)) scale(.4);opacity:1}100%{transform:none;opacity:1}}@keyframes slide{0%{transform:translateY(var(--from))}100%{transform:none}}@keyframes unfold{0%{transform:perspective(1400px) var(--fold);opacity:0}8%{opacity:1}100%{transform:perspective(1400px) rotateX(0) rotateY(0);opacity:1}}@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.05)}100%{transform:none}}#screen .unpack{animation:unpack 1.7s cubic-bezier(.3,.05,.2,1) both}#screen .slide{animation:slide 1.3s cubic-bezier(.2,.7,.2,1) both}#screen .unfold{animation:unfold 1.1s cubic-bezier(.3,.1,.2,1) both;transform-origin:var(--hinge)}#screen .pop{animation:pop .8s ease-out both}#screen .unpack,#screen .slide,#screen .unfold,#screen .pop{animation-delay:var(--when)}@media(prefers-reduced-motion:reduce){#screen .unpack,#screen .slide,#screen .unfold,#screen .pop{animation:none}}#screen{overflow:hidden}
+#screen>video,#screen>img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;display:block}#screen.filled>video,#screen.filled>img{object-fit:cover}#screen.settling>video,#screen.settling>img,#screen.settling>#wall,#screen.settling>#haze{opacity:0}#screen.pair>video,#screen.pair>img,#wall img{padding:2px}#wall,#haze{position:absolute;inset:0;width:100%;height:100%}#wall img{position:absolute;object-fit:cover;object-position:50% 32%}#wall canvas{position:absolute;box-sizing:border-box;padding:2px;object-fit:cover}#wall .close{object-position:50% 50%;animation:nearer .9s ease-out both}@keyframes nearer{from{opacity:0;transform:scale(.94)}}@media (prefers-reduced-motion:reduce){#wall .close{animation:none}}#screen.filled>img{object-position:50% 32%}#haze{filter:brightness(.45)}@keyframes unpack{0%{transform:translate(var(--dx),var(--dy)) rotate(var(--tilt)) scale(.4);opacity:0}12%,34%{transform:translate(var(--dx),var(--dy)) rotate(var(--tilt)) scale(.4);opacity:1}100%{transform:none;opacity:1}}@keyframes slide{0%{transform:translateY(var(--from))}100%{transform:none}}@keyframes unfold{0%{transform:perspective(1400px) var(--fold);opacity:0}8%{opacity:1}100%{transform:perspective(1400px) rotateX(0) rotateY(0);opacity:1}}@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.05)}100%{transform:none}}#screen .unpack{animation:unpack 1.7s cubic-bezier(.3,.05,.2,1) both}#screen .slide{animation:slide 1.3s cubic-bezier(.2,.7,.2,1) both}#screen .unfold{animation:unfold 1.1s cubic-bezier(.3,.1,.2,1) both;transform-origin:var(--hinge)}#screen .pop{animation:pop .8s ease-out both}#screen .unpack,#screen .slide,#screen .unfold,#screen .pop{animation-delay:var(--when)}@media(prefers-reduced-motion:reduce){#screen .unpack,#screen .slide,#screen .unfold,#screen .pop{animation:none}}#screen{overflow:hidden}
 #info{position:absolute;top:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:18px 16px;grid-auto-rows:1fr;font-family:var(--font)}#info.slim{grid-template-columns:1fr}#info .bit{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:18px;border:1px solid #81684380;background:linear-gradient(#3d3027,#2a221c);color:var(--warm);min-width:0;overflow:hidden}#info b{font-size:56px;line-height:1.05;font-weight:700;white-space:nowrap}#info span{font-size:20px;color:var(--brass);font-weight:700;margin-top:3px}#info .time,#info .day{grid-column:1/-1}#info .time b{font-size:96px;letter-spacing:-2px}#info .day b{font-size:50px}#info[data-tiles="3"]:not(.slim) .date{grid-column:1/-1}#info.slim .time b{font-size:70px}#info.slim b{font-size:46px}#info.slim .day b{font-size:36px}
 #looks{position:absolute;inset:0;margin:auto;width:min(720px,94%);height:fit-content;padding:18px;border:1px solid #957347;border-radius:17px;background:#2b231d;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;z-index:3}#looks p{grid-column:1/-1;margin:0;font:700 20px var(--font);color:var(--warm)}#looks button{min-height:64px;padding:8px}#looks button[aria-pressed=true]{background:linear-gradient(#cfac70,#ad844d);color:#2c241b}
 #tag{position:absolute;top:max(5%,env(safe-area-inset-top));left:max(5%,env(safe-area-inset-left));color:#f0c883;font:bold clamp(16px,3vw,28px) var(--font);text-shadow:0 1px 4px black;background:#1b1611a6;border-radius:6px;padding:3px 8px;pointer-events:none}
@@ -225,15 +225,15 @@ input[type=range]{accent-color:var(--brass);max-width:100%}
 <div><button id="pl-add">Add music</button><button id="pl-play">Play</button><button id="pl-next">Next</button><button id="pl-mute">Mute</button></div>
 <footer><label>Volume<input type="range" id="pl-volume" value="22" min="0" max="100"></label><button id="pl-clear">Clear imports</button></footer>
 </dialog>
-<script src="ui/dial.js"></script><script src="ui/light.js"></script><script src="ui/wall.js"></script><script src="ui/bars.js"></script><script src="ui/color.js"></script><script src="ui/info.js"></script><script src="music/playlist.js"></script><script src="living/music.js"></script><script>
+<script src="ui/dial.js"></script><script src="ui/light.js"></script><script src="ui/wall.js"></script><script src="ui/bars.js"></script><script src="ui/closeup.js"></script><script src="ui/people.js"></script><script src="ui/color.js"></script><script src="ui/info.js"></script><script src="music/playlist.js"></script><script src="living/music.js"></script><script>
 const $=id=>document.getElementById(id),v=document.querySelector('video'),img=document.querySelector('img'),s=$('screen')
 let list=[],at=0,url,timer,hide
 const inOrder=l=>l.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}))
 // Channel memory: a copy of every file is kept in this browser, so a restart doesn't lose them
 const box=()=>new Promise((ok,no)=>{const q=indexedDB.open('family-tv',1);q.onupgradeneeded=()=>q.result.createObjectStore('channels');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})
 // A channel is one file, or a folder: {name, files}. Adding a folder leaves the channels already saved untouched
-const pack=c=>c.files?{name:c.name,look:c.look,files:c.files.map(pack)}:{name:c.name,type:c.type,data:c,fix:c.fix,cut:c.cut}
-const unpack=r=>r.files?{name:r.name,look:r.look,files:r.files.map(unpack)}:Object.assign(new File([r.data],r.name,{type:r.type}),r.fix?{fix:r.fix}:{},r.cut?{cut:r.cut}:{})
+const pack=c=>c.files?{name:c.name,look:c.look,from:c.from,files:c.files.map(pack)}:{name:c.name,type:c.type,data:c,fix:c.fix,cut:c.cut}
+const unpack=r=>r.files?{name:r.name,look:r.look,from:r.from,files:r.files.map(unpack)}:Object.assign(new File([r.data],r.name,{type:r.type}),r.fix?{fix:r.fix}:{},r.cut?{cut:r.cut}:{})
 // Each saved channel keeps its own number, so changing or removing some leaves the rest alone. New ones go last
 const slots=new WeakMap();let nextSlot=0
 async function save(l,added,gone=[]){const db=await box();try{await new Promise((ok,no)=>{const t=db.transaction('channels','readwrite'),c=t.objectStore('channels');t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)
@@ -241,14 +241,15 @@ try{if(!added){c.clear();nextSlot=0;for(const f of l)slots.set(f,nextSlot++)}els
 for(const f of added?l.filter(f=>added.includes(f)):l){if(!slots.has(f))slots.set(f,nextSlot++);c.put(pack(f),slots.get(f))}}catch(x){t.abort();no(x)}})}finally{db.close()}}
 async function recall(){const db=await box();try{return await new Promise((ok,no)=>{const o=db.transaction('channels').objectStore('channels'),k=o.getAllKeys(),q=o.getAll();q.onsuccess=()=>{const l=q.result.map(unpack);l.forEach((c,i)=>{slots.set(c,k.result[i]);nextSlot=Math.max(nextSlot,k.result[i]+1)});ok(l)};q.onerror=()=>no(q.error)})}finally{db.close()}}
 function count(note=''){$('status').textContent=list.length+(list.length==1?' channel':' channels')+note;$('start').hidden=$('clear').hidden=!list.length;$('clear').textContent='Remove all channels';refreshGuide()}
-let stored=false,saving=Promise.resolve()
+// Nothing is saved until the albums already kept here have been read. If they can't be read, new ones are added beside them and nothing is cleared
+let stored=false,unread=false,saving=Promise.resolve(),remembered=Promise.resolve()
 async function store(added,gone){const l=list;count(', saving. Please wait before unplugging.')
-saving=saving.catch(()=>{}).then(async()=>{const quick=stored&&added?[].concat(added):null;stored=false;await save(l,quick,gone);stored=true})
+saving=saving.catch(()=>{}).then(async()=>{const quick=(stored||unread)&&added?[].concat(added):null;stored=false;await save(l,quick,gone);stored=true})
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});await saving;if(list==l)count(', saved')}
 catch(x){if(list==l)count('. They play now, but there was no room to save them, so choose them again after a restart.')}}
 const picked=e=>{const l=inOrder(Array.from(e.target.files));e.target.value='';return l}
-$('files').onchange=e=>{const l=picked(e);if(l.length){list=l;store()}}
-$('folder').onchange=e=>{const l=picked(e);if(!l.length)return;const c={name:'Folder '+(list.filter(x=>x.files).length+1),files:l};list=[...list,c];store(c)}
+$('files').onchange=async e=>{const l=picked(e);await remembered;if(l.length){list=l;store()}}
+$('folder').onchange=async e=>{const l=picked(e);if(!l.length)return;await remembered;const c={name:'Folder '+(list.filter(x=>x.files).length+1),files:l};list=[...list,c];store(c)}
 $('clear').onclick=()=>{if($('clear').textContent!='Tap again to remove them all')return $('clear').textContent='Tap again to remove them all';list=[];store().then(()=>{if(!list.length)$('status').textContent='No channels yet'})}
 function message(t,sticky=false){clearTimeout(timer);$('tag').textContent=t;if(!sticky)timer=setTimeout(()=>$('tag').textContent='',1800)}
 function clearMedia(){v.pause();v.removeAttribute('src');v.load();img.removeAttribute('src');if(url)URL.revokeObjectURL(url)}
@@ -393,6 +394,8 @@ if(!next){done.clear();if(flag('shuffle')){reshuffle(c);next=deck(c)[0]}else nex
 const shown=new Map(),shapes=new WeakMap();let turn=0,wallURLs=[],mates
 // Shapes are measured a few at a time while a picture is showing, so the next one never waits for it
 const known=new WeakMap();let gauge;function measureAhead(l,i=0){clearTimeout(gauge);while(i<l.length&&(known.has(l[i])||movieFile(l[i])))i++;if(i<l.length)gauge=setTimeout(async()=>{await shapeOf(l[i]);measureAhead(l,i+1)},350)}
+// Looks for people in the next few photos while this one is showing
+let seek_;function lookAhead(l,f){clearTimeout(seek_);const i=l.indexOf(f),mine=turn,next=[...l.slice(i+1),...l.slice(0,i)].filter(x=>!movieFile(x)).slice(0,5);const go=async()=>{const x=next.shift();if(!x||mine!==turn)return;if(roomFor(await shapeOf(x),innerWidth/innerHeight))await peopleTV.find(x);seek_=setTimeout(go,200)};seek_=setTimeout(go,900)}
 const shapeOf=f=>{if(!shapes.has(f))shapes.set(f,new Promise(ok=>{const u=URL.createObjectURL(f),i=new Image(),end=a=>{URL.revokeObjectURL(u);known.set(f,a);ok(a)};i.onload=()=>end(i.naturalWidth/i.naturalHeight||0);i.onerror=()=>end(0);i.src=u}));return shapes.get(f)}
 // Auto color. The saved photo stays as it is; the fix is only applied on screen
 const tones=new WeakMap();let autoColor=true;try{autoColor=localStorage.getItem('family-tv-color')!=='off'}catch(e){}
@@ -409,7 +412,7 @@ function tint(e,f){
 }
 let tintCount=0
 // Each folder channel has its own look: one at a time, a collage, or a collage that unpacks from a pile
-const LOOKS=[['single','One at a time'],['collage','Still'],['unpack','Pile'],['slide','Slide in'],['unfold','Unfold'],['pop','Pop in'],['mix','Surprise mix']],MOVES=['unpack','slide','unfold','pop'],lookOf=c=>LOOKS.some(l=>l[0]===c?.look)?c.look:'collage'
+const LOOKS=[['single','One at a time'],['collage','Still'],['unpack','Pile'],['slide','Slide in'],['unfold','Unfold'],['pop','Pop in'],['closeup','Close-up'],['mix','Surprise mix']],MOVES=['unpack','slide','unfold','pop'],lookOf=c=>LOOKS.some(l=>l[0]===c?.look)?c.look:'collage'
 let mixed=0
 const showLook=()=>{$('look').hidden=!inFolder();$('look').textContent='Look'}
 function setLook(c,look){if(!c?.files||!LOOKS.some(l=>l[0]===look))return;c.look=look;store(c);if(!s.hidden&&list[at]===c){showLook();message(LOOKS.find(l=>l[0]===look)[1]);const f=c.files[place.get(c)||0];if(powered)fillScreen(c,f,!v.hidden,true)}}
@@ -439,7 +442,34 @@ function soundtrack(){
  if(movie){const mine=v.src,start=v.webkitAudioDecodedByteCount||0;const check=n=>{if(v.src!==mine||v.hidden)return;if((v.webkitAudioDecodedByteCount||0)>start||v.muted&&quiet)return;if(v.currentTime>.6){if(!hold)musicTV.hush(false)}else if(n<20)listen=setTimeout(()=>check(n+1),400)};listen=setTimeout(()=>check(0),900)}
 }
 const still=e=>{for(const a of e.getAnimations?.()||[])if(a.id==='drift')a.cancel()}
-function clearWall(){still(img);clearTimeout(gauge);turn++;clearTimeout(eyeTimer);clearTimeout(mates);$('wall').replaceChildren();clearURLs(wallURLs);$('haze').hidden=true;$('info').hidden=true;$('looks').hidden=true;s.classList.remove('filled','pair','settling');for(const e of [v,img]){e.removeAttribute('style');e.classList.remove(...MOVES)}}
+// Close-ups. A photo that doesn't fill the screen gets a zoomed-in crop of its own people beside it. A video gets one that follows them
+let film=0,filmTimer;const follow=new WeakMap(),pause_=(ms,x)=>new Promise(ok=>setTimeout(()=>ok(x),ms))
+const roomFor=(main,wide)=>main&&wide>1.15&&wide-main>=.5&&wide-main<=1.3&&canTrim
+const viewBox=b=>{const p=x=>(Math.max(0,x)*100).toFixed(2)+'%';return `inset(${p(b.y)} ${p(1-b.x-b.w)} ${p(1-b.y-b.h)} ${p(b.x)})`}
+function watchPeople(c,f){
+ clearTimeout(filmTimer);if(!peopleTV.able)return
+ const mine=++film;let misses=0
+ const look=async()=>{
+  if(mine!==film)return;const cut=boxes.get(f)||FULL,main=v.videoWidth*cut.w/(v.videoHeight*cut.h),space=innerWidth/innerHeight-main
+  if(v.videoWidth&&!roomFor(main,innerWidth/innerHeight))return
+  if(v.readyState>=2&&!v.paused&&powered&&v.videoWidth){
+   const pw=v.videoWidth*cut.w,ph=v.videoHeight*cut.h,people=await peopleTV.look(v,[cut.x*v.videoWidth,cut.y*v.videoHeight,pw,ph]);if(mine!==film)return
+   const box=people.length?closeup(people,pw,ph,space,{least:Math.min(200,ph*.3)}):null,had=follow.get(f)
+   if(box){misses=0;if(!had||had.cut!==cut){follow.set(f,{cut,box,now:{...box}});fillScreen(c,f,true)}else{const b=had.box;if(Math.hypot(b.x+b.w/2-box.x-box.w/2,b.y+b.h/2-box.y-box.h/2)>b.w*.1||Math.abs(b.w-box.w)>b.w*.22)had.box=box}}
+   else if(++misses>6&&!had)return
+  }
+  filmTimer=setTimeout(look,misses>2?3500:1800)
+ };filmTimer=setTimeout(look,500)
+}
+// Draws the followed part of the video. It glides to a new spot instead of jumping
+function filmClose(f){
+ const c=document.createElement('canvas'),g=c.getContext('2d'),mine=film,next=v.requestVideoFrameCallback?x=>v.requestVideoFrameCallback(x):x=>setTimeout(x,40)
+ const paint=()=>{if(mine!==film||!c.isConnected&&c.shownOnce)return;const o=follow.get(f);if(!o)return;const n=o.now,b=o.box;for(const k of ['x','y','w','h'])n[k]+=(b[k]-n[k])*.05
+  const q=o.cut,w=q.w*v.videoWidth,h=q.h*v.videoHeight;if(c.width!==c.want){c.width=c.want;c.height=c.wantH}try{g.drawImage(v,(q.x*v.videoWidth)+n.x*w,(q.y*v.videoHeight)+n.y*h,n.w*w,n.h*h,0,0,c.width,c.height)}catch(e){}
+  if(c.isConnected)c.shownOnce=true;next(paint)}
+ c.begin=()=>{c.want=Math.round(Math.min(720,innerWidth*parseFloat(c.style.width)/100));c.wantH=Math.round(c.want*innerHeight*parseFloat(c.style.height)/100/(innerWidth*parseFloat(c.style.width)/100));paint()};return c
+}
+function clearWall(){film++;clearTimeout(filmTimer);still(img);clearTimeout(gauge);turn++;clearTimeout(eyeTimer);clearTimeout(mates);$('wall').replaceChildren();clearURLs(wallURLs);$('haze').hidden=true;$('info').hidden=true;$('looks').hidden=true;s.classList.remove('filled','pair','settling');for(const e of [v,img]){e.removeAttribute('style');e.classList.remove(...MOVES)}}
 const movieShape=()=>v.readyState>=1?v.videoWidth/v.videoHeight||0:new Promise(ok=>{const end=()=>{v.removeEventListener('loadedmetadata',end);v.removeEventListener('error',end);ok(v.videoWidth/v.videoHeight||0)};v.addEventListener('loadedmetadata',end);v.addEventListener('error',end)})
 function haze(el,mine,cut=FULL){const go=()=>{if(mine!==turn)return;try{$('haze').getContext('2d').drawImage(el,...(el===v?[cut.x*v.videoWidth,cut.y*v.videoHeight,cut.w*v.videoWidth,cut.h*v.videoHeight]:[0,0,el.naturalWidth,el.naturalHeight]),0,0,24,14);$('haze').hidden=false}catch(e){}};if(el===v)v.readyState>=2?go():v.addEventListener('loadeddata',go,{once:true});else el.complete&&el.naturalWidth?go():el.addEventListener('load',go,{once:true})}
 // Black bars inside a video file: looks at the playing video, trims bars it sees twice, and stops trimming as soon as the full picture is used
@@ -462,17 +492,22 @@ async function fillScreen(c,f,movie,fresh=false){
  const mine=++turn,look=lookOf(c),again=!fresh&&$('wall').childElementCount>0;let style=look==='mix'?MOVES[(again?mixed:++mixed)%4]:look;showLook();if(!shown.has(c))shown.set(c,new Set());const done=shown.get(c);done.add(f)
  try{
   let main=await(movie?movieShape():shapeOf(f));if(mine!==turn)return;const cut=movie?trim(f):FULL;main*=cut.w/cut.h
+  // The close-up comes first. When it shows nobody well, the photo is grouped with others as usual
+  const wide=innerWidth/innerHeight,lone=!movie&&!(c.files?.length>1),wantsClose=roomFor(main,wide)&&(look==='closeup'||lone||look==='mix'&&(movie?follow.has(f)||again:Math.random()<.34))
+  let box=null;if(wantsClose&&movie){const o=follow.get(f);box=o&&o.cut===cut?o.box:null}
+  else if(wantsClose){await img.decode().catch(()=>{});const people=await Promise.race([peopleTV.find(f),pause_(2500,[])]);if(mine!==turn)return;if(people.length)box=closeup(people,img.naturalWidth,img.naturalHeight,wide-main)}
   const files=deck(c),from=files.indexOf(f),rest=[...files.slice(from+1),...files.slice(0,from)].filter(x=>x!==f&&!movieFile(x))
   const line=[...rest.filter(x=>!done.has(x)),...rest.filter(x=>done.has(x))].slice(0,9)
-  const others=main&&look!=='single'?await Promise.all(line.map(async x=>({a:await shapeOf(x),used:done.has(x),met:timesMet(f,x)}))):[];if(mine!==turn)return
+  const others=main&&look!=='single'&&!box?await Promise.all(line.map(async x=>({a:await shapeOf(x),used:done.has(x),met:timesMet(f,x)}))):[];if(mine!==turn)return
   // A tall photo wants a square one beside it, and the other way around. Look further down the album when none is close
   const isTall=a=>a<.88,isSquare=a=>a>=.88&&a<1.2,wants=!main||!others.length||main>=1.2?null:isTall(main)?isSquare:isTall
   if(wants&&!others.some(o=>wants(o.a)&&!o.used&&!o.met)){let n=0;for(const x of rest){if(line.includes(x)||done.has(x)||timesMet(f,x))continue;if(!known.has(x)&&++n>6)continue;const a=await shapeOf(x);if(mine!==turn)return;if(wants(a)){line.push(x);others.push({a,used:false});break}}}
   if(!movie)await img.decode().catch(()=>{});if(mine!==turn)return
-  const wide=innerWidth/innerHeight,gap=wide-main,flip=files.indexOf(f)%2===1;let plan=null,side=0
+  const gap=wide-main,flip=files.indexOf(f)%2===1;let plan=null,side=0
   const solo=!movie&&look!=='single'?soloPlan(main,wide):null;if(solo)plan={full:true,tiles:[{who:-1,x:0,y:0,...solo}]}
+  if(box){const w=main/wide*100;plan={full:true,tiles:[{who:-1,x:flip?100-w:0,y:0,w,h:100},{who:-2,x:flip?0:w,y:0,w:100-w,h:100}]}}
   // A video that leaves room sits against one side, with clock and weather tiles on the other. A tall one leaves room for photos too
-  if(!solo&&main&&wide>1.15&&gap>.3&&flag('beside')){
+  if(!solo&&!box&&main&&wide>1.15&&gap>.3&&flag('beside')){
    if(movie&&gap>.9&&others.length){const p=wallPlan(main,others,wide-.5,true,true),k=(wide-.5)/wide;if(p.full&&p.tiles.length>1){side=.5/wide*100;plan={full:true,tiles:p.tiles.map(t=>({...t,x:t.x*k,w:t.w*k}))}}}
    if(!plan&&!movie){plan=wallPlan(main,others,wide);if(plan.full)side=0;else plan=null}
    if(!plan){side=gap/wide*100;plan={full:true,tiles:[{who:-1,x:0,y:0,w:100-side,h:100}]}}
@@ -481,23 +516,24 @@ async function fillScreen(c,f,movie,fresh=false){
   plan||=wallPlan(main,others,wide,movie);const el=movie?v:img,old=wallURLs;wallURLs=[];const company=[],moving=[]
   for(const t of plan.tiles){
    let e=el;if(t.who>=0){e=new Image();e.alt='';const u=URL.createObjectURL(line[t.who]);wallURLs.push(u);e.src=u;done.add(line[t.who]);company.push(e)}
-   e.style.left=t.x+'%';e.style.top=t.y+'%';e.style.width=t.w+'%';e.style.height=t.h+'%'
+   if(t.who===-2){if(movie)e=filmClose(f);else{e=new Image();e.alt='';e.src=url;e.style.objectViewBox=viewBox(box)}e.className='close';company.push(e)}
+   e.style.left=t.x+'%';e.style.top=t.y+'%';e.style.width=t.w+'%';e.style.height=t.h+'%';if(t.who===-2)e.begin?.()
    e.classList.remove(...MOVES);if(MOVES.includes(style)&&!(movie&&again&&e===el)){const n=moving.length,col=[...new Set(plan.tiles.map(t=>Math.round(t.x)))].sort((a,b)=>a-b).indexOf(Math.round(t.x)),odd=(col+(plan.tiles.length===1&&flip?1:0))%2
     const set=(k,x)=>e.style.setProperty('--'+k,x);set('dx',(50-t.x-t.w/2)*innerWidth/100+'px');set('dy',(50-t.y-t.h/2)*innerHeight/100+'px');set('tilt',[-9,7,-4,11,-13][n%5]+'deg');set('from',(odd?1:-1)*innerHeight*1.05+'px');set('fold',odd?'rotateX(-92deg)':'rotateY(92deg)');set('hinge',odd?'50% 0':'0 50%');set('when',n*(style==='slide'?.16:.28)+'s');moving.push(e)}
   }
   still(img);if(solo&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const x=(solo.w-100)/solo.w*100,y=(solo.h-100)/solo.h*100,way=files.indexOf(f)%2?['0 0',`-${x}% -${y}%`]:[`-${x}% -${y}%`,'0 0'];img.animate({translate:y>0?['0 0',`0 -${y}%`]:way},{id:'drift',duration:PHOTO,fill:'both',easing:'ease-in-out'})}
-  await Promise.all(company.map(e=>e.decode().catch(()=>{})));if(mine!==turn){clearURLs(old);return}
-  if(!movie)tint(img,f);company.forEach((e,i)=>tint(e,line[plan.tiles.filter(t=>t.who>=0)[i].who]))
+  await Promise.all(company.map(e=>e.decode?.().catch(()=>{})));if(mine!==turn){clearURLs(old);return}
+  if(!movie)tint(img,f);const mates_=plan.tiles.filter(t=>t.who!==-1);company.forEach((e,i)=>mates_[i].who===-2?movie||tint(e,f):tint(e,line[mates_[i].who]))
   meet([f,...plan.tiles.filter(t=>t.who>=0).map(t=>line[t.who])])
   s.classList.toggle('filled',plan.full);s.classList.toggle('pair',company.length>0);$('wall').replaceChildren(...company);clearURLs(old);if(moving.length)void s.offsetWidth;for(const e of moving)e.classList.add(style);const info=$('info');info.hidden=!side;if(side){info.style.left=flip?'0':100-side+'%';info.style.width=side+'%';info.classList.toggle('slim',side*innerWidth/100<340);infoTV.draw();infoTV.look()}$('haze').hidden=true;if((!plan.full||moving.length||side)&&main)haze(el,mine,cut)
   if(company.length&&!movie)later(PHOTO*1.5)
-  if(c.files&&look!=='single')measureAhead(files)
-  if(company.length&&movie&&rest.length>company.length){const swap=()=>{if(mine!==turn)return;if(hold||!powered||v.paused){mates=setTimeout(swap,2000);return}fillScreen(c,f,movie)};mates=setTimeout(swap,PHOTO*1.5)}
+  if(c.files&&look!=='single')measureAhead(files);if(['closeup','mix'].includes(look)&&!movie)lookAhead(files,f)
+  if(company.length&&movie&&!box&&rest.length>company.length){const swap=()=>{if(mine!==turn)return;if(hold||!powered||v.paused){mates=setTimeout(swap,2000);return}fillScreen(c,f,movie)};mates=setTimeout(swap,PHOTO*1.5)}
  }catch(e){}finally{if(mine===turn)s.classList.remove('settling')}
 }
 let refit;addEventListener('resize',()=>{clearTimeout(refit);refit=setTimeout(()=>{if(!s.hidden&&!isScene()&&url&&list[at]){const c=list[at];fillScreen(c,c.files?c.files[place.get(c)||0]:c,!v.hidden)}},250)})
 function load(){clearTimeout(slide);shutdownScene(!isScene()&&flag('songs'));clearMedia();clearWall();if(isScene()){mountScene();return}const c=list[at];if(c.files&&!place.has(c)&&flag('shuffle'))place.set(c,c.files.indexOf(deck(c)[0]));const f=c.files?c.files[place.get(c)||0]:c;url=URL.createObjectURL(f);const movie=f.type.startsWith('video/')||/\.(mp4|webm|m4v|mov)$/i.test(f.name);img.hidden=movie;v.hidden=!movie;v.loop=!inFolder()
-keepTrim(null);if(movie){v.src=url;keepTrim(f);play()}else{img.src=url;later()}s.classList.add('settling');fillScreen(c,f,movie);if(movie)watchBars(c,f);soundtrack()}
+keepTrim(null);if(movie){v.src=url;keepTrim(f);play()}else{img.src=url;later()}s.classList.add('settling');fillScreen(c,f,movie);if(movie){watchBars(c,f);if(['closeup','mix'].includes(lookOf(c))&&c.files)watchPeople(c,f)}soundtrack()}
 function show(i){const total=list.length+scenes.length;if(!total)return;if((url||isScene())&&total>1)tune();at=(i+total)%total;hold=false;message('CH '+String(at+1).padStart(2,'0')+(isScene()?' · '+current().name:''));load()}
 v.onended=()=>{if(inFolder())advance();else if(trimmed){v.currentTime=trimmed.from;play()}}
 // A trimmed video starts at its start mark and stops, or starts over, at its end mark
@@ -601,7 +637,7 @@ for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>openPanel
 function openHomeMusic(){closeHomePanel();musicTV.active(true);modalOpen($('playlist'))}
 $('tile-music').onclick=$('settings-music').onclick=openHomeMusic
 $('playlist').addEventListener('close',()=>{if(s.hidden)musicTV.active(false)})
-$('add-files').onchange=e=>{const files=picked(e);if(files.length){list=[...list,...files];store()}}
+$('add-files').onchange=async e=>{const files=picked(e);await remembered;if(files.length){list=[...list,...files];store(files)}}
 for(const label of document.querySelectorAll('label.media-action'))label.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();label.querySelector('input')?.click()}})
 for(const b of $('home-naps').querySelectorAll('button'))b.onclick=()=>{
  pendingNap=Number(b.dataset.nap)||0;for(const item of $('home-naps').querySelectorAll('button'))item.setAttribute('aria-pressed',String(item===b));$('nap-summary').textContent=pendingNap?'Sleep after '+(pendingNap<60?pendingNap+' minutes':pendingNap/60+' hour'+(pendingNap===60?'':'s'))+' of viewing.':'Timer off'
@@ -625,5 +661,5 @@ setInterval(()=>{if(canRestart())restart()},1000)
 function comeBack(b){if(b.menu||b.at>=list.length+scenes.length)return;const c=list[b.at];if(c?.files?.length>b.n)place.set(c,b.n);begin(b.at);if(b.quiet&&!v.muted)$('mute').onclick();if(b.nap>Date.now())nap=b.nap;if(b.off)power(false)}
 let back=null;try{back=JSON.parse(sessionStorage.getItem(PLACE));sessionStorage.removeItem(PLACE)}catch{}
 // After a restart, go straight back to the saved channels
-count();recall().then(l=>{if(l.length&&!list.length){let chosen=current();list=l;stored=true;count(', saved');if(back)comeBack(back);else if(s.hidden)begin();else if(chosen)at=list.length+scenes.indexOf(chosen)}}).catch(()=>{})
+count();remembered=(async()=>{for(let i=0;;i++)try{return await recall()}catch(e){if(i==3)throw e;await new Promise(r=>setTimeout(r,400*(i+1)))}})().then(l=>{if(l.length&&!list.length){let chosen=current();list=l;stored=true;count(', saved');if(back)comeBack(back);else if(s.hidden)begin();else if(chosen)at=list.length+scenes.indexOf(chosen)}}).catch(()=>{unread=true;nextSlot=Date.now();$('status').textContent='The saved albums could not be read just now. They are still kept. Close Family TV and open it again.'})
 </script><script src="remote/qrcode.js"></script><script src="remote/link.js"></script><script src="remote/albums-tv.js"></script><script src="remote/tv.js"></script></html>

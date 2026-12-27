@@ -36,7 +36,7 @@ function paint(){
  if($('channels').dataset.names!==names){$('channels').dataset.names=names;$('channels').replaceChildren(...state.channels.map((c,i)=>{const b=document.createElement('button');b.type='button';const n=document.createElement('span'),t=document.createElement('strong');n.textContent=String(i+1).padStart(2,'0');t.textContent=c.name;b.append(n,t);if(c.count>1){const k=document.createElement('small');k.textContent=c.count+' files';b.append(k)}b.onclick=()=>say('channel',i);return b}));draw()}
  ;[...$('channels').children].forEach((b,i)=>{b.disabled=!on;b.setAttribute('aria-pressed',String(i===state.at))})
 }
-const LOOKS=[['single','One at a time','one'],['collage','Collage','two']],STYLES=[['collage','Still','two'],['unpack','Pile','pile'],['slide','Slide in','slide'],['unfold','Unfold','fold'],['pop','Pop in','pop'],['mix','Surprise mix','mix']]
+const LOOKS=[['single','One at a time','one'],['collage','Collage','two']],STYLES=[['collage','Still','two'],['unpack','Pile','pile'],['slide','Slide in','slide'],['unfold','Unfold','fold'],['pop','Pop in','pop'],['closeup','Close-up','near'],['mix','Surprise mix','mix']]
 let moved=0,volumeWait=0
 const showVolume=x=>{$('volume').value=x;$('volume').style.setProperty('--fill',x+'%');$('volumeValue').textContent=x}
 // Daily times. Kept on the phone until the TV has taken them, so they aren't lost if it is off or on an older version

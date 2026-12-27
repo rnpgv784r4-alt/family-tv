@@ -65,13 +65,13 @@ async function cut(o){
 let wantFrame=0,wantAlbum=0
 window.albumTV={idOf,
  // Returns true when the message was one of ours
- hear(o,line){
+ hear(o,line,tell){
   const find=id=>{for(const c of list){const f=c.files?c.files.find(f=>idOf(f)===id):idOf(c)===id?c:null;if(f)return f}}
   if(o.t==='album'){const turn=++wantAlbum;queue(async()=>{if(turn!==wantAlbum)return;const l=filesIn(o.id),items=[];for(const f of l.slice(o.at,o.at+4))items.push({f:idOf(f),name:f.name,movie:movieFile(f),cut:f.cut||null,pic:await thumb(f)});line.say({t:'album',id:o.id,at:o.at,total:l.length,items})});return true}
   if(o.t==='album-done'){wantAlbum++;wantFrame++;queue(closeFilm);return true}
   if(o.t==='film'){const f=find(o.f),turn=++wantFrame;queue(async()=>{if(turn!==wantFrame)return;if(!f||!(await openFilm(f)).good)return line.say({t:'film',f:o.f,bad:true});line.say({t:'film',f:o.f,len:film.el.duration,cut:f.cut||null})});return true}
   if(o.t==='frame'){const f=find(o.f),turn=++wantFrame;queue(async()=>{if(f&&turn===wantFrame)line.say({t:'frame',f:o.f,at:o.at,pic:await still(f,o.at,420,false)})});return true}
-  if(o.t==='shift'){shift({...o,files:[].concat(o.files||[])}).catch(()=>({ok:false})).then(r=>line.say({t:'shifted',...r}));return true}
+  if(o.t==='shift'){shift({...o,files:[].concat(o.files||[])}).catch(()=>({ok:false})).then(r=>{tell?.();line.say({t:'shifted',...r})});return true}
   if(o.t==='cut'){cut(o).catch(()=>({ok:false})).then(r=>line.say({t:'cut',f:o.f,...r}));return true}
   if(o.t==='show-file'){const i=list.findIndex(c=>c.files?c.files.some(f=>idOf(f)===o.f):idOf(c)===o.f);if(i>=0){const c=list[i];if(c.files){place.set(c,c.files.findIndex(f=>idOf(f)===o.f));shown.get(c)?.clear()}if(!powered)power(true);s.hidden?startChannel(i):show(i)}return true}
  }}

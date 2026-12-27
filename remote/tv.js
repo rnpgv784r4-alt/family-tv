@@ -53,19 +53,22 @@ const actions={
 // Small copies of the photos on screen now, so the phone can show them while you adjust one
 function onScreen(){
  const c=list[at];if(!c||s.hidden||isScene())return []
- return [...(img.hidden?[]:[img]),...$('wall').children].filter(e=>e.file&&e.naturalWidth).map(e=>{const k=130/Math.max(e.naturalWidth,e.naturalHeight),g=document.createElement('canvas');g.width=Math.round(e.naturalWidth*k);g.height=Math.round(e.naturalHeight*k);g.getContext('2d').drawImage(e,0,0,g.width,g.height);return {ch:at,n:c.files?c.files.indexOf(e.file):0,thumb:g.toDataURL('image/jpeg',.65),fix:e.file.fix||{},auto:autoColor}})
+ return [...(img.hidden?[]:[img]),...$('wall').children].filter(e=>e.file&&e.naturalWidth&&!e.classList.contains('close')).map(e=>{const k=130/Math.max(e.naturalWidth,e.naturalHeight),g=document.createElement('canvas');g.width=Math.round(e.naturalWidth*k);g.height=Math.round(e.naturalHeight*k);g.getContext('2d').drawImage(e,0,0,g.width,g.height);return {ch:at,n:c.files?c.files.indexOf(e.file):0,thumb:g.toDataURL('image/jpeg',.65),fix:e.file.fix||{},auto:autoColor}})
 }
 const go=n=>{if(!powered)power(true);show(n)}
 // Receiving photos and videos. An album becomes one channel. It's saved every 25 files, at the end, and if the phone drops off.
 const albums=new Map()
-async function commit(album){
- if(!album.fresh.length)return true
- const files=album.fresh.splice(0),ids=album.ids.splice(0),scene=current()
- if(album.channel&&list.includes(album.channel)){album.channel.files.push(...files);list=[...list]}
- else{let name=album.name,n=2;while(list.some(c=>c.name===name))name=album.name+' '+n++;album.channel={name,look:album.look,files};list=[...list,album.channel]}
+// One save at a time for each album. A photo stays on the waiting list until it's really saved, so a reconnecting phone can't add it twice
+const commit=album=>album.turn=(album.turn||remembered).catch(()=>{}).then(()=>write(album))
+async function write(album){
+ if(!album.ids.length)return true
+ const files=album.fresh.splice(0),ids=[...album.ids],scene=current()
+ if(!files.length){}
+ else if(album.channel&&list.includes(album.channel)){album.channel.files.push(...files);list=[...list]}
+ else{let name=album.name,n=2;while(list.some(c=>c.name===name))name=album.name+' '+n++;album.channel={name,look:album.look,from:album.id,files};list=[...list,album.channel]}
  if(scene)at=list.length+scenes.indexOf(scene)
  await store(album.channel);measure()
- if(stored){for(const i of ids)album.saved.add(i);return true}
+ if(stored){for(const i of ids)album.saved.add(i);album.ids=album.ids.filter(i=>!album.saved.has(i));return true}
  return false
 }
 const song=f=>f.type.startsWith('audio/')||/\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(f.name)
@@ -94,13 +97,15 @@ function arrive(line){
   if(o.t==='photos'){if(!holding&&!hold&&!s.hidden&&!isScene()){holding=true;hold=true;clearTimeout(slide)}line.say({t:'photos',list:onScreen()});tell();return}
   if(o.t==='photos-done'){letGo();tell();return}
   if(o.t==='do'){if(Object.hasOwn(actions,o.do))actions[o.do](o.value);tell();return}
-  if(albumTV.hear(o,line))return
+  if(albumTV.hear(o,line,tell))return
   if(o.t==='file')busy=busy.then(async()=>{
    if(!albums.has(o.album))albums.set(o.album,{id:o.album,name:String(o.name||'From my phone').slice(0,40),fresh:[],ids:[],saved:new Set(),channel:Number.isInteger(o.into)?[list[o.into],...list].find(c=>c?.files&&c.name.slice(0,40)===String(o.name).slice(0,40))||null:null,look:o.look})
    album=albums.get(o.album)
+   // The TV restarted partway: carry on with the album it had already saved
+   if(!album.channel){album.channel=list.find(c=>c.files&&c.from===o.album)||null;album.again=!!album.channel}
    if(album.saved.has(o.id)||album.ids.includes(o.id))return line.say({t:'got',id:o.id})
    // The same photo picked again isn't added twice
-   if(Number.isInteger(o.into)&&album.channel?.files.some(f=>f.name===String(o.file).slice(0,80)&&f.size===o.size)){album.saved.add(o.id);return line.say({t:'got',id:o.id})}
+   if((Number.isInteger(o.into)||album.again)&&album.channel?.files.some(f=>f.name===String(o.file).slice(0,80)&&f.size===o.size)){album.saved.add(o.id);return line.say({t:'got',id:o.id})}
    const room=await navigator.storage?.estimate?.().catch(()=>null)
    if(room&&room.quota-room.usage<o.size*1.1+2e7)return line.say({t:'bad',id:o.id,why:'full'})
    file={id:o.id,size:o.size,name:String(o.file).slice(0,80),type:o.type};parts=[];small=[];size=held=0;line.say({t:'send',id:o.id})
@@ -111,11 +116,12 @@ function arrive(line){
    const whole=new File([...parts,...small],f.name,{type:f.type});parts=[];small=[]
    if(!await works(whole))return line.say({t:'bad',id:f.id,why:'format'})
    if(song(whole)){musicTV.add([whole]);album.saved.add(f.id);return line.say({t:'got',id:f.id})}
+   if(album.saved.has(f.id)||album.ids.includes(f.id))return line.say({t:'got',id:f.id})
    album.fresh.push(whole);album.ids.push(f.id);line.say({t:'got',id:f.id})
    if(album.fresh.length>=25)await saved(album)
   }).catch(()=>line.say({t:'bad',id:o.id,why:'cut'}))
   if(o.t==='save')busy=busy.then(()=>album&&album.id===o.album&&saved(album))
  }
 }
-if(mine?.paired)start()
+remembered.then(()=>{if(mine?.paired)start()})
 })()
