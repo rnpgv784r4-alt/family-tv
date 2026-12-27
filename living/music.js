@@ -23,11 +23,21 @@ function list(){
 }
 function level(){
  // 100 on the slider means as loud as the videos
- const v=Math.pow(Number(volume.value)/100,1.6)*master*(window.levelTV?.gain(files[index])??1)
- if(gain)gain.gain.setTargetAtTime(v,context.currentTime,.025)
+ const v=Math.pow(Number(volume.value)/100,1.6)*master*(window.levelTV?.gain(files[index])??1)*dip
+ if(gain)gain.gain.setTargetAtTime(v,context.currentTime,dip<1||fading?.22:.025)
  else audio.volume=Math.min(1,v)
 }
+// Where each song was when it left, so it carries on from there next time. Nearly finished ones start over
+const spots=new Map();let dip=1,fading=false,turnT,coming=-1
+function mark(){const f=files[index];if(!f||!url)return;const t=audio.currentTime,left=(audio.duration||0)-t;if(audio.ended||!(t>1)||left<12)spots.delete(songKey(f));else spots.set(songKey(f),t)}
+// The picture changed: fade this song out and bring in the next one. A single song just plays on
+function turn(){
+ if(!enabled||!wanted)return;const n=after(coming>=0?coming:index);if(n<0||n===index&&coming<0)return
+ if(hushed||audio.paused){coming=-1;clearTimeout(turnT);dip=1;fading=false;if(n!==index){detach();index=n;render()}return}
+ coming=n;dip=0;level();clearTimeout(turnT);turnT=setTimeout(()=>{const n=coming;coming=-1;if(n<0)return;if(n===index){dip=1;level();return}detach();index=n;dip=1;fading=true;render();if(gain)gain.gain.setValueAtTime(0,context.currentTime);start();setTimeout(()=>{fading=false},1200)},700)
+}
 function detach(){
+ mark();if(coming>=0){coming=-1;clearTimeout(turnT)}dip=1
  ++request
  audio.pause()
  audio.removeAttribute('src')
@@ -60,7 +70,7 @@ async function start(){
    const from=context.createMediaElementSource(audio);from.connect(gain);tap=context.createAnalyser();tap.fftSize=8192;from.connect(tap)
   }
   level();const song=files[index];window.levelTV?.learn(song).then(()=>{if(files[index]!==song||id!==request)return;level();if(tap&&song instanceof Blob)window.levelTV.hear(song,{ctx:context,tap,current:()=>files[index]===song&&id===request,scale:()=>audio.paused||audio.muted?0:1,done:level})})
-  if(!url)audio.src=url=files[index].local||URL.createObjectURL(files[index])
+  if(!url){audio.src=url=files[index].local||URL.createObjectURL(files[index]);const t=spots.get(songKey(files[index]));if(t)audio.currentTime=t}
   if(audio.error)audio.load()
   await Promise.all([context?.resume(),audio.play()])
   if(id===request)render()
@@ -144,10 +154,10 @@ function remove(k){
 }
 const advanceFrom=i=>{const n=after((i+files.length)%Math.max(1,files.length));if(enabled&&n>=0)choose(n,true);else render()}
 // Plays one song right now to hear what it is. leave() goes back to what belongs here
-function sample(k){const i=files.findIndex(f=>songKey(f)===k);if(i<0)return;detach();index=i;enabled=true;hushed=false;wanted=true;url=files[i].local||URL.createObjectURL(files[i]);audio.src=url;start()}
+function sample(k){const i=files.findIndex(f=>songKey(f)===k);if(i<0)return;detach();index=i;spots.delete(k);enabled=true;hushed=false;wanted=true;url=files[i].local||URL.createObjectURL(files[i]);audio.src=url;start()}
 function leave(){detach();const n=after(files.length-1);if(n>=0)index=n;render()}
 window.musicTV={
- add,only,songKey,test,remove,sample,leave,
+ add,only,songKey,test,remove,sample,leave,turn,get at(){return audio.currentTime},
  // Songs picked on the phone should play, even after Pause was tapped in the playlist
  wish(){wanted=true},get now(){return audio.paused?null:files[index]?.name},
  // Photos: hush(true) stops the song where it is, and hush(false) carries on from there

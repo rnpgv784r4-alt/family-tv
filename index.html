@@ -450,6 +450,10 @@ levelTV.start(v,()=>[...list.flatMap(c=>c.files||[c]),...(musicTV.songs||[])])
 let listen
 // Silences one video for good, so the music carries on over it
 async function setHushed(c,l,on){for(const f of l)if(on)f.hushed=true;else delete f.hushed;if(on&&musicTV.any){musicTV.wish();if(!flag('songs'))setFlag('songs',true)}levelTV.refresh();if(!s.hidden&&!isScene())soundtrack();await store(c);return stored}
+// How often the song changes with the pictures: every 1, 3 or 5 of them, or 0 to let each song finish
+let songEvery=1,songSeen=0,songFor=null,songFile=null;try{const x=localStorage.getItem('family-tv-song-every');if(x!==null)songEvery=Number(x)}catch(e){}
+function setSongEvery(n){if(![0,1,3,5].includes(n))return;songEvery=n;songSeen=0;try{localStorage.setItem('family-tv-song-every',n)}catch(e){}}
+function nextSong(c,f){const same=songFor===c;if(same&&songFile===f)return;songFor=c;songFile=f;if(!same){songSeen=0;return}if(songEvery&&++songSeen>=songEvery){songSeen=0;musicTV.turn?.()}}
 const taken=()=>[...new Set(list.flatMap(c=>c.songs||[]))]
 function soundtrack(){
  clearTimeout(listen);if(isScene())return
@@ -567,7 +571,7 @@ async function fillScreen(c,f,movie,fresh=false){
 }
 let refit;addEventListener('resize',()=>{clearTimeout(refit);refit=setTimeout(()=>{if(!s.hidden&&!isScene()&&url&&list[at]){const c=list[at];fillScreen(c,c.files?c.files[place.get(c)||0]:c,!v.hidden)}},250)})
 function load(){clearTimeout(slide);shutdownScene(!isScene()&&flag('songs'));clearMedia();clearWall();if(isScene()){mountScene();return}const c=list[at];if(c.files&&!place.has(c)&&flag('shuffle'))place.set(c,c.files.indexOf(deck(c)[0]));const f=c.files?c.files[place.get(c)||0]:c;sought=null;if(c.files)visited(c,f);url=URL.createObjectURL(f);const movie=f.type.startsWith('video/')||/\.(mp4|webm|m4v|mov)$/i.test(f.name);img.hidden=movie;v.hidden=!movie;v.loop=!inFolder()
-keepTrim(null);if(movie){sound();v.src=url;levelTV.play(f);keepTrim(f);play()}else{img.src=url;later()}s.classList.add('settling');fillScreen(c,f,movie);if(movie){watchBars(c,f);if(['closeup','mix'].includes(lookOf(c))&&c.files)watchPeople(c,f)}soundtrack()}
+keepTrim(null);if(movie){sound();v.src=url;levelTV.play(f);keepTrim(f);play()}else{img.src=url;later()}s.classList.add('settling');fillScreen(c,f,movie);if(movie){watchBars(c,f);if(['closeup','mix'].includes(lookOf(c))&&c.files)watchPeople(c,f)}soundtrack();nextSong(c,f)}
 function show(i){const total=list.length+scenes.length;if(!total)return;if((url||isScene())&&total>1)tune();at=(i+total)%total;hold=false;message('CH '+String(at+1).padStart(2,'0')+(isScene()?' · '+current().name:''));load()}
 v.onended=()=>{if(inFolder())advance();else if(trimmed){v.currentTime=trimmed.from;play()}}
 // A trimmed video starts at its start mark and stops, or starts over, at its end mark
