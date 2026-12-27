@@ -23,7 +23,7 @@ function paint(){
  const one=picked.size===1?items.find(i=>picked.has(i.f)):null
  $('albumHint').textContent=picked.size?picked.size+' picked':total?'Tap photos or videos to pick them.'+(items.length<total?' Loading '+items.length+' of '+total+'…':''):'This album is empty.'
  for(const b of $('albumGrid').children)b.setAttribute('aria-pressed',String(picked.has(+b.dataset.f)))
- $('moveIt').disabled=$('copyIt').disabled=!picked.size||busy;if(here?.recent)$('moveIt').disabled=true;const flat=items.filter(i=>picked.has(i.f)&&!i.movie);$('deepIt').disabled=!flat.length||busy;$('deepIt').textContent=flat.length&&flat.every(i=>i.deep)?'Make flat':'Make 3D';$('trimIt').disabled=!one?.movie||busy;$('zoomIt').disabled=!one||busy;const films=items.filter(i=>picked.has(i.f)&&i.movie),quiet=films.length>0&&films.every(i=>i.hushed);$('hushIt').disabled=!films.length||busy;$('soundOf').disabled=!one?.movie||busy;$('hushIt').textContent=(quiet?'Unmute ':'Mute ')+(films.length>1?films.length+' videos':'video');$('showIt').disabled=!one||busy
+ $('moveIt').disabled=$('copyIt').disabled=!picked.size||busy;if(here?.recent)$('moveIt').disabled=true;const flat=items.filter(i=>picked.has(i.f)&&!i.movie);$('deepIt').disabled=!flat.length||busy;$('deepIt').textContent=flat.length&&flat.every(i=>i.deep)?'Make flat':'Make 3D';$('trimIt').disabled=!one?.movie||busy;$('zoomIt').disabled=!one||busy;const films=items.filter(i=>picked.has(i.f)&&i.movie),quiet=films.length>0&&films.every(i=>i.hushed);$('hushIt').disabled=!films.length||busy;$('soundOf').disabled=!one?.movie||busy;$('hushIt').textContent=(quiet?'Unmute ':'Mute ')+(films.length>1?films.length+' videos':'video');$('showIt').disabled=!one||busy;eraseFace()
  $('sortBox').hidden=!mode;$('albumButtons').hidden=!!mode
 }
 function tile(i){
@@ -39,6 +39,21 @@ function choose(m){
 $('sortTo').onchange=()=>$('sortNameBox').hidden=$('sortTo').value!==''
 $('moveIt').onclick=()=>choose('move');$('copyIt').onclick=()=>choose('copy');$('sortCancel').onclick=()=>{mode='';paint()}
 $('sortGo').onclick=()=>{const to=$('sortTo').value,name=$('sortName').value.trim();if(!to&&!name){$('sortName').focus();$('albumNote').textContent='Give the new album a name first.';return}busy=true;$('albumNote').textContent='Saving on the TV…';link.send({t:'shift',from:open.id,to:+to||0,...(to==='loops'||to==='demo'?{[to]:true}:{}),name,files:[...picked],copy:mode==='copy'});mode='';paint()}
+// Delete asks once more, and can be undone for a while
+let sureT=0,undoT=0
+function eraseFace(){const b=$('eraseIt'),n=picked.size,sure=sureT>0&&n>0;b.hidden=!link.state?.canErase;b.classList.toggle('sure',sure);b.disabled=busy||!n&&!undoT;b.textContent=!n&&undoT?'Undo delete':sure?'Really delete'+(n>1?' '+n:'')+'?':'Delete'+(n>1?' '+n:'')}
+const unsure=()=>{clearTimeout(sureT);sureT=0}
+$('albumGrid').addEventListener('click',()=>{unsure();eraseFace()})
+$('eraseIt').onclick=()=>{
+ if(!picked.size&&undoT){busy=true;$('albumNote').textContent='Putting it back…';paint();link.send({t:'unerase'});return}
+ if(!sureT){sureT=setTimeout(()=>{sureT=0;eraseFace()},6000);$('albumNote').textContent='Tap once more to delete from the TV. '+(picked.size>1?'The ones':'The one')+' on your phone '+(picked.size>1?'stay.':'stays.');eraseFace();return}
+ unsure();busy=true;$('albumNote').textContent='Deleting…';link.send({t:'erase',files:[...picked]});paint()
+}
+function heardErase(o){
+ busy=false;if(!open)return;if(!o.ok){$('albumNote').textContent=WHY[o.why]||'That didn’t work. Try again.';paint();return}
+ if(o.t==='erased'){for(const b of [...$('albumGrid').children])if(picked.has(+b.dataset.f))b.remove();items=items.filter(i=>!picked.has(i.f));total=Math.max(0,total-o.n);picked.clear();clearTimeout(undoT);undoT=setTimeout(()=>{undoT=0;if(open)paint()},60000);paint();$('albumNote').textContent='Deleted from the TV. Changed your mind? Tap Undo delete.';more()}
+ else{clearTimeout(undoT);undoT=0;items=[];total=0;picked.clear();$('albumGrid').replaceChildren();ask(0);paint();$('albumNote').textContent='It’s back.'}
+}
 $('showIt').onclick=()=>{link.send({t:'show-file',f:[...picked][0],recent:!!link.state?.channels.find(c=>c.id===open.id)?.recent});$('albumNote').textContent='Showing it on the TV.'}
 $('albumClose').onclick=closeAlbum;$('albumBox').addEventListener('cancel',e=>{e.preventDefault();closeAlbum()})
 // Trimming. The TV keeps the whole video and only plays the part between start and end
@@ -105,7 +120,9 @@ function heardSongs(o){
 // Close-ups. Shows pictures from the video, each with a box where the TV zooms in. Drag the box to move it
 let zoom=null,zoomT,zoomBeat
 const say=t=>$('zoomNote').textContent=t,lock=x=>{for(const b of ['zoomSave','zoomAuto','zoomAll','zoomSize','zoomSoft','zoomSplit','zoomFull'])$(b).disabled=x}
-$('zoomIt').onclick=()=>{if(!link.state?.canZoom){$('albumNote').textContent=link.state?.canZoom===false?'This TV’s browser can’t show close-ups.':'The TV needs its update first. Tap Done, then Settings, About and updates, Update the TV now.';return}const i=items.find(i=>picked.has(i.f));zoom={f:i.f,movie:i.movie,spots:[],n:0,on:0};$('zoomPic').querySelector('img').removeAttribute('src');$('zoomPic').style.width=$('zoomPic').style.height='0';$('zoomStrip').replaceChildren();$('zoomHelp').textContent='';say('Getting pictures from the TV…');lock(true);$('zoomBox').showModal();link.send({t:'spots',f:i.f});clearTimeout(zoomT);zoomT=setTimeout(()=>zoom&&!zoom.n&&say('The TV isn’t answering. Close this and try again.'),25000);clearInterval(zoomBeat);zoomBeat=setInterval(()=>link.send({t:'still-here'}),12000)}
+$('zoomIt').onclick=()=>openZoom(items.find(i=>picked.has(i.f)))
+// Also opens from the remote, for what's on the TV now. after: what to do once it is saved
+function openZoom(i,after){if(!link.state?.canZoom){$('albumNote').textContent=link.state?.canZoom===false?'This TV’s browser can’t show close-ups.':'The TV needs its update first. Tap Done, then Settings, About and updates, Update the TV now.';return}if(!i)return;zoom={after,f:i.f,movie:i.movie,spots:[],n:0,on:0};$('zoomPic').querySelector('img').removeAttribute('src');$('zoomPic').style.width=$('zoomPic').style.height='0';$('zoomStrip').replaceChildren();$('zoomHelp').textContent='';say('Getting pictures from the TV…');lock(true);$('zoomBox').showModal();link.send({t:'spots',f:i.f});clearTimeout(zoomT);zoomT=setTimeout(()=>zoom&&!zoom.n&&say('The TV isn’t answering. Close this and try again.'),25000);clearInterval(zoomBeat);zoomBeat=setInterval(()=>link.send({t:'still-here'}),12000)}
 const closeZoom=()=>{if(!zoom)return;zoom=null;clearTimeout(zoomT);clearInterval(zoomBeat);if($('zoomBox').open)$('zoomBox').close()}
 $('zoomCancel').onclick=()=>{closeZoom();link.send({t:'spots-done'})};$('zoomBox').addEventListener('cancel',e=>{e.preventDefault();$('zoomCancel').onclick()})
 // A full-screen box has the shape of the whole TV screen, a split one the shape of the space beside the video
@@ -137,16 +154,17 @@ function heardZoom(o){
   zoom.spots.push(p);const b=document.createElement('button'),i=new Image(),m=document.createElement('i'),n=o.i;b.type='button';b.style.width=76*Math.max(.45,zoom.main)+'px';b.setAttribute('aria-label','Picture '+(n+1)+(zoom.movie?', at '+time(o.at):''));i.src=o.pic;i.alt='';b.append(i,m);b.onclick=()=>{zoom.on=n;showZoom()};$('zoomStrip').append(b);showZoom()
   if(zoom.spots.length<zoom.n)say('Getting pictures from the TV… '+zoom.spots.length+' of '+zoom.n);else{lock(false);showZoom();$('zoomAuto').disabled=!zoom.own;say(zoom.own?'You set this one. Automatic undoes that.':!zoom.room?'This one fills most of the screen, so it has no split. Tap Full screen to zoom in.':zoom.spots.some(q=>q.sure)?'These are the spots the TV picked.':'The TV didn’t find anyone here, so place the box yourself.')}
  }
- if(o.t==='zoomed'){if(!o.ok){lock(false);showZoom();say(WHY[o.why]||'That didn’t work. Try again.');return}const zoomedSplit=zoom.spots.some(p=>!p.full);closeZoom();$('albumNote').textContent=o.own?'Saved. '+($('zoomSoft').checked&&zoomedSplit?'The close-up is blurred.':'The TV zooms in where you put the box.'):'Saved. The TV decides by itself again.';link.send({t:'spots-done'})}
+ if(o.t==='zoomed'){if(!o.ok){lock(false);showZoom();say(WHY[o.why]||'That didn’t work. Try again.');return}const zoomedSplit=zoom.spots.some(p=>!p.full),after=zoom.after;closeZoom();const t=o.own?'Saved. '+($('zoomSoft').checked&&zoomedSplit?'The close-up is blurred.':'The TV zooms in where you put the box.'):'Saved. The TV decides by itself again.';if(after)after(t);else $('albumNote').textContent=t;link.send({t:'spots-done'})}
 }
-const WHY={recent:'Recents only shows what’s in your other albums, so nothing can be moved out of it. Copy works.',full:'There isn’t enough room on the TV for that. Nothing was changed.',gone:'That isn’t on the TV anymore. Close this and open the album again.'}
-window.phoneAlbums={get open(){return !!open||!!tune||!!songs},show(id,f){const a=groups().find(a=>a.id===id);if(a){openAlbum(a);seek=f||0;more()}},tune(id){tune={id,mode:'',list:[],pick:null};$('tuneList').replaceChildren();$('tuneNote').textContent='Asking the TV…';$('tuneBox').showModal();link.send({t:'songs',id})},paint(){listAlbums();songsMoved();if(open&&back&&busy&&link.ok&&link.state){const b=back,a=groups().find(a=>(open.id==='singles')===(a.id==='singles')&&(a.name===b.name||a.id==='singles'));if(a){openAlbum(open.id==='singles'?{...a,name:open.name}:a);back=b;$('albumNote').textContent='Back again.'}else closeAlbum()}if(open)paint()},lost(){closeTrim();closeZoom();closeTune();if(songs){songs=null;if($('songBox').open)$('songBox').close()};if(open){clearTimeout(waitT);asking=false;mode='';busy=true;back={n:Math.max(items.length,back?.n||0),y:back?back.y:body.scrollTop,name:open.name};paint();$('albumNote').textContent='Lost the TV for a moment. Finding it again…'}listAlbums()},
+const WHY={late:'It’s too late to undo that one.',recent:'Recents only shows what’s in your other albums, so nothing can be moved out of it. Copy works.',full:'There isn’t enough room on the TV for that. Nothing was changed.',gone:'That isn’t on the TV anymore. Close this and open the album again.'}
+window.phoneAlbums={zoom:openZoom,get open(){return !!open||!!tune||!!songs},show(id,f){const a=groups().find(a=>a.id===id);if(a){openAlbum(a);seek=f||0;more()}},tune(id){tune={id,mode:'',list:[],pick:null};$('tuneList').replaceChildren();$('tuneNote').textContent='Asking the TV…';$('tuneBox').showModal();link.send({t:'songs',id})},paint(){listAlbums();songsMoved();if(open&&back&&busy&&link.ok&&link.state){const b=back,a=groups().find(a=>(open.id==='singles')===(a.id==='singles')&&(a.name===b.name||a.id==='singles'));if(a){openAlbum(open.id==='singles'?{...a,name:open.name}:a);back=b;$('albumNote').textContent='Back again.'}else closeAlbum()}if(open)paint()},lost(){closeTrim();closeZoom();closeTune();if(songs){songs=null;if($('songBox').open)$('songBox').close()};if(open){clearTimeout(waitT);asking=false;mode='';busy=true;back={n:Math.max(items.length,back?.n||0),y:back?back.y:body.scrollTop,name:open.name};paint();$('albumNote').textContent='Lost the TV for a moment. Finding it again…'}listAlbums()},
  hear(o){
   if(o.t==='songs')return heardSongs(o)
   if(o.t==='songlist'||o.t==='songbad')return heardSongList(o)
   if(o.t==='hushed')return heardHush(o)
   if(['spots','spot','zoomed'].includes(o.t))return heardZoom(o)
   if(o.t==='album'){if(!open||o.id!==open.id||o.at!==items.length)return;total=o.total;items.push(...o.items);$('albumGrid').append(...o.items.map(tile));clearTimeout(waitT);asking=false;if(seek&&items.some(i=>i.f===seek)){const f=seek;seek=0;picked.add(f);requestAnimationFrame(()=>$('albumGrid').querySelector(`[data-f="${f}"]`)?.scrollIntoView({block:'center'}))}paint();if(back&&items.length>=Math.min(back.n,total)){body.scrollTop=back.y;back=null;$('albumNote').textContent=''}more()}
+  if(o.t==='erased'||o.t==='unerased'){heardErase(o);return}
   if(o.t==='deepened'){heardDeep(o);return}
   if(o.t==='shifted'){busy=false;if(!open)return;if(!o.ok){$('albumNote').textContent=WHY[o.why]||'That didn’t work. Try again.';paint();return}
    const text=files(o.n)+(o.copy?' copied to ':' moved to ')+o.name+'.'+(o.had?' '+(o.had===o.n&&o.n===1?'It was':o.had+(o.had===1?' was':' were'))+' already there, so nothing was added twice.':'')

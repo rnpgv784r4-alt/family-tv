@@ -59,6 +59,22 @@ async function shift(o){
  }
  return {ok:false,why:'full'}
 }
+// Deletes from the TV for good. The last delete can be undone until the next one, or until the TV app is closed
+let undo=null
+async function erase(ids){
+ const files=list.flatMap(c=>c.recent?[]:c.files||[c]).filter(f=>ids.includes(idOf(f)));if(!files.length)return {ok:false,why:'gone'}
+ const scene=current(),playing=!s.hidden,cur=list[at],file=cur?.files?cur.files[place.get(cur)||0]:cur,was={list,parts:[],n:files.length},gone=[],kept=[]
+ for(const c of list){if(c.recent)continue;if(!c.files){if(files.includes(c))gone.push(c);continue}if(!c.files.some(f=>files.includes(f)))continue
+  was.parts.push([c,[...c.files]]);const seen=c.files[place.get(c)||0],i=place.get(c)||0;c.files=c.files.filter(f=>!files.includes(f));if(!c.files.length)gone.push(c);else{kept.push(c);place.set(c,Math.max(0,c.files.includes(seen)?c.files.indexOf(seen):Math.min(i,c.files.length-1)))}}
+ list=list.filter(c=>!gone.includes(c));settle(scene,playing,cur,file);await store(kept,gone);undo=was;return {ok:true,n:files.length}
+}
+async function unerase(){
+ const u=undo;if(!u)return {ok:false,why:'late'};undo=null;const scene=current(),playing=!s.hidden,cur=list[at],file=cur?.files?cur.files[place.get(cur)||0]:cur,back=[]
+ for(const [c,old] of u.parts){const now=list.includes(c)?c.files:[];c.files=[...old,...now.filter(f=>!old.includes(f))];back.push(c)}
+ const lost=u.list.filter(c=>!list.includes(c)&&(!c.files||u.parts.some(p=>p[0]===c)));for(const c of lost)if(!back.includes(c))back.push(c)
+ const next=[...list];for(const c of lost){const i=u.list.indexOf(c);let j=0;for(let k=i-1;k>=0;k--){const x=next.indexOf(u.list[k]);if(x>=0){j=x+1;break}}next.splice(j,0,c)}
+ list=next;settle(scene,playing,cur,file);await store(back);return {ok:stored,why:'full',n:u.n}
+}
 async function cut(o){
  const c=list.find(c=>c.recent?false:c.files?c.files.some(f=>idOf(f)===o.f):idOf(c)===o.f),f=c&&(c.files?c.files.find(f=>idOf(f)===o.f):c);if(!f||!movieFile(f))return {ok:false,why:'gone'}
  const before=f.cut;if(o.to-o.from>=.5&&o.from>=0)f.cut={from:+o.from,to:+o.to};else delete f.cut
@@ -148,6 +164,7 @@ window.albumTV={idOf,shift,async addSong(id,k,line){if(await tune(id,[...(channe
   if(o.t==='tune'){tune(o.id,o.pick).then(()=>{tell?.();line.say({...songsOf(o.id),saved:true})});return true}
   if(o.t==='spots'){spots(find(o.f),line);return true}
   if(o.t==='spots-done'){wantSpots++;queue(closeFilm);return true}
+  if(o.t==='erase'||o.t==='unerase'){(o.t==='erase'?erase([].concat(o.files||[])):unerase()).catch(()=>({ok:false})).then(r=>{tell?.();line.say({t:o.t==='erase'?'erased':'unerased',...r})});return true}
   if(o.t==='zoom'){zoom(find(o.f),o.points,o.soft).catch(()=>({ok:false})).then(r=>line.say({t:'zoomed',f:o.f,...r}));return true}
   if(o.t==='shift'){shift({...o,files:[].concat(o.files||[])}).catch(()=>({ok:false})).then(r=>{tell?.();line.say({t:'shifted',...r})});return true}
   if(o.t==='cut'){cut(o).catch(()=>({ok:false})).then(r=>line.say({t:'cut',f:o.f,...r}));return true}

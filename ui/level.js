@@ -6,18 +6,22 @@ const TARGET=-18,MOST=26,LEAST=-20
 function weights(rate){
  const shelf=()=>{const f=1681.974450955533,G=3.999843853973347,Q=.7071752369554196,K=Math.tan(Math.PI*f/rate),V=10**(G/20),W=V**.4996667741545416,a=1+K/Q+K*K;return [(V+W*K/Q+K*K)/a,2*(K*K-V)/a,(V-W*K/Q+K*K)/a,2*(K*K-1)/a,(1-K/Q+K*K)/a]}
  const pass=()=>{const f=38.13547087602444,Q=.5003270373238773,K=Math.tan(Math.PI*f/rate),a=1+K/Q+K*K;return [1,-2,1,2*(K*K-1)/a,(1-K/Q+K*K)/a]}
- return [shelf(),pass()]
+ // A small tablet speaker hardly plays anything deep, so deep sounds don't count as loud here. Without this, drum music came out far too quiet next to voices
+ const deep=Q=>{const K=Math.tan(Math.PI*300/rate),a=1+K/Q+K*K;return [1/a,-2/a,1/a,2*(K*K-1)/a,(1-K/Q+K*K)/a]}
+ return [shelf(),pass(),deep(.5412),deep(1.3066)]
 }
 // Feed sound in pieces, then ask for the result. Quiet stretches don't count, as the standard says
 function meter(rate,channels){
- const F=weights(rate),mem=Array.from({length:channels},()=>new Float64Array(4)),step=Math.round(rate/10),parts=[];let sum=0,n=0,peak=0
+ const F=weights(rate),mem=Array.from({length:channels},()=>new Float64Array(8)),step=Math.round(rate/10),parts=[];let sum=0,n=0,peak=0
  return {
   add(data,from=0,to=data[0].length){
-   const [[a0,a1,a2,a3,a4],[b0,b1,b2,b3,b4]]=F
-   while(from<to){const end=Math.min(to,from+step-n);for(let c=0;c<channels;c++){const d=data[c],m=mem[c];let [p,q,r,t]=m;for(let i=from;i<end;i++){const x=d[i],y=a0*x+p;p=a1*x-a3*y+q;q=a2*x-a4*y;const z=b0*y+r;r=b1*y-b3*z+t;t=b2*y-b4*z;sum+=z*z;const e=x<0?-x:x;if(e>peak)peak=e}m[0]=p;m[1]=q;m[2]=r;m[3]=t}
+   const [[a0,a1,a2,a3,a4],[b0,b1,b2,b3,b4],[c0,c1,c2,c3,c4],[d0,d1,d2,d3,d4]]=F
+   while(from<to){const end=Math.min(to,from+step-n);for(let c=0;c<channels;c++){const d=data[c],m=mem[c];let [p,q,r,t,g,h,j,k]=m;for(let i=from;i<end;i++){const x=d[i],y=a0*x+p;p=a1*x-a3*y+q;q=a2*x-a4*y;const z=b0*y+r;r=b1*y-b3*z+t;t=b2*y-b4*z;const u=c0*z+g;g=c1*z-c3*u+h;h=c2*z-c4*u;const w=d0*u+j;j=d1*u-d3*w+k;k=d2*u-d4*w;sum+=w*w;const e=x<0?-x:x;if(e>peak)peak=e}m[0]=p;m[1]=q;m[2]=r;m[3]=t;m[4]=g;m[5]=h;m[6]=j;m[7]=k}
     n+=end-from;from=end;if(n===step){parts.push(sum/step);sum=n=0}}
   },
   get seconds(){return parts.length/10},
+  // How loud it is every 2 seconds, so quiet stretches of a song can be lifted
+  get track(){const l=[];for(let i=0;i<parts.length;i+=20){const p=parts.slice(i,i+20),x=p.reduce((a,b)=>a+b,0)/p.length;l.push(x>0?Math.max(-70,Math.round(-.691+10*Math.log10(x))):-70)}return l},
   get result(){
    const l=[];for(let i=0;i+4<=parts.length;i++)l.push((parts[i]+parts[i+1]+parts[i+2]+parts[i+3])/4);if(!l.length&&parts.length)l.push(parts.reduce((a,b)=>a+b)/parts.length)
    const db=x=>-.691+10*Math.log10(x),mean=l=>l.reduce((a,b)=>a+b,0)/l.length,loud=l.filter(x=>x>0&&db(x)>-70);if(!loud.length)return {lufs:-99,peak:-99,most:-99}
@@ -31,7 +35,7 @@ function change(r){if(typeof r!=='object'||!r||!(r.lufs>=-60))return 0;const up=
 root.levelMath={meter,change,TARGET}
 if(typeof document==='undefined')return
 
-const KEY='family-tv-level-3',key=f=>f.name+'|'+f.size,movieOrSong=f=>f instanceof Blob&&(/^(video|audio)\//.test(f.type)||/\.(mp4|webm|m4v|mov|mp3|m4a|wav|ogg|aac|flac)$/i.test(f.name||''))
+const KEY='family-tv-level-4',key=f=>f.name+'|'+f.size,movieOrSong=f=>f instanceof Blob&&(/^(video|audio)\//.test(f.type)||/\.(mp4|webm|m4v|mov|mp3|m4a|wav|ogg|aac|flac)$/i.test(f.name||''))
 let known=new Map();try{known=new Map(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch{}
 const keep=(f,r)=>{known.delete(key(f));known.set(key(f),r);while(known.size>3000)known.delete(known.keys().next().value);try{localStorage.setItem(KEY,JSON.stringify([...known]))}catch{}}
 const on=()=>{try{return localStorage.getItem('family-tv-even')!=='off'}catch{return true}},rest=ms=>new Promise(r=>setTimeout(r,ms))
@@ -45,8 +49,13 @@ async function measure(f){
  const c=Math.min(2,sound.numberOfChannels),data=Array.from({length:c},(_,i)=>sound.getChannelData(i)),m=meter(sound.sampleRate,c)
  for(let i=0;i<sound.length;i+=48000){m.add(data,i,Math.min(sound.length,i+48000));await rest(0)}
  // One channel plays from both speakers, which sounds 3 dB louder than the standard counts it
- const r=m.result;if(c===1&&r.lufs>-70){r.lufs=+(r.lufs+3).toFixed(1);r.most=+(r.most+3).toFixed(1)}return r
+ const r=m.result;if(c===1&&r.lufs>-70){r.lufs=+(r.lufs+3).toFixed(1);r.most=+(r.most+3).toFixed(1)}if(song(f)){const up=c===1?3:0;r.track=m.track.map(x=>x+up);const i=r.track.findIndex((x,i)=>x>=r.lufs-3&&(r.track[i+1]??x)>=r.lufs-5);r.from=i>0?Math.max(0,i*2-1):0}return r
 }
+const song=f=>/^audio\//.test(f.type)||/\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(f.name||'')
+// A song's volume at one moment: its quiet stretches come up by at most 9 dB, its loudest go down by at most 4
+function gainAt(f,t){const g=gain(f);if(!f)return g;const r=known.get(key(f));if(!on()||!r?.track?.length)return g;const i=Math.floor(t/2),l=[r.track[i-1],r.track[i],r.track[i+1]].filter(x=>x>-55);if(!l.length)return g;const here=l.reduce((a,b)=>a+b)/l.length;return g*10**(Math.max(-4,Math.min(9,r.lufs-here))/20)}
+// Where a song really gets going
+const startOf=f=>known.get(key(f))?.from||0
 let line=Promise.resolve();const doing=new Map()
 function learn(f){
  if(!movieOrSong(f))return Promise.resolve();if(known.has(key(f)))return Promise.resolve(known.get(key(f)));if(doing.has(key(f)))return doing.get(key(f))
@@ -89,5 +98,5 @@ function listen(f){if(!boost)return;const mine=++live;hear(f,{ctx,tap,current:()
 function play(f){now=f;live++;apply();if(!f)return;learn(f).then(()=>{if(now===f){apply();listen(f)}})}
 // Measures everything else quietly in the background, one at a time
 async function rounds(all){for(;;){await rest(15000);if(!on())continue;for(const f of all()){if(f&&movieOrSong(f)&&!known.has(key(f))){await learn(f);await rest(4000)}}}}
-root.levelTV={hear,start(video,all){el=video;apply();rounds(all)},route,play,learn,gain,guard,loud(x){master=x;if(el)apply()},changed(){if(el)apply();if(now)play(now)},refresh(){if(!boost)route(offered);if(el)apply()},get loudness(){return master},get boosting(){return !!boost},get cleaning(){return cleaning},known:f=>known.get(key(f))}
+root.levelTV={hear,gainAt,startOf,start(video,all){el=video;apply();rounds(all)},route,play,learn,gain,guard,loud(x){master=x;if(el)apply()},changed(){if(el)apply();if(now)play(now)},refresh(){if(!boost)route(offered);if(el)apply()},get loudness(){return master},get boosting(){return !!boost},get cleaning(){return cleaning},known:f=>known.get(key(f))}
 })(typeof window==='object'?window:globalThis)

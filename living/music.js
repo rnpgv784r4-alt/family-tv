@@ -21,14 +21,15 @@ function list(){
  if(!files.length)tracks.add(new Option('Empty playlist',''))
  render()
 }
-function level(){
+function level(slow){
  // 100 on the slider means as loud as the videos
- const v=Math.pow(Number(volume.value)/100,1.6)*master*(window.levelTV?.gain(files[index])??1)*dip
- if(gain)gain.gain.setTargetAtTime(v,context.currentTime,dip<1||fading?.22:.025)
+ const v=Math.pow(Number(volume.value)/100,1.6)*master*(window.levelTV?.gainAt?.(files[index],audio.currentTime)??1)*dip
+ if(gain)gain.gain.setTargetAtTime(v,context.currentTime,dip<1||fading?.22:slow===true?.6:.025)
  else audio.volume=Math.min(1,v)
 }
+setInterval(()=>{if(!audio.paused&&dip===1&&!fading)level(true)},700)
 // Where each song was when it left, so it carries on from there next time. Nearly finished ones start over
-const spots=new Map();let dip=1,fading=false,turnT,coming=-1
+const spots=new Map();const skipIntro=()=>{try{return localStorage.getItem('family-tv-song-every')!=='0'}catch{return true}};let dip=1,fading=false,turnT,coming=-1
 function mark(){const f=files[index];if(!f||!url)return;const t=audio.currentTime,left=(audio.duration||0)-t;if(audio.ended||!(t>1)||left<12)spots.delete(songKey(f));else spots.set(songKey(f),t)}
 // The picture changed: fade this song out and bring in the next one. A single song just plays on
 function turn(){
@@ -73,11 +74,12 @@ async function start(){
    context=new Engine()
    gain=context.createGain()
    gain.gain.value=0
-   gain.connect(window.levelTV.guard(context)).connect(context.destination)
+   // The tablet's speaker can't play the deepest sounds, and they would use up all the room before anything gets louder. So they are left out
+   const thin=[.5412,1.3066].map(q=>{const f=context.createBiquadFilter();f.type='highpass';f.frequency.value=150;f.Q.value=20*Math.log10(q);return f});gain.connect(thin[0]).connect(thin[1]).connect(window.levelTV.guard(context)).connect(context.destination)
    const from=context.createMediaElementSource(audio);from.connect(gain);tap=context.createAnalyser();tap.fftSize=8192;from.connect(tap)
   }
-  level();const song=files[index];window.levelTV?.learn(song).then(()=>{if(files[index]!==song||id!==request)return;level();if(tap&&song instanceof Blob)window.levelTV.hear(song,{ctx:context,tap,current:()=>files[index]===song&&id===request,scale:()=>audio.paused||audio.muted?0:1,done:level})})
-  if(!url){audio.src=url=files[index].local||URL.createObjectURL(files[index]);const t=spots.get(songKey(files[index]));if(t)audio.currentTime=t}
+  level();const song=files[index];window.levelTV?.learn(song).then(()=>{if(files[index]!==song||id!==request)return;const from=skipIntro()?window.levelTV.startOf(song):0;if(from&&audio.currentTime<from-1)audio.currentTime=from;level();if(tap&&song instanceof Blob)window.levelTV.hear(song,{ctx:context,tap,current:()=>files[index]===song&&id===request,scale:()=>audio.paused||audio.muted?0:1,done:level})})
+  if(!url){audio.src=url=files[index].local||URL.createObjectURL(files[index]);const f=files[index];if(f instanceof Blob)await Promise.race([window.levelTV?.learn(f),new Promise(r=>setTimeout(r,2500))]);if(id!==request)return;const t=Math.max(spots.get(songKey(f))||0,skipIntro()?window.levelTV?.startOf?.(f)||0:0);if(t)audio.currentTime=t}
   if(audio.error)audio.load()
   await Promise.all([context?.resume(),audio.play()])
   if(id===request)render()
