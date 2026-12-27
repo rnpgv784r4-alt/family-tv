@@ -20,7 +20,7 @@ function wallPlan(main,others,target,movie=false,edge=false){
   const miss=Math.abs(Math.log((movie?all-main:all)/room))
   if(!(miss<=.2))return
   let cost=miss*10+.22*Math.max(0,picks.length-1)
-  for(const i of picks)cost+=.03*i+(others[i].used?.7:0)+(others[i].a>=1.2?.5:0)
+  for(const i of picks)cost+=.03*i+(others[i].used?.7:0)+(others[i].met?Math.min(2.1,.9+.3*others[i].met):0)+(others[i].a>=1.2?.5:0)
   for(const c of cols)cost+=(c.length-1)*.18
   cost+=squeeze(picks)
   if(!best||cost<best.cost)best={cost,cols:cols.map(c=>[...c])}

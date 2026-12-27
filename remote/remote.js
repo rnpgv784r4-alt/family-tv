@@ -30,7 +30,7 @@ function paint(){
  $('adjust').disabled=off||state.scene;if(off&&!$('adjustBox').hidden)closeAdjust()
  takeTimes();showRoom()
  $('tvUpdate').disabled=!on||state.canUpdate===undefined;if(!asked)$('tvUpdateNote').textContent=on&&state.canUpdate===undefined?'This TV needs one update by hand: close Family TV on the tablet and open it again.':'';else if(on)$('tvUpdateNote').textContent=/^(Update ready|Preparing)/.test(state.canUpdate)?'Updating. The TV restarts by itself…':Date.now()-asked>25e3?'The TV is up to date.':'Looking for an update…'
- for(const k of ['songs','beside']){$(k+'On').disabled=!on;$(k+'On').checked=!!state[k]}
+ for(const k of ['songs','beside','shuffle']){$(k+'On').disabled=!on||state[k]===undefined;$(k+'On').checked=!!state[k]}
  if(document.activeElement!==$('zip'))$('zip').value=state.zip||'';$('zipNote').textContent=state.zipNote||'Add a place to see the temperature on the TV.';$('zipSet').disabled=!on
  const names=JSON.stringify(state.channels)
  if($('channels').dataset.names!==names){$('channels').dataset.names=names;$('channels').replaceChildren(...state.channels.map((c,i)=>{const b=document.createElement('button');b.type='button';const n=document.createElement('span'),t=document.createElement('strong');n.textContent=String(i+1).padStart(2,'0');t.textContent=c.name;b.append(n,t);if(c.count>1){const k=document.createElement('small');k.textContent=c.count+' files';b.append(k)}b.onclick=()=>say('channel',i);return b}));draw()}
@@ -159,7 +159,7 @@ $('adjust').onclick=()=>{if(!line?.ok)return;$('thumbs').textContent='Getting th
 $('adjustDone').onclick=closeAdjust
 const setVolume=x=>{x=Math.max(0,Math.min(100,Math.round(x)));moved=Date.now();showVolume(x);if(!volumeWait)volumeWait=setTimeout(()=>{volumeWait=0;say('volume',+$('volume').value)},80)}
 $('volume').oninput=()=>setVolume(+$('volume').value);$('softer').onclick=()=>setVolume(+$('volume').value-10);$('louder').onclick=()=>setVolume(+$('volume').value+10)
-for(const k of ['songs','beside'])$(k+'On').onchange=()=>say(k,$(k+'On').checked)
+for(const k of ['songs','beside','shuffle'])$(k+'On').onchange=()=>say(k,$(k+'On').checked)
 const setZip=()=>{$('zip').blur();$('zipNote').textContent='Looking…';say('zip',$('zip').value)};$('zipSet').onclick=setZip;$('zip').onkeydown=e=>{if(e.key==='Enter')setZip()}
 // While the iPhone's photo picker is open, nothing may reload this page
 let choosing=0;for(const k of ['files','songs']){$(k).addEventListener('cancel',()=>choosing=0);$(k).addEventListener('change',()=>choosing=0)}
