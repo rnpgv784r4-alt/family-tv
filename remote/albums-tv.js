@@ -38,10 +38,10 @@ function settle(scene,playing,cur,file){
 }
 async function shift(o){
  const src=o.from==='singles'?null:channel(o.from),all=filesIn(o.from),files=all.filter(f=>o.files.includes(idOf(f)));if(!files.length)return {ok:false,why:'gone'}
- let to=o.loops?list.find(c=>c.loops)||null:o.to?channel(o.to):null;if(o.loops&&to&&to===src)return {ok:false,why:'gone'};if(o.to&&(!to?.files||to===src))return {ok:false,why:'gone'}
+ const kind=o.loops?'loops':o.demo?'demo':'';let to=kind?list.find(c=>c[kind])||null:o.to?channel(o.to):null;if(kind&&to&&to===src)return {ok:false,why:'gone'};if(o.to&&(!to?.files||to===src))return {ok:false,why:'gone'}
  const scene=current(),playing=!s.hidden,cur=list[at],file=cur?.files?cur.files[place.get(cur)||0]:cur
  const old={list,src:src&&[...src.files],to:to&&[...to.files],spot:src&&place.get(src)}
- const fresh=!to;if(fresh){let name=String(o.loops?'Loops':o.name||'New album').trim().slice(0,40)||'New album',base=name,n=2;while(list.some(c=>c.name===name))name=base+' '+n++;to={name,look:o.loops?'single':'collage',files:[],...(o.loops?{loops:true}:{})}}
+ const fresh=!to;if(fresh){let name=String(kind==='loops'?'Loops':kind?'Demo':o.name||'New album').trim().slice(0,40)||'New album',base=name,n=2;while(list.some(c=>c.name===name))name=base+' '+n++;to={name,look:kind?'single':'collage',files:[],...(kind?{[kind]:true}:{})}}
  const add=files.filter(f=>!to.files.some(x=>x.name===f.name&&x.size===f.size)).map(f=>o.copy?copyOf(f):f)
  to.files=[...to.files,...add];let gone=[]
  if(!o.copy){
@@ -146,6 +146,6 @@ window.albumTV={idOf,async addSong(id,k,line){if(await tune(id,[...(channel(id)?
   if(o.t==='zoom'){zoom(find(o.f),o.points,o.soft).catch(()=>({ok:false})).then(r=>line.say({t:'zoomed',f:o.f,...r}));return true}
   if(o.t==='shift'){shift({...o,files:[].concat(o.files||[])}).catch(()=>({ok:false})).then(r=>{tell?.();line.say({t:'shifted',...r})});return true}
   if(o.t==='cut'){cut(o).catch(()=>({ok:false})).then(r=>line.say({t:'cut',f:o.f,...r}));return true}
-  if(o.t==='show-file'){const i=list.findIndex(c=>c.files?c.files.some(f=>idOf(f)===o.f):idOf(c)===o.f);if(i>=0){const c=list[i];if(c.files){place.set(c,c.files.findIndex(f=>idOf(f)===o.f));shown.get(c)?.clear()}if(!powered)power(true);s.hidden?startChannel(i):show(i)}return true}
+  if(o.t==='show-file'){const i=list.findIndex(c=>c.files?c.files.some(f=>idOf(f)===o.f):idOf(c)===o.f);if(i>=0){const c=list[i];if(c.demo){if(!powered)power(true);if(s.hidden)startChannel(i);demoTV.start(c.files.find(f=>idOf(f)===o.f));return true}if(c.files){place.set(c,c.files.findIndex(f=>idOf(f)===o.f));shown.get(c)?.clear()}if(!powered)power(true);s.hidden?startChannel(i):show(i)}return true}
  }}
 })()

@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id),link=window.phoneLink
 let open=null,items=[],total=0,picked=new Set(),mode='',busy=false,trim=null,frameAt=null,frameBusy=false,waitT
 const files=n=>n+(n===1?' file':' files'),time=t=>{t=Math.round(t*10)/10;const m=Math.floor(t/60),x=t-m*60;return m+':'+(x<10?'0':'')+(Number.isInteger(+x.toFixed(1))?Math.round(x):x.toFixed(1))}
-const groups=()=>{const l=link.state?.channels||[],a=l.filter(c=>c.album).map(c=>({id:c.id,name:c.name,count:c.count,...(c.loops?{loops:true}:{})})),one=l.filter(c=>!c.album&&c.kind!=='scene').length;if(one)a.push({id:'singles',name:'Not in an album',count:one});return a}
+const groups=()=>{const l=link.state?.channels||[],a=l.filter(c=>c.album).map(c=>({id:c.id,name:c.name,count:c.count,...(c.loops?{loops:true}:{}),...(c.demo?{demo:true}:{})})),one=l.filter(c=>!c.album&&c.kind!=='scene').length;if(one)a.push({id:'singles',name:'Not in an album',count:one});return a}
 function listAlbums(){
  const l=link.state?.canSort&&link.ok?groups():[];$('albumsBox').hidden=!l.some(a=>a.id!=='singles');const key=JSON.stringify(l);if($('albumList').dataset.key===key)return;$('albumList').dataset.key=key
  $('unsorted').replaceChildren(...l.filter(a=>a.id==='singles').map(a=>{const b=document.createElement('button');b.type='button';b.className='line';b.innerHTML='<svg class="icon"><use href="#i-box"/></svg><strong>Unsorted media</strong>';const k=document.createElement('span');k.textContent=files(a.count);b.append(k);b.onclick=()=>openAlbum({...a,name:'Unsorted media'});return b}))
@@ -27,12 +27,12 @@ function tile(i){
  b.onclick=()=>{if(busy)return;picked.has(i.f)?picked.delete(i.f):picked.add(i.f);paint()};return b
 }
 function choose(m){
- mode=m;const all=groups(),l=all.filter(a=>a.id!==open.id&&a.id!=='singles'&&!a.loops),here=all.find(a=>a.id===open.id),films=items.filter(i=>picked.has(i.f)).every(i=>i.movie);$('sortTo').replaceChildren(...l.map(a=>new Option(a.name,a.id)),...(link.state?.canLoop&&films&&!here?.loops?[new Option('Loops (plays one video over and over)','loops')]:[]),new Option('A new album',''));$('sortNameBox').hidden=$('sortTo').value!=='';$('sortName').value=''
+ mode=m;const all=groups(),l=all.filter(a=>a.id!==open.id&&a.id!=='singles'&&!a.loops&&!a.demo),here=all.find(a=>a.id===open.id),films=items.filter(i=>picked.has(i.f)).every(i=>i.movie);$('sortTo').replaceChildren(...l.map(a=>new Option(a.name,a.id)),...(link.state?.canLoop&&films&&!here?.loops?[new Option('Loops (plays one video over and over)','loops')]:[]),...(link.state?.canDemo&&!here?.demo?[new Option('Demo (your show-off channel)','demo')]:[]),new Option('A new album',''));$('sortNameBox').hidden=$('sortTo').value!=='';$('sortName').value=''
  $('sortLabel').textContent=(m==='copy'?'Copy ':'Move ')+files(picked.size)+' to';$('sortGo').textContent=m==='copy'?'Copy':'Move';paint()
 }
 $('sortTo').onchange=()=>$('sortNameBox').hidden=$('sortTo').value!==''
 $('moveIt').onclick=()=>choose('move');$('copyIt').onclick=()=>choose('copy');$('sortCancel').onclick=()=>{mode='';paint()}
-$('sortGo').onclick=()=>{const to=$('sortTo').value,name=$('sortName').value.trim();if(!to&&!name){$('sortName').focus();$('albumNote').textContent='Give the new album a name first.';return}busy=true;$('albumNote').textContent='Saving on the TV…';link.send({t:'shift',from:open.id,to:+to||0,...(to==='loops'?{loops:true}:{}),name,files:[...picked],copy:mode==='copy'});mode='';paint()}
+$('sortGo').onclick=()=>{const to=$('sortTo').value,name=$('sortName').value.trim();if(!to&&!name){$('sortName').focus();$('albumNote').textContent='Give the new album a name first.';return}busy=true;$('albumNote').textContent='Saving on the TV…';link.send({t:'shift',from:open.id,to:+to||0,...(to==='loops'||to==='demo'?{[to]:true}:{}),name,files:[...picked],copy:mode==='copy'});mode='';paint()}
 $('showIt').onclick=()=>{link.send({t:'show-file',f:[...picked][0]});$('albumNote').textContent='Showing it on the TV.'}
 $('albumClose').onclick=closeAlbum;$('albumBox').addEventListener('cancel',e=>{e.preventDefault();closeAlbum()})
 // Trimming. The TV keeps the whole video and only plays the part between start and end

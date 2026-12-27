@@ -36,14 +36,21 @@ function guide(){
    k.textContent=c.kind==='scene'?'Living picture':c.album?link.files(c.count):c.kind==='video'?'Video':'Photo';t.className='what';t.append(s,k);lamp.className='on';b.append(n,p,t,lamp);b.onclick=()=>{jog.tick();link.do('channel',i)};r.append(b)
    if(c.album){const m=document.createElement('button');m.type='button';m.className='more';m.setAttribute('aria-label','Customize '+c.name);m.innerHTML='<svg class="icon"><use href="#i-dots"/></svg>';m.onclick=()=>customize(i);r.append(m)}
    return r})
-  $('channels').replaceChildren(...rows.filter((_,i)=>l[i].kind!=='scene'&&!l[i].loops));$('ambient').replaceChildren(...rows.filter((_,i)=>l[i].kind==='scene'));$('ambientRule').hidden=!$('ambient').children.length
+  $('channels').replaceChildren(...rows.filter((_,i)=>l[i].kind!=='scene'&&!l[i].loops&&!l[i].demo));$('ambient').replaceChildren(...rows.filter((_,i)=>l[i].kind==='scene'));$('ambientRule').hidden=!$('ambient').children.length
   if(!$('channels').children.length)$('channels').innerHTML='<p class="help">No albums on the TV yet. Add photos in Library.</p>'
  }
- const at=l.findIndex(c=>c.loops),lp=l[at];$('loopRule').hidden=$('loopHelp').hidden=!state?.canLoop;$('loopHelp').textContent=lp?'Tap one and it plays over and over.':'Pick a video in any album, tap Copy or Move, and choose Loops. It then plays over and over from here.'
- const lk=JSON.stringify([at,lp?.loops]);if($('loops').dataset.key!==lk){$('loops').dataset.key=lk;$('loops').replaceChildren(...(lp?.loops||[]).map((x,i)=>{const b=document.createElement('button'),p=document.createElement('span'),k=document.createElement('small');b.type='button';b.dataset.f=x.f;p.className='pic';p.dataset.cover=x.f;k.textContent='Loop '+(i+1);b.setAttribute('aria-label','Loop '+x.name);b.append(p,k);b.onclick=()=>{jog.tick();link.send({t:'show-file',f:x.f})};return b}));$('loopNum').textContent=lp?'CH '+String(at+1).padStart(2,'0'):''}
- for(const b of $('loops').children){b.disabled=!on;b.setAttribute('aria-pressed',String(at===state?.at&&+b.dataset.f===state.cur))}
+ strip(l,'loops','loop','Loop ',state?.canLoop,'Tap one and it plays over and over.','Pick a video in any album, tap Copy or Move, and choose Loops. It then plays over and over from here.')
+ strip(l,'demo','demo','Clip ',state?.canDemo,'Shows off what the TV can do, with your own videos in between.','Shows off what the TV can do. To add your own videos and photos, open an album, tap Copy or Move, and choose Demo.')
+ $('demoGo').hidden=!state?.canDemo;$('demoGo').disabled=!on||!!state?.demo;$('demoGo').textContent=state?.demo?'The demo is playing':'Play the demo'
  for(const r of document.querySelectorAll('.chan')){const i=+r.querySelector('.num').textContent-1,b=r.querySelector('.tune');b.disabled=!on;b.setAttribute('aria-pressed',String(i===state?.at));const m=r.querySelector('.more');if(m)m.disabled=!on}
 }
+// Loops and Demo: a row of small pictures, one for each video in them
+function strip(l,kind,id,word,can,full,none){
+ const at=l.findIndex(c=>c[kind]),c=l[at],box=$(id+'List'),key=JSON.stringify([at,c?.[kind]]);$(id+'Rule').hidden=$(id+'Help').hidden=!can;$(id+'Help').textContent=c?full:none
+ if(box.dataset.key!==key){box.dataset.key=key;$(id+'Num').textContent=c?'CH '+String(at+1).padStart(2,'0'):'';box.replaceChildren(...(c?.[kind]||[]).map((x,i)=>{const b=document.createElement('button'),p=document.createElement('span'),k=document.createElement('small');b.type='button';b.dataset.f=x.f;p.className='pic';p.dataset.cover=x.f;k.textContent=word+(i+1);b.setAttribute('aria-label','Play '+x.name);b.append(p,k);b.onclick=()=>{jog.tick();link.send({t:'show-file',f:x.f})};return b}))}
+ for(const b of box.children){b.disabled=!on;b.setAttribute('aria-pressed',String(at===state?.at&&+b.dataset.f===state.cur))}
+}
+$('demoGo').onclick=()=>link.do('demo')
 let ch=-1;lookPicker($('chanLook'),x=>link.do('lookOf',{ch,look:x}))
 function customize(i){ch=i;const c=state.channels[i];$('chanTitle').textContent=c.name;$('chanLook').hidden=!c.look||!state.canShow;if(c.look)$('chanLook').mark(c.look);$('chanBox').showModal()}
 $('chanClose').onclick=()=>$('chanBox').close();$('chanSongs').onclick=()=>{const c=state.channels[ch];$('chanBox').close();phoneAlbums.tune(c.id)};$('chanOpen').onclick=()=>{const c=state.channels[ch];$('chanBox').close();phoneAlbums.show(c.id)}

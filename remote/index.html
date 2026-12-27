@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><!-- Lee's rule: nothing goes to another company without his permission. This list is the only places the page can contact: weather and the phone introducer --><meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://api.open-meteo.com https://geocoding-api.open-meteo.com https://0.peerjs.com wss://0.peerjs.com http://127.0.0.1:* ws://127.0.0.1:*">
+<meta charset="utf-8"><!-- House rule: nothing goes to another company without his permission. This list is the only places the page can contact: weather and the phone introducer --><meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://api.open-meteo.com https://geocoding-api.open-meteo.com https://0.peerjs.com wss://0.peerjs.com http://127.0.0.1:* ws://127.0.0.1:*">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1b130e"><meta name="color-scheme" content="dark"><meta name="referrer" content="no-referrer">
 <title>Family TV phone app</title>
@@ -58,7 +58,8 @@
 
  <section id="channelsPage" class="page" aria-label="Channels" hidden>
   <h2 class="rule">Your albums</h2><div id="channels" class="guide"></div>
-  <h2 class="rule" id="loopRule" hidden>Loops<span id="loopNum"></span></h2><p class="help" id="loopHelp" hidden></p><div id="loops"></div>
+  <h2 class="rule" id="loopRule" hidden>Loops<span id="loopNum"></span></h2><p class="help" id="loopHelp" hidden></p><div id="loopList" class="strip"></div>
+  <h2 class="rule" id="demoRule" hidden>Demo<span id="demoNum"></span></h2><p class="help" id="demoHelp" hidden></p><button type="button" class="brown full" id="demoGo" hidden>Play the demo</button><div id="demoList" class="strip"></div>
   <h2 class="rule" id="ambientRule">Ambient</h2><div id="ambient" class="guide"></div>
  </section>
 

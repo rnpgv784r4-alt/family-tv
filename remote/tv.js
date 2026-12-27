@@ -28,9 +28,9 @@ const kind=c=>hasMovie(c)?'video':c.files?'album':'photo'
 const onNow=()=>list[at]?.files?list[at].files[place.get(list[at])||0]:list[at]
 function state(){
  const playing=!s.hidden
- return {t:'state',tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?at:-1,
+ return {t:'state',tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?demoTV.on?demoTV.home:at:-1,demo:playing&&demoTV.on,canDemo:true,
   paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',loud,beside:flag('beside'),songs:flag('songs'),shuffle:flag('shuffle'),even:flag('even'),music:musicTV.level100,anySongs:musicTV.any,zip:infoTV.text,zipNote:infoTV.status,wakeAt:$('wakeAt').value,sleepAt:$('sleepAt').value,canUpdate:$('offline').textContent,canAdd:true,canSort:true,canStep:true,canTune:true,songEvery,canShow:true,canLoop:true,cur:playing&&!isScene()&&list[at]?albumTV.idOf(onNow()):0,snd:playing&&!isScene()?onNow()?.snd||null:null,canSongs:musicTV.songs.length,over:!!(playing&&!isScene()&&onNow()?.hushed),film:playing&&powered&&!isScene()&&!v.hidden,sought,canZoom:canTrim,light:lightTV.state,room:room(),
-  channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,album:!!c.files,id:albumTV.idOf(c),tune:c.songs?c.songs.length:undefined,look:c.files?.length>1&&!c.loops?lookOf(c):undefined,...(c.loops?{loops:c.files.map(f=>({f:albumTV.idOf(f),name:f.name}))}:{})})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
+  channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,album:!!c.files,id:albumTV.idOf(c),tune:c.songs?c.songs.length:undefined,look:c.files?.length>1&&!c.loops&&!c.demo?lookOf(c):undefined,...(c.loops||c.demo?{[c.loops?'loops':'demo']:c.files.map(f=>({f:albumTV.idOf(f),name:f.name}))}:{})})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
 }
 // Space. Chrome always answers "10 GB free" to protect privacy, so the total is an estimate until someone types the real free space
 const SPACE='family-tv-space';let used=0,space=null
@@ -40,7 +40,7 @@ measure();setInterval(measure,15000)
 const room=()=>({used,total:Math.max(used,space?space.used+Math.max(space.free-1.5e9,space.free*.5):Math.max(1e10,used+1e9)),set:!!space})
 const actions={
  space:async g=>{if(!(g>0&&g<2000))return;await measure();space={free:g*1e9,used};try{localStorage.setItem(SPACE,JSON.stringify(space))}catch{}},
- next:()=>s.hidden?startChannel(0):go(at+1),previous:()=>s.hidden?startChannel(list.length+scenes.length-1):go(at-1),
+ next:()=>{demoTV.stop();s.hidden?startChannel(0):go(at+1)},previous:()=>{demoTV.stop();s.hidden?startChannel(list.length+scenes.length-1):go(at-1)},demo:()=>{if(!powered)power(true);if(s.hidden)startChannel(Math.max(0,list.findIndex(c=>c.demo)));if(!demoTV.on)demoTV.start()},
  step,wind,lookOf:x=>setLook(list[x?.ch],x?.look),songEvery:x=>setSongEvery(Number(x)),
  over:x=>{const c=list[at];if(s.hidden||isScene()||v.hidden||!c)return;setHushed(c,[c.files?c.files[place.get(c)||0]:c],!!x)},
  channel:n=>{if(Number.isInteger(n)&&n>=0&&n<list.length+scenes.length)s.hidden?startChannel(n):go(n)},
@@ -102,7 +102,7 @@ function arrive(line){
   if(o.t==='photos-done'){letGo();tell();return}
   if(o.t==='do'){if(Object.hasOwn(actions,o.do))actions[o.do](o.value);tell();return}
   if(o.t==='watch'){previewTV.watch(line,!!o.on);return}
-  if(o.t==='cover'){previewTV.cover(line,o.id,list.find(c=>albumTV.idOf(c)===o.id)||list.find(c=>c.loops)?.files.find(f=>albumTV.idOf(f)===o.id));return}
+  if(o.t==='cover'){previewTV.cover(line,o.id,list.find(c=>albumTV.idOf(c)===o.id)||list.filter(c=>c.loops||c.demo).flatMap(c=>c.files).find(f=>albumTV.idOf(f)===o.id));return}
   if(albumTV.hear(o,line,tell))return
   if(o.t==='file')busy=busy.then(async()=>{
    if(!albums.has(o.album))albums.set(o.album,{id:o.album,name:String(o.name||'From my phone').slice(0,40),fresh:[],ids:[],saved:new Set(),channel:Number.isInteger(o.into)?[list[o.into],...list].find(c=>c?.files&&c.name.slice(0,40)===String(o.name).slice(0,40))||null:null,look:o.look})
