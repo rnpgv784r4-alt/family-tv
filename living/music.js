@@ -48,8 +48,15 @@ function detach(){
 // An album can have its own songs, and those play nowhere else. picked: the keys of this album's songs, or null for the shared ones. taken: songs that belong to some album
 const songKey=f=>f.name+'|'+(f.size||0)
 let picked=null,taken=[]
+// Tags say what a song is like. When the picture asks for one, songs with that tag play, then songs without any tag, then whatever there is
+const TAGKEY='family-tv-song-tags';let tags={},want='';try{tags=JSON.parse(localStorage.getItem(TAGKEY))||{}}catch{}
+const tagOf=f=>tags[songKey(f)]||'',fitting=l=>{if(!want)return l;const a=l.filter(f=>tagOf(f)===want);if(a.length)return a;const b=l.filter(f=>!tagOf(f));return b.length?b:l}
+function tag(k,t){if(t)tags[k]=t;else delete tags[k];try{localStorage.setItem(TAGKEY,JSON.stringify(tags))}catch{}suit()}
+// The picture changed kind: keep a song that fits, otherwise fade to one that does
+function suit(){if(!files.length||!enabled||allowed().includes(files[coming>=0?coming:index]))return;if(audio.paused){const n=after(index);if(n>=0&&n!==index){detach();index=n;render();if(wanted&&!hushed)start()}}else turn()}
+function mood(t){t=t||'';if(t===want)return;want=t;suit()}
 const shared=()=>files.filter(f=>!taken.includes(songKey(f)))
-const allowed=()=>picked===null?shared():picked.length?(l=>l.length?l:shared())(files.filter(f=>picked.includes(songKey(f)))):[]
+const allowed=()=>fitting(pool()),pool=()=>picked===null?shared():picked.length?(l=>l.length?l:shared())(files.filter(f=>picked.includes(songKey(f)))):[]
 const after=i=>{const l=allowed();if(!l.length)return -1;for(let k=1;k<=files.length;k++){const j=(i+k)%files.length;if(l.includes(files[j]))return j}return -1}
 function only(keys,others=[]){
  keys=Array.isArray(keys)?keys:null;if(JSON.stringify([keys,others])===JSON.stringify([picked,taken]))return
@@ -157,6 +164,7 @@ const advanceFrom=i=>{const n=after((i+files.length)%Math.max(1,files.length));i
 function sample(k){const i=files.findIndex(f=>songKey(f)===k);if(i<0)return;detach();index=i;spots.delete(k);enabled=true;hushed=false;wanted=true;url=files[i].local||URL.createObjectURL(files[i]);audio.src=url;start()}
 function leave(){detach();const n=after(files.length-1);if(n>=0)index=n;render()}
 window.musicTV={
+ tagOf,tag,mood,get want(){return want},
  add,only,songKey,test,remove,sample,leave,turn,get at(){return audio.currentTime},
  // Songs picked on the phone should play, even after Pause was tapped in the playlist
  wish(){wanted=true},get now(){return audio.paused?null:files[index]?.name},

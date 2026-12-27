@@ -62,7 +62,15 @@ const UPDATE='The TV needs its update first. Tap Done, then Settings, About and 
 let songs=null,sure='',songN=-1
 $('openSongs').onclick=()=>{songs={list:[],bad:new Set(),now:null};sure='';$('songList').replaceChildren();$('songNote').textContent=!link.ok?'Not connected to the TV.':link.state?.canSongs===undefined?UPDATE:'Asking the TV…';$('songBox').showModal();if(link.state?.canSongs!==undefined){songN=link.state.canSongs;link.send({t:'songlist'})}}
 const closeSongs=()=>{if(!songs)return;if(songs.now)link.send({t:'song-play',k:null});songs=null;if($('songBox').open)$('songBox').close()};$('songClose').onclick=closeSongs;$('songBox').addEventListener('cancel',e=>{e.preventDefault();closeSongs()})
+const TAGNAMES=[['','No tag'],['intense','Intense'],['upbeat','Upbeat'],['soft','Soft']],KINDNAMES=[['city','City'],['nature','Nature, or a lot of green'],['kids','Little kids'],['other','Everything else']]
+function paintMoods(){
+ const can=!!songs.rules;$('moodBox').hidden=!can;if(!can)return;$('moodOn').checked=songs.on;const n=songs.list.filter(x=>x.tag).length;$('moodSum').textContent=!songs.on?'Off':n?n+' tagged':'No tags yet'
+ if(!$('moodRules').children.length)$('moodRules').append(...KINDNAMES.map(([k,name])=>{const l=document.createElement('label'),t=document.createElement('span'),e=document.createElement('select');l.className='rule-row';t.textContent=name;e.dataset.kind=k;e.append(...TAGNAMES.map(([v,x])=>new Option(v?x:'Any song',v)));e.onchange=()=>link.send({t:'mood-rule',kind:k,tag:e.value});l.append(t,e);return l}))
+ for(const e of $('moodRules').querySelectorAll('select')){e.value=songs.rules[e.dataset.kind]||'';e.disabled=!songs.on}
+}
+$('moodOn').onchange=()=>link.send({t:'mood-rule',on:$('moodOn').checked})
 function paintSongs(){
+ paintMoods()
  const albums=(link.state?.channels||[]).filter(c=>c.album)
  $('songList').replaceChildren(...songs.list.map(x=>{
   const d=document.createElement('div'),n=document.createElement('strong'),p=document.createElement('button'),r=document.createElement('div'),s=document.createElement('select'),del=document.createElement('button');d.className='song';d.dataset.k=x.k;n.textContent=x.name
@@ -71,9 +79,9 @@ function paintSongs(){
   s.setAttribute('aria-label','Where '+x.name+' plays');s.append(new Option('Shared songs','0'),...albums.map(a=>new Option('Only '+a.name,a.id)));if(x.albums.length>1)s.append(new Option(x.albums.length+' albums','many'));s.value=x.albums.length>1?'many':String(x.albums[0]||0)
   s.onchange=()=>{if(s.value==='many')return;$('songNote').textContent='Saving on the TV…';songs.said=s.value==='0'?'Saved. It’s a shared song now.':'Saved. It plays only with '+s.selectedOptions[0].text.slice(5)+'.';link.send({t:'song-to',k:x.k,id:+s.value})}
   del.textContent=sure===x.k?'Delete for good?':'Delete';del.classList.toggle('sure',sure===x.k);del.hidden=x.fixed;del.onclick=()=>{if(sure!==x.k){sure=x.k;$('songNote').textContent='Tap again to delete '+x.name+' from the TV.';paintSongs();return}sure='';songs.said='Deleted '+x.name+'.';link.send({t:'song-del',k:x.k})}
-  r.className='row';r.append(s,del);d.append(n,p,r);return d}))
+  const tg=document.createElement('select');tg.className='tag';tg.setAttribute('aria-label','What '+x.name+' is like');tg.append(...TAGNAMES.map(([v,n])=>new Option(n,v)));tg.value=x.tag||'';tg.hidden=x.tag===undefined;tg.onchange=()=>{songs.said=tg.value?'Saved. '+x.name+' is tagged '+tg.selectedOptions[0].text+'.':'Saved. The tag is gone.';link.send({t:'song-tag',k:x.k,tag:tg.value})};r.className='row';r.append(s,tg,del);d.append(n,p,r);return d}))
 }
-function heardSongList(o){if(!songs)return;if(o.t==='songbad'){songs.bad=new Set(o.bad);paintSongs();if(o.bad.length)$('songNote').textContent=o.bad.length+(o.bad.length===1?' song can’t play here.':' songs can’t play here.')+' You can delete '+(o.bad.length===1?'it.':'them.');return}songs.list=o.list;songs.now=o.now;if(songs.said||!/^(Saved|Deleted)/.test($('songNote').textContent))$('songNote').textContent=songs.said||(o.list.length?'':'No songs on the TV yet.');songs.said='';paintSongs()}
+function heardSongList(o){if(!songs)return;if(o.t==='songbad'){songs.bad=new Set(o.bad);paintSongs();if(o.bad.length)$('songNote').textContent=o.bad.length+(o.bad.length===1?' song can’t play here.':' songs can’t play here.')+' You can delete '+(o.bad.length===1?'it.':'them.');return}songs.list=o.list;songs.now=o.now;songs.rules=o.rules;songs.on=o.on;if(songs.said||!/^(Saved|Deleted)/.test($('songNote').textContent))$('songNote').textContent=songs.said||(o.list.length?'':'No songs on the TV yet.');songs.said='';paintSongs()}
 function songsMoved(){if(songs&&link.state?.canSongs!==undefined&&link.state.canSongs!==songN){songN=link.state.canSongs;link.send({t:'songlist'})}}
 document.getElementById('songs').addEventListener('change',()=>{if(songs)songs.said='',$('songNote').textContent='Sending. New songs show up here as they arrive. Keep this app open.'})
 // Songs for this album. Every tap is saved right away

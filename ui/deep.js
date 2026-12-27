@@ -50,5 +50,5 @@ let frames=0,fine=1
 // How strong: how far the viewpoint moves sideways and leans in. The photo is shown a touch larger so its edges never come into view
 const POWER={soft:[.026,.05],normal:[.046,.12],strong:[.066,.18]};let power='normal';try{const x=localStorage.getItem('family-tv-deep-power');if(POWER[x])power=x}catch{}
 function view(x,y,l){const [side,lean]=POWER[power];gl.uniform1f(uR,1.02+side*1.15+lean*.05);gl.uniform2f(u,x*side,y*side*.24);gl.uniform1f(uL,l*lean);gl.drawArrays(gl.TRIANGLES,0,3)}
-window.deepTV={still(x,y=0,l=0){cancelAnimationFrame(raf);view(x,y,l)},get power(){return power},set power(x){power=x;try{localStorage.setItem('family-tv-deep-power',x)}catch{}},show,hide,map,get note(){return dead?'This device can’t show 3D photos.':note||(said==='on'?'3D is on now. Watch the TV: near things move more than far ones.':said)},get on(){return !!c&&!c.hidden},get frames(){return frames}}
+window.deepTV={file:n=>big(BIG[n]||n),still(x,y=0,l=0){cancelAnimationFrame(raf);view(x,y,l)},get power(){return power},set power(x){power=x;try{localStorage.setItem('family-tv-deep-power',x)}catch{}},show,hide,map,get note(){return dead?'This device can’t show 3D photos.':note||(said==='on'?'3D is on now. Watch the TV: near things move more than far ones.':said)},get on(){return !!c&&!c.hidden},get frames(){return frames}}
 })()

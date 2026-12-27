@@ -31,6 +31,7 @@ window.extrasTV={now,where,recent,
   if(o.t==='add')return back(add(o.now?now():find(o.f),o.to==='demo'?'demo':'loops').then(async r=>{if(o.page)setTimeout(()=>line.say(demo()),0);return r}),{t:'added',to:o.to})
   if(o.t==='drop')return back(drop(list.find(c=>c[o.from])?.files.find(f=>id(f)===o.f),o.from==='demo'?'demo':'loops').then(r=>{if(o.page)setTimeout(()=>line.say(demo()),0);return r}),{t:'dropped',from:o.from})
   if(o.t==='deep')return back(deep(o.now?[id(now()||{})]:[].concat(o.files||[]),!!o.on),{t:'deepened',files:o.files||[],on:!!o.on})
+  if(o.t==='mood'){const f=now();if(f&&(o.kind===''||moodTV.KINDS.includes(o.kind))){if(o.kind)f.mood=o.kind;else delete f.mood;moodAgain();store(homeOf(list[at],f))}tell();return true}
   if(o.t==='loop-set'){const c=list.find(c=>c.loops);if(c){if(o.files)setLoops(c,c.files.filter(f=>[].concat(o.files).includes(id(f))));if(o.play&&(s.hidden||!powered||list[at]!==c||demoTV.on)){if(!powered)power(true);place.delete(c);const i=list.indexOf(c);s.hidden?startChannel(i):show(i)}else if(o.play&&v.paused)play()}tell();return true}
   if(o.t==='demo-page'){if(o.more)skip++;line.say(demo());return true}
   if(o.t==='demo-set'){demoTV.set(o);line.say(demo());return true}

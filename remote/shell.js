@@ -79,7 +79,9 @@ $('loopThis').onclick=()=>$('toLoops').onclick()
 for(const [k,to] of [['toLoops','loops'],['toDemo','demo']])$(k).onclick=()=>{jog.tick();if(to==='loops'&&state?.inLoops)return seeLoop();sayAdd('Saving on the TV…');link.send({t:'add',now:true,to})}
 $('deepOn').onchange=()=>{deepT=Date.now();jog.tick();link.send({t:'deep',now:true,on:$('deepOn').checked})};let deepT=0
 for(const b of $('deepPower').children)b.onclick=()=>{jog.tick();link.do('deepPower',b.dataset.power)}
-function nowPart(s){
+const KIND={city:'City',nature:'Nature',kids:'Little kids',other:'Something else'};let moodT=0;$('moodKind').onchange=()=>{moodT=Date.now();link.send({t:'mood',kind:$('moodKind').value})}
+function moodPart(s){const m=s.mood;$('moodNow').hidden=!m;if(!m)return;if(Date.now()-moodT>1500&&document.activeElement!==$('moodKind'))$('moodKind').value=m.mine?m.kind:'';$('moodKind').options[0].textContent=!m.mine&&m.kind?KIND[m.kind]+' (picked by the TV)':'Let the TV decide';$('moodSaid').textContent=m.note||(!m.kind?'Still looking at it…':m.tag?'Plays songs tagged '+m.tag[0].toUpperCase()+m.tag.slice(1)+'.':'Any song can play.')}
+function nowPart(s){moodPart(s);
  const can=on&&!!s.canMore&&!!s.cur;$('nowBox').hidden=!can;const mine=can&&s.film&&s.home!==undefined&&(!snd||snd.f===s.cur);$('placeBox').hidden=!mine;for(const k of ['toLoops','loopThis'])$(k).textContent=s.inLoops?'See it in Loops':'Add to Loops';$('homeThis').hidden=!s.home;if(!can)return;$('nowWhat').textContent=s.film?'This video':'This photo';$('deepRow').hidden=s.film;$('deepBox').hidden=s.film||!s.deepNote||!s.deepPower;for(const b of $('deepPower').children)b.setAttribute('aria-pressed',String(b.dataset.power===s.deepPower));$('toLoops').hidden=!s.film;if(Date.now()-deepT>1500)$('deepOn').checked=!!s.deep
 }
 function heardAdd(o){
