@@ -1,7 +1,7 @@
 // Evens out the volume. Every video and song is measured once for how loud it sounds (the broadcast standard, ITU-R BS.1770),
 // then played louder or softer so they all match. The files aren't changed, and measuring happens on this device.
 (root=>{
-const TARGET=-18,MOST=18,LEAST=-20
+const TARGET=-18,MOST=26,LEAST=-20
 // The two filters of the standard: what the ear hears best counts most
 function weights(rate){
  const shelf=()=>{const f=1681.974450955533,G=3.999843853973347,Q=.7071752369554196,K=Math.tan(Math.PI*f/rate),V=10**(G/20),W=V**.4996667741545416,a=1+K/Q+K*K;return [(V+W*K/Q+K*K)/a,2*(K*K-V)/a,(V-W*K/Q+K*K)/a,2*(K*K-1)/a,(1-K/Q+K*K)/a]}
@@ -20,16 +20,18 @@ function meter(rate,channels){
   get seconds(){return parts.length/10},
   get result(){
    const l=[];for(let i=0;i+4<=parts.length;i++)l.push((parts[i]+parts[i+1]+parts[i+2]+parts[i+3])/4);if(!l.length&&parts.length)l.push(parts.reduce((a,b)=>a+b)/parts.length)
-   const db=x=>-.691+10*Math.log10(x),mean=l=>l.reduce((a,b)=>a+b,0)/l.length,loud=l.filter(x=>x>0&&db(x)>-70);if(!loud.length)return {lufs:-99,peak:-99}
-   const gate=db(mean(loud))-10,kept=loud.filter(x=>db(x)>gate);return {lufs:+db(mean(kept)).toFixed(1),peak:+(20*Math.log10(Math.max(peak,1e-5))).toFixed(1)}
+   const db=x=>-.691+10*Math.log10(x),mean=l=>l.reduce((a,b)=>a+b,0)/l.length,loud=l.filter(x=>x>0&&db(x)>-70);if(!loud.length)return {lufs:-99,peak:-99,most:-99}
+   const gate=db(mean(loud))-10,kept=loud.filter(x=>db(x)>gate);// "most" is how loud it is for most of the time, whatever a few bangs do
+   const order=loud.map(db).sort((a,b)=>a-b);return {most:+order[Math.floor((order.length-1)*.7)].toFixed(1),lufs:+db(mean(kept)).toFixed(1),peak:+(20*Math.log10(Math.max(peak,1e-5))).toFixed(1)}
   }}
 }
-// How much to turn it up or down, in dB. Near silence is left alone, and short loud peaks limit the boost
-function change(r){if(typeof r!=='object'||!r||!(r.lufs>=-55))return 0;const up=TARGET-r.lufs;return up<=0?Math.max(LEAST,up):Math.max(0,Math.min(up,MOST,7-r.peak))}
+// How much to turn it up or down, in dB. Near silence is left alone. A quiet video with a few loud pops, like fireworks,
+// is raised to suit the quiet part, and the guard below holds the pops back
+function change(r){if(typeof r!=='object'||!r||!(r.lufs>=-60))return 0;const up=TARGET-Math.min(r.lufs,(r.most??r.lufs)+3);return up<=0?Math.max(LEAST,up):Math.min(up,MOST)}
 root.levelMath={meter,change,TARGET}
 if(typeof document==='undefined')return
 
-const KEY='family-tv-level-2',key=f=>f.name+'|'+f.size,movieOrSong=f=>f instanceof Blob&&(/^(video|audio)\//.test(f.type)||/\.(mp4|webm|m4v|mov|mp3|m4a|wav|ogg|aac|flac)$/i.test(f.name||''))
+const KEY='family-tv-level-3',key=f=>f.name+'|'+f.size,movieOrSong=f=>f instanceof Blob&&(/^(video|audio)\//.test(f.type)||/\.(mp4|webm|m4v|mov|mp3|m4a|wav|ogg|aac|flac)$/i.test(f.name||''))
 let known=new Map();try{known=new Map(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch{}
 const keep=(f,r)=>{known.delete(key(f));known.set(key(f),r);while(known.size>3000)known.delete(known.keys().next().value);try{localStorage.setItem(KEY,JSON.stringify([...known]))}catch{}}
 const on=()=>{try{return localStorage.getItem('family-tv-even')!=='off'}catch{return true}},rest=ms=>new Promise(r=>setTimeout(r,ms))
@@ -42,7 +44,7 @@ async function measure(f){
  const c=Math.min(2,sound.numberOfChannels),data=Array.from({length:c},(_,i)=>sound.getChannelData(i)),m=meter(sound.sampleRate,c)
  for(let i=0;i<sound.length;i+=48000){m.add(data,i,Math.min(sound.length,i+48000));await rest(0)}
  // One channel plays from both speakers, which sounds 3 dB louder than the standard counts it
- const r=m.result;if(c===1&&r.lufs>-70)r.lufs=+(r.lufs+3).toFixed(1);return r
+ const r=m.result;if(c===1&&r.lufs>-70){r.lufs=+(r.lufs+3).toFixed(1);r.most=+(r.most+3).toFixed(1)}return r
 }
 let line=Promise.resolve();const doing=new Map()
 function learn(f){
@@ -70,7 +72,7 @@ async function hear(f,part){
  while(part.current()&&on()){
   await rest(100);if(!part.current())return;const n=Math.min(tap.fftSize,Math.round((ctx.currentTime-last)*ctx.sampleRate)),y=part.scale();last=ctx.currentTime;if(y<.03||n<=0)continue
   tap.getFloatTimeDomainData(b[0]);const k=1/y;for(let i=tap.fftSize-n;i<tap.fftSize;i++)b[0][i]*=k;m.add(b,tap.fftSize-n,tap.fftSize)
-  if(m.seconds>=saved+5){saved=m.seconds;const x=m.result;if(x.lufs>-70){x.lufs=+(x.lufs+3).toFixed(1);known.set(key(f),x);part.done();if(saved>=30)keep(f,x);if(saved>=180)return}}
+  if(m.seconds>=saved+5){saved=m.seconds;const x=m.result;if(x.lufs>-70){x.lufs=+(x.lufs+3).toFixed(1);x.most=+(x.most+3).toFixed(1);known.set(key(f),x);part.done();if(saved>=30)keep(f,x);if(saved>=180)return}}
  }
 }
 function listen(f){if(!boost)return;const mine=++live;hear(f,{ctx,tap,current:()=>mine===live&&now===f,scale:()=>el.paused||el.muted?0:el.volume,done:apply})}
