@@ -128,3 +128,4 @@ dialog{color:var(--ivory)}dialog::backdrop{background:#000b}.sheet{width:min(620
 details.inner{border:1px solid #6e573766;border-radius:10px;background:#1c1a18;padding:0 12px;margin:12px 0}details.inner>summary{min-height:50px;font-size:16px}
 .line.danger{color:#ff9a7a;justify-content:flex-start}.line.danger.sure{background:var(--red);color:#fff;border-radius:9px;padding-inline:14px}
 #albumRule{margin-top:22px}#addNote{position:sticky;bottom:0;margin:12px 0 0;padding:11px 14px;border-radius:9px;background:#141211;box-shadow:0 0 0 1px #6e5737,0 -6px 14px #0007;font-weight:600}#addNote:empty{display:none}
+#songNow{border-bottom:1px solid #ffffff12;padding:6px 0 14px}#songSaid{color:var(--sub);font-size:15.5px;line-height:1.4}#songGo{margin-top:12px}

@@ -92,6 +92,7 @@
    <p id="pictureNote" class="help" hidden>Pick a channel first.</p>
    <div id="nowBox">
     <div id="nowHead"><span class="pic" id="nowPic"></span><p><strong id="nowWhat"></strong><small id="nowFrom"></small></p></div>
+    <div id="songNow" hidden><p id="songSaid" role="status"></p><button type="button" class="brown full" id="songGo" hidden>Start the music</button></div>
     <details name="adj" id="adjSound"><summary>Sound<span id="sumLoud"></span></summary><div class="in">
      <label for="soundGain" class="ask-label">How loud: <b id="soundSaid"></b></label><div class="range-row"><input id="soundGain" type="range" min="-12" max="12" step="1" value="0"></div>
      <details class="inner" id="noiseBox"><summary>Background noise<span id="noiseSaid"></span></summary><div class="in"><div class="four" id="soundClean" role="group" aria-label="Remove background noise"><button type="button" data-clean="0">Leave it</button><button type="button" data-clean="1">Light</button><button type="button" data-clean="2">Medium</button><button type="button" data-clean="3">Strong</button></div>

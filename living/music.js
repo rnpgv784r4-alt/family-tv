@@ -48,6 +48,9 @@ function detach(){
 }
 // An album can have its own songs, and those play nowhere else. picked: the keys of this album's songs, or null for the shared ones. taken: songs that belong to some album
 const songKey=f=>f.name+'|'+(f.size||0)
+// A song that wouldn't play is passed over for ten minutes, so one bad file never stops the music
+const passed=new Map(),plays=f=>!(Date.now()-passed.get(songKey(f))<6e5);let blocked=false
+function pass(f){passed.set(songKey(f),Date.now());detach();const n=after(index);if(n<0)return render('Unable to play this file. Try Next or choose another MP3.');index=n;render();start()}
 let picked=null,taken=[]
 // Tags say what a song is like. When the picture asks for one, songs with that tag play, then songs without any tag, then whatever there is
 const TAGKEY='family-tv-song-tags';let tags={},want='';try{tags=JSON.parse(localStorage.getItem(TAGKEY))||{}}catch{}
@@ -57,7 +60,7 @@ function tag(k,t){if(t)tags[k]=t;else delete tags[k];try{localStorage.setItem(TA
 function suit(){if(!files.length||!enabled||allowed().includes(files[coming>=0?coming:index]))return;if(audio.paused){const n=after(index);if(n>=0&&n!==index){detach();index=n;render();if(wanted&&!hushed)start()}}else turn()}
 function mood(t){t=t||'';if(t===want)return;want=t;suit()}
 const shared=()=>files.filter(f=>!taken.includes(songKey(f)))
-const allowed=()=>fitting(pool()),pool=()=>picked===null?shared():picked.length?(l=>l.length?l:shared())(files.filter(f=>picked.includes(songKey(f)))):[]
+const allowed=()=>fitting(pool().filter(plays)),pool=()=>picked===null?shared():picked.length?(l=>l.length?l:shared())(files.filter(f=>picked.includes(songKey(f)))):[]
 const after=i=>{const l=allowed();if(!l.length)return -1;for(let k=1;k<=files.length;k++){const j=(i+k)%files.length;if(l.includes(files[j]))return j}return -1}
 function only(keys,others=[]){
  keys=Array.isArray(keys)?keys:null;if(JSON.stringify([keys,others])===JSON.stringify([picked,taken]))return
@@ -74,6 +77,7 @@ async function start(){
    context=new Engine()
    gain=context.createGain()
    gain.gain.value=0
+   context.addEventListener('statechange',()=>{if(context.state!=='running'&&enabled&&!audio.paused)context.resume().catch(()=>{})})
    // The tablet's speaker can't play the deepest sounds, and they would use up all the room before anything gets louder. So they are left out
    const thin=[.5412,1.3066].map(q=>{const f=context.createBiquadFilter();f.type='highpass';f.frequency.value=150;f.Q.value=20*Math.log10(q);return f});gain.connect(thin[0]).connect(thin[1]).connect(window.levelTV.guard(context)).connect(context.destination)
    const from=context.createMediaElementSource(audio);from.connect(gain);tap=context.createAnalyser();tap.fftSize=8192;from.connect(tap)
@@ -82,12 +86,14 @@ async function start(){
   if(!url){audio.src=url=files[index].local||URL.createObjectURL(files[index]);const f=files[index];if(f instanceof Blob)await Promise.race([window.levelTV?.learn(f),new Promise(r=>setTimeout(r,2500))]);if(id!==request)return;const t=Math.max(spots.get(songKey(f))||0,skipIntro()?window.levelTV?.startOf?.(f)||0:0);if(t)audio.currentTime=t}
   if(audio.error)audio.load()
   await Promise.all([context?.resume(),audio.play()])
+  if(blocked){blocked=false;window.message?.('')}
   if(id===request)render()
  }catch(e){
   if(id!==request)return
   audio.pause()
-  if(e.name!=='NotAllowedError')wanted=false
-  render(e.name==='NotAllowedError'?'Tap Play to resume.':'Unable to play this file. Try Next or choose another MP3.')
+  if(e.name==='NotAllowedError'){blocked=true;render('Tap Play to resume.');if(!hushed&&!document.getElementById('screen')?.hidden)window.message?.('Tap the screen once for music',true)}
+  else if(e.name==='AbortError')render()
+  else pass(files[index])
  }
 }
 function choose(i,resume){
@@ -99,6 +105,7 @@ function choose(i,resume){
 function advance(){
  const n=after(index);if(enabled&&n>=0)choose(n,true)
 }
+audio.onerror=()=>{if(audio.error&&url&&enabled&&!audio.paused)pass(files[index])}
 audio.onended=()=>{if(audio.ended)advance()}
 audio.onpause=()=>{if(audio.paused&&!audio.error&&!audio.ended)render()}
 for(const button of launchers)button.onclick=()=>panel.showModal()
@@ -175,6 +182,8 @@ window.musicTV={
  loud(x){master=x;level()},level,balance,get level100(){return Number(volume.value)},get songs(){return files},
  wake(){if(wanted&&audio.paused)start()},
  get any(){return files.length>0},get playing(){return !audio.paused},
+ // Why it's silent, so the phone can say so
+ get why(){return !files.length?'none':!wanted?'stopped':picked&&!picked.length?'album':blocked?'tap':!audio.paused&&!audio.error?audio.muted?'muted':!master||!Number(volume.value)?'zero':'':pool().length&&!pool().some(plays)?'bad':''},
  active(on,quietly=false){
   if(on&&enabled&&wanted&&!audio.paused&&!quietly)return
   hushed=quietly;enabled=on

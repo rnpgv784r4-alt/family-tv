@@ -7,7 +7,7 @@ let state=null,on=false,page='remote',lastAt=null,watching=false
 function shot(o){
  const pic=$('shot'),say=t=>{$('shotEmpty').textContent=t;$('shotEmpty').hidden=!t;pic.hidden=!!t}
  if(o.kind==='menu')say('TV menu');else if(o.kind==='off')say('Picture off');else{say('');const src=o.kind==='scene'?art(o.scene):o.pic;if(pic.getAttribute('src')!==src)pic.src=src}
- $('shotKind').hidden=o.kind!=='video';$('shotKind').textContent='Still from the video';if(!hiss)return;clearTimeout(hiss);hiss=setTimeout(quiet,140)
+ if(state)musicPart(state);if(!hiss)return;clearTimeout(hiss);hiss=setTimeout(quiet,140)
 }
 const snow=$('static'),g=snow.getContext('2d');let hiss=0,raf=0
 function quiet(){clearTimeout(hiss);hiss=0;cancelAnimationFrame(raf);snow.hidden=true}
@@ -95,6 +95,11 @@ function heardErase(o){
 }
 const time=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 let curWas=null
+// Music with photos: what plays, or why it's quiet
+const WHY={none:'No songs on the TV yet. Add some in Library.',stopped:'The music was paused on the TV.',album:'This album is set to No music. Change it in Library, in the album.',tap:'Tap the TV’s screen once. After a restart it stays silent until someone touches it.',muted:'The TV is muted.',zero:'The volume is all the way down.',bad:'The TV can’t play these songs. Try another file.',off:'Songs with photos is switched off.',paused:'The TV is paused.'},SHORT={tap:'No music. Tap the TV once',muted:'Muted',stopped:'Music is paused',zero:'Volume is off',bad:'These songs won’t play'}
+$('songGo').onclick=()=>{jog.tick();link.do('startMusic')}
+function musicPart(s){const w=s.music_;$('songNow').hidden=w==null;if(w!=null){$('songSaid').textContent=w?'♫ '+WHY[w]:s.song?'♫ '+s.song:'♫ Starting…';$('songGo').hidden=!['stopped','muted','zero','off','paused'].includes(w)}
+ const t=s.film?'Still from the video':SHORT[w]||'';$('shotKind').textContent=t;$('shotKind').hidden=!t||$('shot').hidden}
 function nowPart(s){
  moodPart(s);const can=on&&!!s.canMore&&!!s.cur,film=!!s.film,c=s.channels[s.at];$('nowBox').hidden=!can
  $('albumRule').hidden=!can;$('sumLook').textContent=LOOK[c?.look]||'';if(!can)return
@@ -182,7 +187,7 @@ window.shell={covers,volume,adjust,
  paint(s,x){state=s;on=x;if(!s||!x){$('shotEmpty').textContent=x?'':'Not connected';if(!x){$('shotEmpty').hidden=false;$('shot').hidden=true;$('shotKind').hidden=true}}
   const gone=!on||!s||s.at<0||!s.powered;for(const k of ['sleepIt','pictureIt']){$(k).querySelector('input').disabled=gone;$(k).classList.toggle('off',gone)}
   if(s){if(lastAt!==null&&s.at!==lastAt&&s.at>=0&&lastAt>=0&&!hiss)fuzz();lastAt=s.at;if(on&&!s.canShow){$('shotEmpty').textContent='Update the TV to see its picture here';$('shotEmpty').hidden=false}}
-  guide();if(s){sums();nowPart(s);smooth(s)}watch();covers()},
+  guide();if(s){sums();musicPart(s);nowPart(s);smooth(s)}watch();covers()},
  pressed(d){if(d==='next'||d==='previous'){jog.tick();if(on)fuzz()}else jog.tick()},
  page(p){page=p;watch();setTimeout(covers,50)},
  hear(o){if(o.t==='shot'){shot(o);return true}if(o.t==='cover'){clearTimeout(askT);have.set(o.id,o.pic||'');asked=null;covers();return true}if(o.t==='sounded'){phoneAlbums.sounded(o.f,o.snd);return true}if((o.t==='erased'||o.t==='unerased')&&heardErase(o))return true;if(o.t==='added'){heardAdd(o);return true}if(o.t==='demo'){if(demo){Object.assign(demo,o);if($('demoNote').textContent==='Asking the TV…'||$('demoNote').textContent==='Saving on the TV…')$('demoNote').textContent='';drawDemo();clipKey='';drawClips()}return true}if(o.t==='dropped'){if(o.from==='demo')$('demoNote').textContent=outSaid(o);else loopSay(outSaid(o));return true}return false},
