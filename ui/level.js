@@ -1,0 +1,79 @@
+// Evens out the volume. Every video and song is measured once for how loud it sounds (the broadcast standard, ITU-R BS.1770),
+// then played louder or softer so they all match. The files aren't changed, and measuring happens on this device.
+(root=>{
+const TARGET=-18,MOST=18,LEAST=-20
+// The two filters of the standard: what the ear hears best counts most
+function weights(rate){
+ const shelf=()=>{const f=1681.974450955533,G=3.999843853973347,Q=.7071752369554196,K=Math.tan(Math.PI*f/rate),V=10**(G/20),W=V**.4996667741545416,a=1+K/Q+K*K;return [(V+W*K/Q+K*K)/a,2*(K*K-V)/a,(V-W*K/Q+K*K)/a,2*(K*K-1)/a,(1-K/Q+K*K)/a]}
+ const pass=()=>{const f=38.13547087602444,Q=.5003270373238773,K=Math.tan(Math.PI*f/rate),a=1+K/Q+K*K;return [1,-2,1,2*(K*K-1)/a,(1-K/Q+K*K)/a]}
+ return [shelf(),pass()]
+}
+// Feed sound in pieces, then ask for the result. Quiet stretches don't count, as the standard says
+function meter(rate,channels){
+ const F=weights(rate),mem=Array.from({length:channels},()=>new Float64Array(4)),step=Math.round(rate/10),parts=[];let sum=0,n=0,peak=0
+ return {
+  add(data,from=0,to=data[0].length){
+   const [[a0,a1,a2,a3,a4],[b0,b1,b2,b3,b4]]=F
+   while(from<to){const end=Math.min(to,from+step-n);for(let c=0;c<channels;c++){const d=data[c],m=mem[c];let [p,q,r,t]=m;for(let i=from;i<end;i++){const x=d[i],y=a0*x+p;p=a1*x-a3*y+q;q=a2*x-a4*y;const z=b0*y+r;r=b1*y-b3*z+t;t=b2*y-b4*z;sum+=z*z;const e=x<0?-x:x;if(e>peak)peak=e}m[0]=p;m[1]=q;m[2]=r;m[3]=t}
+    n+=end-from;from=end;if(n===step){parts.push(sum/step);sum=n=0}}
+  },
+  get seconds(){return parts.length/10},
+  get result(){
+   const l=[];for(let i=0;i+4<=parts.length;i++)l.push((parts[i]+parts[i+1]+parts[i+2]+parts[i+3])/4);if(!l.length&&parts.length)l.push(parts.reduce((a,b)=>a+b)/parts.length)
+   const db=x=>-.691+10*Math.log10(x),mean=l=>l.reduce((a,b)=>a+b,0)/l.length,loud=l.filter(x=>x>0&&db(x)>-70);if(!loud.length)return {lufs:-99,peak:-99}
+   const gate=db(mean(loud))-10,kept=loud.filter(x=>db(x)>gate);return {lufs:+db(mean(kept)).toFixed(1),peak:+(20*Math.log10(Math.max(peak,1e-5))).toFixed(1)}
+  }}
+}
+// How much to turn it up or down, in dB. Near silence is left alone, and short loud peaks limit the boost
+function change(r){if(typeof r!=='object'||!r||!(r.lufs>=-55))return 0;const up=TARGET-r.lufs;return up<=0?Math.max(LEAST,up):Math.max(0,Math.min(up,MOST,7-r.peak))}
+root.levelMath={meter,change,TARGET}
+if(typeof document==='undefined')return
+
+const KEY='family-tv-level-1',key=f=>f.name+'|'+f.size,movieOrSong=f=>f instanceof Blob&&(/^(video|audio)\//.test(f.type)||/\.(mp4|webm|m4v|mov|mp3|m4a|wav|ogg|aac|flac)$/i.test(f.name||''))
+let known=new Map();try{known=new Map(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch{}
+const keep=(f,r)=>{known.delete(key(f));known.set(key(f),r);while(known.size>3000)known.delete(known.keys().next().value);try{localStorage.setItem(KEY,JSON.stringify([...known]))}catch{}}
+const on=()=>{try{return localStorage.getItem('family-tv-even')!=='off'}catch{return true}},rest=ms=>new Promise(r=>setTimeout(r,ms))
+const gain=f=>on()&&f?10**(change(known.get(key(f)))/20):1
+const length=f=>new Promise(r=>{const e=document.createElement('video'),u=URL.createObjectURL(f),end=x=>{clearTimeout(t);e.removeAttribute('src');e.load();URL.revokeObjectURL(u);r(x)},t=setTimeout(()=>end(0),8000);e.preload='metadata';e.muted=true;e.onloadedmetadata=()=>end(e.duration);e.onerror=()=>end(0);e.src=u})
+// Too long to unpack at once on a small tablet: those are measured while they play instead
+async function measure(f){
+ if(f.size>8e7||!(await length(f)<=360))return 'long'
+ let sound;try{sound=await new OfflineAudioContext(1,1,24000).decodeAudioData(await f.arrayBuffer())}catch{return 'none'}
+ const c=Math.min(2,sound.numberOfChannels),data=Array.from({length:c},(_,i)=>sound.getChannelData(i)),m=meter(sound.sampleRate,c)
+ for(let i=0;i<sound.length;i+=48000){m.add(data,i,Math.min(sound.length,i+48000));await rest(0)}
+ return m.result
+}
+let line=Promise.resolve();const doing=new Map()
+function learn(f){
+ if(!movieOrSong(f))return Promise.resolve();if(known.has(key(f)))return Promise.resolve(known.get(key(f)));if(doing.has(key(f)))return doing.get(key(f))
+ const p=line.then(()=>measure(f)).catch(()=>'none').then(r=>{keep(f,r);doing.delete(key(f));return r});doing.set(key(f),p);line=p;return p
+}
+// Holds back sudden peaks, so turning something up never crackles
+function guard(ctx){const c=ctx.createDynamicsCompressor();c.threshold.value=-3;c.knee.value=0;c.ratio.value=20;c.attack.value=.002;c.release.value=.2;return c}
+
+// The picture's own sound. It only goes through the booster once the browser allows sound, so it can never get stuck silent
+let el,ctx,boost,tap,master=1,now=null,live=0
+function apply(){
+ const g=now?gain(now):1
+ if(boost){el.volume=master;boost.gain.setTargetAtTime(g,ctx.currentTime,.12)}else el.volume=master*Math.min(1,g)
+}
+function route(c){
+ if(boost||!el||!c||c.state!=='running'||!on())return
+ try{ctx=c;const from=c.createMediaElementSource(el);boost=c.createGain();tap=c.createAnalyser();tap.fftSize=8192;from.connect(tap);from.connect(boost);boost.connect(guard(c)).connect(c.destination);c.addEventListener('statechange',()=>{if(c.state!=='running'&&c.state!=='closed')c.resume().catch(()=>{})})}catch{boost=null}
+ apply();if(now)listen(now)
+}
+// Measures while playing, for long videos
+async function listen(f){
+ const r=known.get(key(f));if(!boost||r&&typeof r==='object')return
+ const mine=++live,m=meter(ctx.sampleRate,1),b=[new Float32Array(tap.fftSize)];let last=ctx.currentTime,saved=0
+ while(mine===live&&now===f&&on()){
+  await rest(100);if(mine!==live||now!==f)return;const n=Math.min(tap.fftSize,Math.round((ctx.currentTime-last)*ctx.sampleRate));last=ctx.currentTime;if(el.paused||el.muted||el.volume<.03||n<=0)continue
+  tap.getFloatTimeDomainData(b[0]);const k=1/el.volume;for(let i=tap.fftSize-n;i<tap.fftSize;i++)b[0][i]*=k;m.add(b,tap.fftSize-n,tap.fftSize)
+  if(m.seconds>=saved+5){saved=m.seconds;const x=m.result;if(x.lufs>-70){x.lufs=+(x.lufs+3).toFixed(1);known.set(key(f),x);apply();if(saved>=30)keep(f,x);if(saved>=180)return}}
+ }
+}
+function play(f){now=f;live++;apply();if(!f)return;learn(f).then(()=>{if(now===f){apply();listen(f)}})}
+// Measures everything else quietly in the background, one at a time
+async function rounds(all){for(;;){await rest(15000);if(!on())continue;for(const f of all()){if(f&&movieOrSong(f)&&!known.has(key(f))){await learn(f);await rest(4000)}}}}
+root.levelTV={start(video,all){el=video;apply();rounds(all)},route,play,learn,gain,guard,loud(x){master=x;if(el)apply()},changed(){if(el)apply();if(now)play(now)},get loudness(){return master},get boosting(){return !!boost},known:f=>known.get(key(f))}
+})(typeof window==='object'?window:globalThis)

@@ -22,9 +22,9 @@ function list(){
  render()
 }
 function level(){
- const v=Number(volume.value)/100*master
+ const v=Number(volume.value)/100*master*(window.levelTV?.gain(files[index])??1)
  if(gain)gain.gain.setTargetAtTime(v,context.currentTime,.025)
- else audio.volume=v
+ else audio.volume=Math.min(1,v)
 }
 function detach(){
  ++request
@@ -43,10 +43,10 @@ async function start(){
    context=new Engine()
    gain=context.createGain()
    gain.gain.value=Number(volume.value)/100
-   gain.connect(context.destination)
+   gain.connect(window.levelTV.guard(context)).connect(context.destination)
    context.createMediaElementSource(audio).connect(gain)
   }
-  level()
+  level();const song=files[index];window.levelTV?.learn(song).then(()=>{if(files[index]===song)level()})
   if(!url)audio.src=url=files[index].local||URL.createObjectURL(files[index])
   if(audio.error)audio.load()
   await Promise.all([context?.resume(),audio.play()])
@@ -122,7 +122,7 @@ window.musicTV={
  add,
  // Photos: hush(true) stops the song where it is, and hush(false) carries on from there
  hush(on){hushed=on;if(on){++request;audio.pause()}else if(wanted&&audio.paused)start()},
- loud(x){master=x;level()},
+ loud(x){master=x;level()},level,get songs(){return files},
  wake(){if(wanted&&audio.paused)start()},
  get any(){return files.length>0},get playing(){return !audio.paused},
  active(on,quietly=false){

@@ -205,6 +205,7 @@ input[type=range]{accent-color:var(--brass);max-width:100%}
    <h3>Photos</h3><label class="check"><input type="checkbox" id="color"> Auto color</label><p class="small">Gently corrects light and color on screen. Your photos aren’t changed. To adjust one photo by hand, use the phone app.</p>
    <label class="check"><input type="checkbox" id="beside"> Clock and weather beside videos that don’t fill the screen</label>
    <label for="zip" class="small">Weather for (ZIP code or city)</label><br><input id="zip" type="text" maxlength="40" autocomplete="off" enterkeyhint="done"><p class="small" id="zip-note" role="status"></p>
+   <label class="check"><input type="checkbox" id="even"> Even out the volume</label><p class="small">Makes quiet videos and songs louder and loud ones softer.</p>
    <label class="check"><input type="checkbox" id="shuffle"> Mix up the order of every album</label><p class="small">A new order each time an album starts over.</p>
    <label class="check"><input type="checkbox" id="songs"> Play my songs with photos</label><p class="small">Songs stop for videos that have sound, then carry on.</p>
   <h3>Privacy &amp; offline</h3><p class="small">Photos, videos, music and camera pictures remain on this device. If you set a place for the weather, only that place is sent to open-meteo.com. Camera tracking is off until you tap Track me. Install the app to use offline after setup is ready.</p>
@@ -225,7 +226,7 @@ input[type=range]{accent-color:var(--brass);max-width:100%}
 <div><button id="pl-add">Add music</button><button id="pl-play">Play</button><button id="pl-next">Next</button><button id="pl-mute">Mute</button></div>
 <footer><label>Volume<input type="range" id="pl-volume" value="22" min="0" max="100"></label><button id="pl-clear">Clear imports</button></footer>
 </dialog>
-<script src="ui/dial.js"></script><script src="ui/light.js"></script><script src="ui/wall.js"></script><script src="ui/bars.js"></script><script src="ui/closeup.js"></script><script src="ui/people.js"></script><script src="ui/color.js"></script><script src="ui/info.js"></script><script src="music/playlist.js"></script><script src="living/music.js"></script><script>
+<script src="ui/dial.js"></script><script src="ui/light.js"></script><script src="ui/level.js"></script><script src="ui/wall.js"></script><script src="ui/bars.js"></script><script src="ui/closeup.js"></script><script src="ui/people.js"></script><script src="ui/color.js"></script><script src="ui/info.js"></script><script src="music/playlist.js"></script><script src="living/music.js"></script><script>
 const $=id=>document.getElementById(id),v=document.querySelector('video'),img=document.querySelector('img'),s=$('screen')
 let list=[],at=0,url,timer,hide
 const inOrder=l=>l.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}))
@@ -252,14 +253,15 @@ $('files').onchange=async e=>{const l=picked(e);await remembered;if(l.length){li
 $('folder').onchange=async e=>{const l=picked(e);if(!l.length)return;await remembered;const c={name:'Folder '+(list.filter(x=>x.files).length+1),files:l};list=[...list,c];store(c)}
 $('clear').onclick=()=>{if($('clear').textContent!='Tap again to remove them all')return $('clear').textContent='Tap again to remove them all';list=[];store().then(()=>{if(!list.length)$('status').textContent='No channels yet'})}
 function message(t,sticky=false){clearTimeout(timer);$('tag').textContent=t;if(!sticky)timer=setTimeout(()=>$('tag').textContent='',1800)}
-function clearMedia(){v.pause();v.removeAttribute('src');v.load();img.removeAttribute('src');if(url)URL.revokeObjectURL(url)}
+function clearMedia(){levelTV.play(null);v.pause();v.removeAttribute('src');v.load();img.removeAttribute('src');if(url)URL.revokeObjectURL(url)}
 const badFile=()=>message('Cannot play this file. Try another channel.',true)
 let quiet=false,powered=true,resume=false
 function play(){const src=v.src;v.play().catch(e=>{if(v.src!=src||e.name=='AbortError'||!powered)return
 if(e.name=='NotAllowedError'&&!v.muted){quiet=v.muted=true;message('Turn a knob or tap for sound',true);v.play().catch(()=>{})}
 else if(e.name=='NotAllowedError')message('Tap to play',true);else badFile()})}
 // Browsers keep a page silent until someone touches it. The first tap or knob turn brings the sound back
-function touched(){try{if(!ac)ac=new AudioContext();ac.resume()}catch(e){}
+function sound(){try{if(!ac)ac=new AudioContext();ac.resume().then(()=>levelTV.route(ac)).catch(()=>{})}catch(e){}}
+function touched(){sound()
 if(quiet){quiet=v.muted=false;message('')}
 musicTV.wake?.()
 if(!full&&!s.hidden&&!asApp()){full=true;if(s.requestFullscreen)s.requestFullscreen().catch(()=>{full=false})}}
@@ -368,7 +370,7 @@ function tune(){
  if(ac&&!v.muted){
  const b=ac.createBuffer(1,Math.floor(ac.sampleRate*.2),ac.sampleRate),d=b.getChannelData(0)
  for(let i=0;i<d.length;i++){let t=i/ac.sampleRate;d[i]=(Math.random()-.5)*(.09*Math.sin(t*15.708)+.42*Math.exp(-t*220))+.21*Math.sin(3267*t)*Math.exp(-t*94)}
- fx=ac.createBufferSource();fx.buffer=b;const soft=ac.createGain();soft.gain.value=v.volume;fx.connect(soft);soft.connect(ac.destination);fx.start()}
+ fx=ac.createBufferSource();fx.buffer=b;const soft=ac.createGain();soft.gain.value=levelTV.loudness;fx.connect(soft);soft.connect(ac.destination);fx.start()}
 }
 // Folder channels: each photo stays 8 seconds, each video plays to its end, and each folder keeps its place
 const PHOTO=8000,place=new Map();let slide,hold=false
@@ -424,15 +426,16 @@ function setFix(c,f,fix){const clean={};for(const k of ['b','c','w','s'])if(Numb
 if(Object.keys(clean).length)f.fix=clean;else delete f.fix;for(const e of [img,...$('wall').children])if(e.file===f)tint(e,f);clearTimeout(fixTimer);fixTimer=setTimeout(()=>{if(list.includes(c))store(c)},900)}
 // Small switches, all on until someone turns them off
 const flag=k=>{try{return localStorage.getItem('family-tv-'+k)!=='off'}catch(e){return true}}
-function setFlag(k,on){try{localStorage.setItem('family-tv-'+k,on?'on':'off')}catch(e){}$(k).checked=on;if(k==='songs')soundtrack();if(k==='beside'&&!s.hidden&&!isScene()&&url&&list[at]){const c=list[at];fillScreen(c,c.files?c.files[place.get(c)||0]:c,!v.hidden,true)}}
-for(const k of ['beside','songs','shuffle']){$(k).checked=flag(k);$(k).onchange=()=>setFlag(k,$(k).checked)}
+function setFlag(k,on){try{localStorage.setItem('family-tv-'+k,on?'on':'off')}catch(e){}$(k).checked=on;if(k==='songs')soundtrack();if(k==='even'){levelTV.changed();musicTV.level?.()}if(k==='beside'&&!s.hidden&&!isScene()&&url&&list[at]){const c=list[at];fillScreen(c,c.files?c.files[place.get(c)||0]:c,!v.hidden,true)}}
+for(const k of ['beside','songs','shuffle','even']){$(k).checked=flag(k);$(k).onchange=()=>setFlag(k,$(k).checked)}
 for(const k of ['day','night']){$(k+'Light').oninput=()=>lightTV.set({[k]:+$(k+'Light').value});$(k+'At').onclick=()=>timeDial(k==='day'?'Day starts at':'Night starts at',lightTV.state[k+'At'],'07:00',t=>{if(t)lightTV.set({[k+'At']:t})})}
 lightTV.on(()=>{const l=lightTV.state;for(const k of ['day','night']){if(+$(k+'Light').value!==l[k])$(k+'Light').value=l[k];$(k+'At').textContent=timeDial.said(l[k+'At'])}})
 const zipNote=()=>{$('zip-note').textContent=infoTV.status||'Type a ZIP code to add the temperature.'};$('zip').value=infoTV.text;$('zip').onchange=()=>{$('zip-note').textContent='Looking…';infoTV.place($('zip').value)};infoTV.on(()=>{zipNote();if(document.activeElement!==$('zip'))$('zip').value=infoTV.text});zipNote()
 // Family TV's own loudness, from the phone. It works underneath the tablet's volume, which the lower knob changes
 let loud=100;try{const x=localStorage.getItem('family-tv-loud');if(x!==null&&x!==''&&+x>=0&&+x<=100)loud=+x}catch(e){}
-function setLoud(x,show=true){if(!Number.isFinite(x))return;loud=Math.max(0,Math.min(100,Math.round(x)));const y=Math.pow(loud/100,1.6);v.volume=y;musicTV.loud?.(y);try{localStorage.setItem('family-tv-loud',loud)}catch(e){}if(show&&!s.hidden)message('Volume '+loud)}
+function setLoud(x,show=true){if(!Number.isFinite(x))return;loud=Math.max(0,Math.min(100,Math.round(x)));const y=Math.pow(loud/100,1.6);levelTV.loud(y);musicTV.loud?.(y);try{localStorage.setItem('family-tv-loud',loud)}catch(e){}if(show&&!s.hidden)message('Volume '+loud)}
 setLoud(loud,false)
+levelTV.start(v,()=>[...list.flatMap(c=>c.files||[c]),...(musicTV.songs||[])])
 // Songs with photos. A video stops the song at once, and if the video turns out to be silent the song carries on
 let listen
 function soundtrack(){
@@ -548,7 +551,7 @@ async function fillScreen(c,f,movie,fresh=false){
 }
 let refit;addEventListener('resize',()=>{clearTimeout(refit);refit=setTimeout(()=>{if(!s.hidden&&!isScene()&&url&&list[at]){const c=list[at];fillScreen(c,c.files?c.files[place.get(c)||0]:c,!v.hidden)}},250)})
 function load(){clearTimeout(slide);shutdownScene(!isScene()&&flag('songs'));clearMedia();clearWall();if(isScene()){mountScene();return}const c=list[at];if(c.files&&!place.has(c)&&flag('shuffle'))place.set(c,c.files.indexOf(deck(c)[0]));const f=c.files?c.files[place.get(c)||0]:c;url=URL.createObjectURL(f);const movie=f.type.startsWith('video/')||/\.(mp4|webm|m4v|mov)$/i.test(f.name);img.hidden=movie;v.hidden=!movie;v.loop=!inFolder()
-keepTrim(null);if(movie){v.src=url;keepTrim(f);play()}else{img.src=url;later()}s.classList.add('settling');fillScreen(c,f,movie);if(movie){watchBars(c,f);if(['closeup','mix'].includes(lookOf(c))&&c.files)watchPeople(c,f)}soundtrack()}
+keepTrim(null);if(movie){sound();v.src=url;levelTV.play(f);keepTrim(f);play()}else{img.src=url;later()}s.classList.add('settling');fillScreen(c,f,movie);if(movie){watchBars(c,f);if(['closeup','mix'].includes(lookOf(c))&&c.files)watchPeople(c,f)}soundtrack()}
 function show(i){const total=list.length+scenes.length;if(!total)return;if((url||isScene())&&total>1)tune();at=(i+total)%total;hold=false;message('CH '+String(at+1).padStart(2,'0')+(isScene()?' · '+current().name:''));load()}
 v.onended=()=>{if(inFolder())advance();else if(trimmed){v.currentTime=trimmed.from;play()}}
 // A trimmed video starts at its start mark and stops, or starts over, at its end mark
