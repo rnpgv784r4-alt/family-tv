@@ -48,8 +48,8 @@ function detach(){
 }
 // An album can have its own songs, and those play nowhere else. picked: the keys of this album's songs, or null for the shared ones. taken: songs that belong to some album
 const songKey=f=>f.name+'|'+(f.size||0)
-// A song that wouldn't play is passed over for ten minutes, so one bad file never stops the music
-const passed=new Map(),plays=f=>!(Date.now()-passed.get(songKey(f))<6e5);let blocked=false
+// A song that wouldn't play is passed over for a minute, so one bad file never stops the music
+const passed=new Map(),plays=f=>!(Date.now()-passed.get(songKey(f))<6e4);let blocked=false
 function pass(f){passed.set(songKey(f),Date.now());detach();const n=after(index);if(n<0)return render('Unable to play this file. Try Next or choose another MP3.');index=n;render();start()}
 let picked=null,taken=[]
 // Tags say what a song is like. When the picture asks for one, songs with that tag play, then songs without any tag, then whatever there is

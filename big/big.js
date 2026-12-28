@@ -3,7 +3,7 @@
 (function(){
 var $=function(id){return document.getElementById(id)},film=$('film'),photo=$('photo')
 var LETTERS='ABCDEFGHJKMNPQRSTUVWXYZ23456789',KEY='family-tv-big-code',MOST=420e6
-var code='',line=null,peer=null,retry=0,wanted=null,files={},mimes={},unfeed=null,startT=0,order=[],taking=null,shown=null,shownN=0,url='',checks={},started=false,sayT=0,quiet=false
+var code='',line=null,peer=null,retry=0,wanted=null,files={},mimes={},cuts={},unfeed=null,startT=0,order=[],taking=null,shown=null,shownN=0,url='',checks={},started=false,sayT=0,quiet=false
 try{code=localStorage.getItem(KEY)||''}catch(e){}
 if(!/^[A-Z2-9]{8}$/.test(code)){var r=crypto.getRandomValues(new Uint8Array(8));code='';for(var i=0;i<8;i++)code+=LETTERS[r[i]%LETTERS.length];try{localStorage.setItem(KEY,code)}catch(e){}}
 function say(t,keep){clearTimeout(sayT);$('say').textContent=t;$('say').hidden=!t;if(t&&!keep)sayT=setTimeout(function(){$('say').hidden=true},4000)}
@@ -11,30 +11,57 @@ function note(t){$('note').textContent=t;$('note').hidden=!t}
 function tell(o){if(line&&line.open)try{line.send(JSON.stringify(o))}catch(e){}}
 
 // --- Feeding a video. An LG won't play a finished file from memory, but it takes the same video in small pieces, like streaming.
-// The whole file is already here, so the pieces never run out
-function feed(el,blob,mime,from,fail){
- var ms=new MediaSource(),u=URL.createObjectURL(ms),sb=null,at=0,reading=false,over=false,t=0,placed=false,why=function(x){if(!over){stop();fail(x)}}
+// Picture and sound can come as two separate files, which is what televisions expect. Everything is already here, so the pieces never run out
+function feed(el,blobs,mimes,from,fail){
+ var ms=new MediaSource(),u=URL.createObjectURL(ms),lanes=[],over=false,t=0,placed=false,ended=false
+ function why(x){if(!over){stop();fail(x)}}
  function stop(){over=true;clearInterval(t);URL.revokeObjectURL(u)}
- function ahead(){var b=el.buffered,p=Math.max(el.currentTime,placed?0:from||0);for(var i=0;i<b.length;i++)if(b.start(i)<=p+.3&&b.end(i)>p)return b.end(i)-p;return b.length?(b.end(b.length-1)>p?0:b.end(b.length-1)-p):0}
+ function ahead(sb){var b=sb.buffered,p=Math.max(el.currentTime,placed?0:from||0);if(!b.length)return 0;for(var i=0;i<b.length;i++)if(b.start(i)<=p+.3&&b.end(i)>p)return b.end(i)-p;var z=b.end(b.length-1);return z>p?0:z-p}
  function more(){
-  if(over||!sb||sb.updating||reading||ms.readyState!=='open')return
+  if(over||!lanes.length)return
   var b=el.buffered;if(b.length){if(!placed&&(!from||b.end(b.length-1)>from+.1)){placed=true;if(from)el.currentTime=from}if(el.currentTime<b.start(0)&&b.start(0)<1)el.currentTime=b.start(0)+.01}
-  if(at>=blob.size){try{ms.endOfStream()}catch(e){}return}
-  if(ahead()>20)return
-  reading=true;var n=Math.min(blob.size,at+524288),r=new FileReader();r.onerror=function(){why('read')};r.onload=function(){reading=false;if(over)return;try{sb.appendBuffer(r.result);at=n}catch(e){
-   if(e.name==='QuotaExceededError'&&el.currentTime>4){try{sb.remove(0,el.currentTime-2)}catch(x){}}else if(e.name!=='QuotaExceededError')why(e.name)}};r.readAsArrayBuffer(blob.slice(at,n))
+  var left=0;lanes.forEach(function(l){if(l.at<l.blob.size||l.sb.updating||l.reading)left++;fill(l)})
+  if(!left&&!ended&&ms.readyState==='open'){ended=true;try{ms.endOfStream()}catch(e){}}
  }
- ms.addEventListener('sourceopen',function(){if(sb||over)return;try{sb=ms.addSourceBuffer(mime)}catch(e){return why('format '+mime)}sb.addEventListener('updateend',more);sb.addEventListener('error',function(){why('data')});more();t=setInterval(more,250)})
+ function fill(l){
+  if(l.sb.updating||l.reading||l.at>=l.blob.size||ms.readyState!=='open'||ahead(l.sb)>20)return
+  l.reading=true;var n=Math.min(l.blob.size,l.at+524288),r=new FileReader();r.onerror=function(){why('read')}
+  r.onload=function(){l.reading=false;if(over)return;try{l.sb.appendBuffer(r.result);l.at=n}catch(e){if(e.name==='QuotaExceededError'){if(el.currentTime>4)try{l.sb.remove(0,el.currentTime-2)}catch(x){}}else why('add '+e.name)}}
+  r.readAsArrayBuffer(l.blob.slice(l.at,n))
+ }
+ ms.addEventListener('sourceopen',function(){if(lanes.length||over)return
+  try{lanes=mimes.map(function(m,i){var sb=ms.addSourceBuffer(m);sb.addEventListener('updateend',more);sb.addEventListener('error',function(){why('data '+m)});return {sb:sb,blob:blobs[i],at:0,reading:false}})}catch(e){lanes=[];return why('format '+mimes.join(' + '))}
+  more();t=setInterval(more,250)})
  el.src=u;return stop
 }
-// --- Can this television do it? A two-second clip, handed over the same way the real videos are
-function tryClip(name,mime){return fetch(name).then(function(r){return r.blob()}).then(function(b){return new Promise(function(done){
- if(!window.MediaSource)return done('no');if(!MediaSource.isTypeSupported(mime))return done('no')
- var e=document.createElement('video'),stop,end=function(x){clearTimeout(t);clearInterval(w);e.onerror=null;if(stop)stop();e.pause();e.removeAttribute('src');e.load();if(e.parentNode)e.parentNode.removeChild(e);setTimeout(function(){done(x)},150)},t=setTimeout(function(){end('no answer')},9000),w=setInterval(function(){if(e.currentTime>.3)end('yes')},100)
- e.style.cssText='position:fixed;right:0;bottom:0;width:2px;height:2px';document.body.appendChild(e)
- e.onerror=function(){end('no, code '+(e.error?e.error.code:0))};stop=feed(e,b,mime,0,function(x){end('no, '+x)});var p=e.play();if(p)p.catch(function(x){if(x.name==='NotAllowedError')end('sound blocked')})
+// --- What can this television do? Short clips, handed over in different ways. The first way that works is used for the real videos
+var V='video/mp4; codecs="avc1.4d401f"',A='audio/mp4; codecs="mp4a.40.2"',AV='video/mp4; codecs="avc1.4d401f,mp4a.40.2"',H='video/mp4; codecs="hvc1.1.6.L63.90"'
+var WAYS=[['two','Two streams',['check-v.mp4','check-a.mp4'],[V,A]],['one','One stream',['check-av.mp4'],[AV]],['hevc','iPhone’s newer videos',['check-h.mp4','check-a.mp4'],[H,A]],['picture','Picture only',['check-v.mp4'],[V]],['file','File in memory',['check.mp4'],null],['web','File from a website','check.mp4',null],['live','Live picture','live',null]]
+function get(n){return fetch(n).then(function(r){if(!r.ok)throw 0;return r.blob()})}
+// A live picture, sent from this page to itself
+function tryLive(){return new Promise(function(done){
+ var a=new RTCPeerConnection(),z=new RTCPeerConnection(),k=document.createElement('canvas'),g=k.getContext('2d'),n=0,e=document.createElement('video'),over=false,end=function(x){if(over)return;over=true;clearInterval(d);clearTimeout(t);a.close();z.close();if(e.parentNode)e.parentNode.removeChild(e);done(x)},t=setTimeout(function(){end('no answer')},9000)
+ k.width=320;k.height=180;var d=setInterval(function(){g.fillStyle=n%2?'#c33':'#36c';g.fillRect(0,0,320,180);n++;if(e.currentTime>.5&&e.videoWidth)end('yes')},60)
+ e.muted=true;e.style.cssText='position:fixed;right:4vw;bottom:4vh;width:24vw;height:13.5vw;background:#000';document.body.appendChild(e)
+ if(!k.captureStream)return end('no');a.onicecandidate=function(x){if(x.candidate)z.addIceCandidate(x.candidate)};z.onicecandidate=function(x){if(x.candidate)a.addIceCandidate(x.candidate)};z.ontrack=function(x){e.srcObject=x.streams[0]||new MediaStream([x.track]);e.play().catch(function(){})}
+ var st=k.captureStream(15);st.getTracks().forEach(function(q){a.addTrack(q,st)})
+ a.createOffer().then(function(o){return a.setLocalDescription(o)}).then(function(){return z.setRemoteDescription(a.localDescription)}).then(function(){return z.createAnswer()}).then(function(o){return z.setLocalDescription(o)}).then(function(){return a.setRemoteDescription(z.localDescription)}).catch(function(x){end('no, '+x.name)})
+}).catch(function(){return 'no'})}
+function tryWay(w){if(w[0]==='live')return tryLive();return (typeof w[2]==='string'?Promise.resolve(null):Promise.all(w[2].map(get))).then(function(blobs){return new Promise(function(done){
+ if(w[3]){if(!window.MediaSource)return done('no streaming');for(var i=0;i<w[3].length;i++)if(!MediaSource.isTypeSupported(w[3][i]))return done('no, format')}
+ var e=document.createElement('video'),stop,u='',ended=false,end=function(x){if(ended)return;ended=true;clearTimeout(t);clearInterval(c);e.onerror=null;if(stop)stop();e.pause();e.removeAttribute('src');e.load();if(e.parentNode)e.parentNode.removeChild(e);if(u)URL.revokeObjectURL(u);setTimeout(function(){done(x)},400)}
+ var t=setTimeout(function(){end('no answer')},8000),c=setInterval(function(){if(e.currentTime>.4)end('yes')},100)
+ // Big enough to see: some televisions don't start a video that is hidden or tiny
+ e.style.cssText='position:fixed;right:4vw;bottom:4vh;width:24vw;height:13.5vw;background:#000';document.body.appendChild(e)
+ e.onerror=function(){end('no, code '+(e.error?e.error.code:0))}
+ if(w[3])stop=feed(e,blobs,w[3],0,function(x){end('no, '+x)});else e.src=blobs?(u=URL.createObjectURL(new Blob(blobs,{type:'video/mp4'}))):w[2]
+ var p=e.play();if(p)p.catch(function(x){if(x.name==='NotAllowedError')end('sound blocked')})
 })}).catch(function(){return 'not loaded'})}
-function showChecks(){var m=/(?:Chrome|Chromium)\/(\d+)/.exec(navigator.userAgent),l=['Browser '+(m?m[1]:'unknown'),'Direct link: '+(checks.link?'yes':'no')];if(checks.clip)l.push('Videos: '+checks.clip);if(checks.iphone)l.push('iPhone’s newer videos: '+checks.iphone);$('checks').textContent=l.join('   ·   ')}
+function runChecks(){var p=Promise.resolve();WAYS.forEach(function(w){p=p.then(function(){
+ // The last ones only matter when nothing else worked
+ if((w[0]==='picture'||w[0]==='file'||w[0]==='web'||w[0]==='live')&&(checks.two==='yes'||checks.one==='yes'))return
+ return tryWay(w).then(function(x){checks[w[0]]=x;showChecks()})})});return p}
+function showChecks(){var m=/(?:Chrome|Chromium)\/(\d+)/.exec(navigator.userAgent),l=['Check 3','Browser '+(m?m[1]:'unknown'),'Direct link: '+(checks.link?'yes':'no')];WAYS.forEach(function(w){if(checks[w[0]])l.push(w[1]+': '+checks[w[0]])});$('checks').textContent=l.join('   ·   ')}
 checks.link=!!(window.RTCPeerConnection&&window.Peer);showChecks()
 
 // --- Waiting for the tablet. The introducer only learns the code; the files go straight from tablet to television
@@ -58,11 +85,11 @@ function gone(c){if(c!==line)return;line=null;taking=null;clearInterval(c.watch)
 function words(d){
  var o;try{o=JSON.parse(d)}catch(e){return}
  if(o.t==='show'){wanted=o;tidy();show()}
- else if(o.t==='file')taking={k:o.k,size:o.size,type:o.type,mime:o.mime||'',got:0,parts:[],small:[],held:0,from:Date.now(),said:0}
+ else if(o.t==='file')taking={k:o.k,size:o.size,type:o.type,mimes:o.mimes||null,cuts:o.cuts||null,got:0,parts:[],small:[],held:0,from:Date.now(),said:0}
  else if(o.t==='cut'){taking=null}
  else if(o.t==='end'){
   var f=taking;taking=null;if(!f||f.k!==o.k||f.got!==f.size)return tell({t:'again',k:o.k})
-  files[f.k]=new Blob(f.parts.concat(f.small),{type:f.type});mimes[f.k]=f.mime;order.push(f.k);tidy();tell({t:'got',k:f.k,ms:Date.now()-f.from});show()
+  files[f.k]=new Blob(f.parts.concat(f.small),{type:f.type});mimes[f.k]=f.mimes;cuts[f.k]=f.cuts;order.push(f.k);tidy();tell({t:'got',k:f.k,ms:Date.now()-f.from});show()
  }else if(o.t==='bye'){wanted=null;clear();home()}
 }
 function bytes(b){var f=taking;if(!f)return;f.got+=b.byteLength;if(f.got>f.size){taking=null;return}f.small.push(b);f.held+=b.byteLength;if(f.held>4e6){f.parts.push(new Blob(f.small));f.small=[];f.held=0}
@@ -78,6 +105,7 @@ function tidy(){
 function home(){$('home').hidden=false;$('show').hidden=true;say('')}
 function clear(){clearTimeout(startT);if(unfeed){unfeed();unfeed=null}film.onerror=null;film.pause();film.removeAttribute('src');film.load();photo.removeAttribute('src');$('back').style.backgroundImage='';if(url)URL.revokeObjectURL(url);url='';shown=null}
 function loud(){var o=wanted||{};film.muted=quiet||!o.vol;film.volume=Math.max(0,Math.min(1,o.vol||0))}
+function split(b,c){var l=[],at=0;(c||[b.size]).forEach(function(n){l.push(b.slice(at,at+n));at+=n});return l}
 function show(){
  var o=wanted;if(!o)return
  if(o.off||o.k===null){clear();$('home').hidden=true;$('show').hidden=false;say(o.off?'':o.why||'',true);return}
@@ -89,7 +117,7 @@ function show(){
  if(o.movie){
   film.onerror=bad;var said=false;film.ontimeupdate=function(){if(!said&&shown===o.k&&film.currentTime>(o.from||0)+.05){said=true;clearTimeout(startT);tell({t:'shown',k:o.k,n:o.n})}}
   startT=setTimeout(function(){if(!said&&!(wanted&&wanted.paused)&&!quiet)bad('it didn’t start')},20000)
-  if(mimes[o.k]){URL.revokeObjectURL(url);url='';unfeed=feed(film,b,mimes[o.k],o.from||0,bad)}else{film.onloadedmetadata=function(){if(o.from)film.currentTime=o.from};film.src=url}
+  if(mimes[o.k]){URL.revokeObjectURL(url);url='';unfeed=feed(film,split(b,cuts[o.k]),mimes[o.k],o.from||0,bad)}else{film.onloadedmetadata=function(){if(o.from)film.currentTime=o.from};film.src=url}
   loud();if(!o.paused)play()}
  else{photo.onerror=bad;photo.onload=function(){tell({t:'shown',k:o.k,n:o.n})};photo.src=url;$('back').style.backgroundImage='url("'+url+'")'}
 }
@@ -105,7 +133,7 @@ function start(){
  if(started){full();return}started=true;$('go').hidden=true;full()
  $('help').textContent='On your phone, open the Family TV remote: Settings, Big TV. Type this code:'
  $('code').textContent=code.slice(0,4)+' '+code.slice(4);$('code').hidden=false;note('Checking this television…')
- tryClip('check.mp4','video/mp4; codecs="avc1.64001e,mp4a.40.2"').then(function(x){checks.clip=x;showChecks();return tryClip('check-iphone.mp4','video/mp4; codecs="hvc1.1.6.L63.90,mp4a.40.2"')}).then(function(x){checks.iphone=x;showChecks();if(checks.link){note('Getting ready…');ring()}else note('This television’s browser can’t make a direct link.')})
+ runChecks().then(function(){if(checks.link){note('Getting ready…');ring()}else note('This television’s browser can’t make a direct link.')})
 }
 $('go').onclick=start;
 // Once a tablet has been here, the page gets going by itself when it's opened again
