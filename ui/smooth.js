@@ -31,7 +31,7 @@ setInterval(()=>{count();
  // Making a copy uses the same chip as playing a video, so it waits for photos, a living picture, the menu or picture off
  if(job&&!job.mine&&playing()){job.stopped=true;job=null;worker?.terminate();worker=null;return}
  if(!job&&!playing()&&able()){const f=all().find(f=>need(f));if(f)make(f,need(f).fps,false)}},2000)
-window.smoothTV={start(video,files,done){v=video;all=files;ready=done},play(f){now=f;base=null},source:f=>f.light||f,
+window.smoothTV={start(video,files,done){v=video;all=files;ready=done},play(f){now=f;base=null;if(f&&job&&!job.mine){job.stopped=true;job=null;worker?.terminate();worker=null}},drop(){if(job){job.stopped=true;job=null;worker?.terminate();worker=null}},source:f=>f.light||f,
  ask(f){const x=need(f)||(!f.light?{fps:0}:!f.lightRate?{fps:30}:null);if(!x)return false;delete (notes[key(f)]||={}).bad;return make(f,x.fps,true)},
  back(f){delete f.light;delete f.lightRate;(notes[key(f)]||={}).bad='kept'},
  get busy(){return !!job},need,note,

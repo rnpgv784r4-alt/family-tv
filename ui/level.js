@@ -56,19 +56,22 @@ const song=f=>/^audio\//.test(f.type)||/\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(f.n
 function gainAt(f,t){const g=gain(f);if(!f)return g;const r=known.get(key(f));if(!on()||!r?.track?.length)return g;const i=Math.floor(t/2),l=[r.track[i-1],r.track[i],r.track[i+1]].filter(x=>x>-55);if(!l.length)return g;const here=l.reduce((a,b)=>a+b)/l.length;return g*10**(Math.max(-4,Math.min(9,r.lufs-here))/20)}
 // Where a song really gets going
 const startOf=f=>known.get(key(f))?.from||0
+// Where to go on when the next few seconds of a song are silent: that time itself if there's sound, a later one, or -1 when nothing comes any more
+function soundFrom(f,t){const r=known.get(key(f)),l=r?.track;if(!l?.length)return t;const i=Math.floor(t/2),loud=x=>x>=r.lufs-22;if(i>=l.length-1||loud(l[i])||loud(l[i+1]))return t;const j=l.findIndex((x,k)=>k>i&&x>=r.lufs-10);return j<0?-1:j*2}
 let line=Promise.resolve();const doing=new Map()
 function learn(f){
  if(!movieOrSong(f))return Promise.resolve();if(known.has(key(f)))return Promise.resolve(known.get(key(f)));if(doing.has(key(f)))return doing.get(key(f))
  const p=line.then(()=>measure(f)).catch(()=>'none').then(r=>{keep(f,r);doing.delete(key(f));return r});doing.set(key(f),p);line=p;return p
 }
 // Holds back sudden peaks, so turning something up never crackles
-function guard(ctx){const c=ctx.createDynamicsCompressor();c.threshold.value=-3;c.knee.value=0;c.ratio.value=20;c.attack.value=.002;c.release.value=.2;return c}
+// The browser adds some gain of its own to make up for the squeezing, and that is taken off again
+function guard(ctx,top=-3){const c=ctx.createDynamicsCompressor(),g=ctx.createGain();c.connect(g);g.gain.value=10**((top*.95*.6)/20);c.out=g;c.threshold.value=top;c.knee.value=0;c.ratio.value=20;c.attack.value=.002;c.release.value=.2;return c}
 
 // The picture's own sound. It only goes through the booster once the browser allows sound, so it can never get stuck silent
-let from,cleaner,cleaning=0,cleanFor=null,cleanWait;let el,ctx,boost,tap,master=1,less=1,now=null,live=0
+let from,post,cleaner,cleaning=0,cleanFor=null,cleanWait;let el,ctx,boost,tap,master=1,less=1,now=null,live=0
 function apply(){
  const g=!now?1:now.hushed?0:gain(now)*less
- if(boost){el.volume=master;boost.gain.setTargetAtTime(g,ctx.currentTime,.12)}else el.volume=master*Math.min(1,g);if(now?.hushed)el.volume=0;tidy(now?.snd?.clean||0)
+ if(boost){el.volume=1;boost.gain.setTargetAtTime(g,ctx.currentTime,.12);post.gain.setTargetAtTime(master,ctx.currentTime,.03)}else el.volume=master*Math.min(1,g);if(now?.hushed)el.volume=0;tidy(now?.snd?.clean||0)
 }
 // Puts the noise remover between the video and the booster, only while it's wanted
 async function tidy(n){
@@ -81,7 +84,8 @@ async function tidy(n){
 let offered;function route(c){
  offered=c||offered
  if(boost||!el||!c||c.state!=='running'||!on()&&!now?.snd)return
- try{ctx=c;from=c.createMediaElementSource(el);boost=c.createGain();tap=c.createAnalyser();tap.fftSize=8192;from.connect(tap);from.connect(boost);boost.connect(guard(c)).connect(c.destination);c.addEventListener('statechange',()=>{if(c.state!=='running'&&c.state!=='closed')c.resume().catch(()=>{})})}catch{boost=null}
+ try{ctx=c;from=c.createMediaElementSource(el);boost=c.createGain();tap=c.createAnalyser();tap.fftSize=8192;from.connect(tap);from.connect(boost);// First evened out, then held back, and only then the volume. The other way round, a quiet volume lets every bang of a turned-up video through
+  const lid=guard(c,-6);post=c.createGain();post.gain.value=master;boost.connect(lid);lid.out.connect(post).connect(c.destination);c.addEventListener('statechange',()=>{if(c.state!=='running'&&c.state!=='closed')c.resume().catch(()=>{})})}catch{boost=null}
  apply();if(now)listen(now)
 }
 // Measures while playing, for long videos and songs. part: {ctx, tap, current() still this one?, scale() its volume, 0 while silent, done()}
@@ -98,5 +102,5 @@ function listen(f){if(!boost)return;const mine=++live;hear(f,{ctx,tap,current:()
 function play(f){now=f;live++;apply();if(!f)return;learn(f).then(()=>{if(now===f){apply();listen(f)}})}
 // Measures everything else quietly in the background, one at a time
 async function rounds(all){for(;;){await rest(15000);if(!on())continue;for(const f of all()){if(f&&movieOrSong(f)&&!known.has(key(f))){await learn(f);await rest(4000)}}}}
-root.levelTV={trim(x){less=x;if(el)apply()},get less(){return less},hear,gainAt,startOf,start(video,all){el=video;apply();rounds(all)},route,play,learn,gain,guard,loud(x){master=x;if(el)apply()},changed(){if(el)apply();if(now)play(now)},refresh(){if(!boost)route(offered);if(el)apply()},get loudness(){return master},get boosting(){return !!boost},get cleaning(){return cleaning},known:f=>known.get(key(f))}
+root.levelTV={trim(x){less=x;if(el)apply()},get less(){return less},hear,gainAt,startOf,soundFrom,start(video,all){el=video;apply();rounds(all)},route,play,learn,gain,guard,loud(x){master=x;if(el)apply()},changed(){if(el)apply();if(now)play(now)},refresh(){if(!boost)route(offered);if(el)apply()},get loudness(){return master},get boosting(){return !!boost},get cleaning(){return cleaning},known:f=>known.get(key(f))}
 })(typeof window==='object'?window:globalThis)

@@ -75,7 +75,7 @@ window.bigTV={
  // A photo's time starts once the television has it
  wait(){const f=current_();return !!f&&!movie(f)&&shown!==id(f)+'|'+n&&!stuck()},
  start(x){x=clean(x||code);if(x.length!==8){note='The code has 8 letters and numbers.';return}code=x;try{localStorage.setItem(KEY,x)}catch{}this.stop();on=true;wait=2000;join()},
- stop(){on=false;clearTimeout(timer);note='';if(line){const l=line;l.say({t:'bye'});setTimeout(()=>l.end(),200)}},
+ stop(){on=false;packs.clear();if(redo.size){redo.clear();smoothTV.drop()}clearTimeout(timer);note='';if(line){const l=line;l.say({t:'bye'});setTimeout(()=>l.end(),200)}},
  get state(){const f=now(),w=f&&line&&fits(f);return {code,on,linked:!!line,shows:!f||fits(f),note:!line?note:tooBigNow()?'This video is too long for the big TV, so it only plays on the tablet.':f&&movie(f)&&!films()?'The big TV’s browser can’t take videos, so this one plays on the tablet. Photos still go there.':f&&redo.has(id(f))?'The big TV refused this video. Making a copy it can play…':f&&bad.has(id(f))?'The big TV can’t play this one.'+(why?' ('+why+')':''):w&&shown!==id(f)+'|'+n?'Sending it to the big TV…':'Playing on the big TV'+(movie(f)||!musicTV.file?'':sings()?', with the song':info?.song?'':'. Songs come from the tablet')+(speed?'. Wi-Fi speed: '+speed+' Mbit a second':'')+'.',checks:info}}
 }
 const tooBigNow=()=>{const f=now();return !!f&&tooBig(f)}

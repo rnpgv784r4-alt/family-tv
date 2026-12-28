@@ -6,7 +6,7 @@ const launchers=document.querySelectorAll('.music')
 const audio=new Audio()
 audio.preload='none'
 const defaults=(window.FAMILY_TV_TRACKS||[]).filter(name=>/^[^/\\:?#]+\.(mp3|wav|m4a|ogg|aac|flac)$/i.test(name)).map(name=>({name:({'snowflake.mp3':'Snowflake','winter-jazz.mp3':'Winter Jazz'})[name]||name,local:'music/'+encodeURIComponent(name)}))
-let master=1,tap,files=[...defaults],index=0,url='',context,gain,request=0
+let vol,master=1,tap,files=[...defaults],index=0,url='',context,gain,request=0
 function render(message=''){
  const empty=!files.length
  for(const el of [play,mute,tracks,byId('pl-next'),byId('pl-clear')])el.disabled=empty
@@ -25,18 +25,20 @@ function list(){
 const more=()=>(Number(volume.value)-100)/5,mine=()=>Number(volume.value)?10**(Math.min(6,more())/20):0,share=()=>window.levelTV?.trim?.(10**(-Math.max(0,more()-6)/20))
 function level(slow){
  // 100 on the slider means as loud as the videos
- const v=mine()*master*(window.levelTV?.gainAt?.(files[index],audio.currentTime)??1)*dip
- if(gain)gain.gain.setTargetAtTime(v,context.currentTime,dip<1||fading?.22:slow===true?.6:.025)
- else audio.volume=Math.min(1,v)
+ const v=mine()*(window.levelTV?.gainAt?.(files[index],audio.currentTime)??1)*dip
+ if(gain){vol.gain.setTargetAtTime(master,context.currentTime,.03);gain.gain.setTargetAtTime(v,context.currentTime,dip<1||fading?.22:slow===true?.6:.025)}
+ else audio.volume=Math.min(1,v*master)
 }
-setInterval(()=>{if(!audio.paused&&dip===1&&!fading)level(true)},700)
+// Songs with long silences inside them jump ahead to where they go on
+function hop(){if(audio.paused||!skipIntro())return;const t=window.levelTV?.soundFrom?.(files[index],audio.currentTime);if(t===-1)turn();else if(t>audio.currentTime+1)audio.currentTime=t}
+setInterval(()=>{if(!audio.paused&&dip===1&&!fading){level(true);hop()}},700)
 // Where each song was when it left, so it carries on from there next time. Nearly finished ones start over
 const spots=new Map();const skipIntro=()=>{try{return localStorage.getItem('family-tv-song-every')!=='0'}catch{return true}};let dip=1,fading=false,turnT,coming=-1
 function mark(){const f=files[index];if(!f||!url)return;const t=audio.currentTime,left=(audio.duration||0)-t;if(audio.ended||!(t>1)||left<12)spots.delete(songKey(f));else spots.set(songKey(f),t)}
 // The picture changed: fade this song out and bring in the next one. A single song just plays on
 function turn(){
  if(!enabled||!wanted)return;const n=after(coming>=0?coming:index);if(n<0||n===index&&coming<0)return
- if(hushed||audio.paused){coming=-1;clearTimeout(turnT);dip=1;fading=false;if(n!==index){detach();index=n;render()}return}
+ if(hushed||audio.paused){coming=-1;clearTimeout(turnT);dip=1;fading=false;if(n!==index){detach();index=n;render();/* The song that was still loading made way for this one, so this one has to start */if(!hushed)start()}return}
  coming=n;dip=0;level();clearTimeout(turnT);turnT=setTimeout(()=>{const n=coming;coming=-1;if(n<0)return;if(n===index){dip=1;level();return}detach();index=n;dip=1;fading=true;render();if(gain)gain.gain.setValueAtTime(0,context.currentTime);start();setTimeout(()=>{fading=false},1200)},700)
 }
 function detach(){
@@ -81,11 +83,11 @@ async function start(){
    gain.gain.value=0
    context.addEventListener('statechange',()=>{if(context.state!=='running'&&enabled&&!audio.paused)context.resume().catch(()=>{})})
    // The tablet's speaker can't play the deepest sounds, and they would use up all the room before anything gets louder. So they are left out
-   const thin=[.5412,1.3066].map(q=>{const f=context.createBiquadFilter();f.type='highpass';f.frequency.value=150;f.Q.value=20*Math.log10(q);return f});gain.connect(thin[0]).connect(thin[1]).connect(window.levelTV.guard(context)).connect(context.destination)
+   const thin=[.5412,1.3066].map(q=>{const f=context.createBiquadFilter();f.type='highpass';f.frequency.value=150;f.Q.value=20*Math.log10(q);return f});gain.connect(thin[0]).connect(thin[1]);const lid=window.levelTV.guard(context);vol=context.createGain();vol.gain.value=master;thin[1].connect(lid);lid.out.connect(vol).connect(context.destination)
    const from=context.createMediaElementSource(audio);from.connect(gain);tap=context.createAnalyser();tap.fftSize=8192;from.connect(tap)
   }
-  level();const song=files[index];window.levelTV?.learn(song).then(()=>{if(files[index]!==song||id!==request)return;const from=skipIntro()?window.levelTV.startOf(song):0;if(from&&audio.currentTime<from-1)audio.currentTime=from;level();if(tap&&song instanceof Blob)window.levelTV.hear(song,{ctx:context,tap,current:()=>files[index]===song&&id===request,scale:()=>audio.paused||audio.muted?0:1,done:level})})
-  if(!url){audio.src=url=files[index].local||URL.createObjectURL(files[index]);const f=files[index];if(f instanceof Blob)await Promise.race([window.levelTV?.learn(f),new Promise(r=>setTimeout(r,2500))]);if(id!==request)return;const t=Math.max(spots.get(songKey(f))||0,skipIntro()?window.levelTV?.startOf?.(f)||0:0);if(t)audio.currentTime=t}
+  level();const song=files[index];window.levelTV?.learn(song).then(()=>{if(files[index]!==song||id!==request)return;const from=skipIntro()?window.levelTV.startOf(song):0;if(from&&audio.currentTime<from-1)audio.currentTime=from;hop();level();const n=after(index);if(n>=0&&n!==index)window.levelTV.learn(files[n]);if(tap&&song instanceof Blob)window.levelTV.hear(song,{ctx:context,tap,current:()=>files[index]===song&&id===request,scale:()=>audio.paused||audio.muted?0:1,done:level})})
+  if(!url){audio.src=url=files[index].local||URL.createObjectURL(files[index]);const f=files[index];if(f instanceof Blob)await Promise.race([window.levelTV?.learn(f),new Promise(r=>setTimeout(r,700))]);if(id!==request)return;const t=Math.max(spots.get(songKey(f))||0,skipIntro()?window.levelTV?.startOf?.(f)||0:0);const go=skipIntro()?window.levelTV?.soundFrom?.(f,t)??t:t;if(go<0)audio.currentTime=window.levelTV.startOf(f);else if(go)audio.currentTime=go}
   if(audio.error)audio.load()
   await Promise.all([context?.resume(),audio.play()])
   if(blocked){blocked=false;window.message?.('')}
@@ -129,8 +131,8 @@ play.onclick=()=>{
 byId('pl-next').onclick=()=>{wanted=true;advance()}
 mute.onclick=()=>document.getElementById('mute').click()
 // How loud the music is next to the videos. Kept for next time
-const balance=x=>{if(!Number.isFinite(x))return;volume.value=Math.max(0,Math.min(200,Math.round(x)));try{localStorage.setItem('family-tv-music-2',volume.value)}catch{}share();level()}
-try{const x=localStorage.getItem('family-tv-music-2');if(x!==null)volume.value=x}catch{}share()
+const balance=x=>{if(!Number.isFinite(x))return;volume.value=Math.max(0,Math.min(200,Math.round(x)));try{localStorage.setItem('family-tv-music-3',volume.value)}catch{}share();level()}
+try{const x=localStorage.getItem('family-tv-music-3');if(x!==null)volume.value=x}catch{}share()
 volume.oninput=()=>balance(Number(volume.value))
 byId('pl-clear').onclick=()=>{
  detach()

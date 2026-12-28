@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1b130e"><meta name="color-scheme" content="dark"><meta name="referrer" content="no-referrer">
 <title>Family TV phone app</title>
-<link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-180.png?v=knob">
 <link rel="stylesheet" href="remote.css">
 <script src="link.js" defer></script><script src="../ui/dial.js" defer></script><script src="jog.js" defer></script><script src="remote.js" defer></script><script src="albums.js" defer></script><script src="save.js" defer></script><script src="shell.js" defer></script>
 </head>
@@ -134,7 +134,7 @@
    <div id="everyRow" hidden><label class="ask-label" for="songEvery">Change the song</label><select id="songEvery"><option value="1">With every picture</option><option value="3">Every 3 pictures</option><option value="5">Every 5 pictures</option><option value="0">When the song ends</option></select></div>
    <label class="switch"><input type="checkbox" id="evenOn"><span>Even out the volume</span></label><p class="help">Makes quiet videos and songs louder and loud ones softer.</p>
    <label class="switch"><input type="checkbox" id="clickOn"><span>Small click on this remote</span></label><p class="help">Only the sound. You still feel the ticks when it’s off.</p>
-   <div id="musicRow" hidden><label class="ask-label" for="musicLevel">Music next to videos: <b id="musicSaid"></b></label><div class="range-row"><input id="musicLevel" type="range" min="0" max="200" step="5" value="120"></div><button type="button" class="brown full" id="matchGo">Match songs and videos by ear</button></div></div></details>
+   <div id="musicRow" hidden><label class="ask-label" for="musicLevel">Music next to videos: <b id="musicSaid"></b></label><div class="range-row"><input id="musicLevel" type="range" min="0" max="200" step="5" value="110"></div><button type="button" class="brown full" id="matchGo">Match songs and videos by ear</button></div></div></details>
   <details name="set" id="setClock"><summary>Clock and weather<span id="sumClock"></span></summary><div class="in"><label class="switch"><input type="checkbox" id="besideOn"><span>Clock and weather beside videos</span></label>
    <label class="ask-label" for="zip">Weather for (ZIP code or city)</label><div class="zip"><input id="zip" type="text" maxlength="40" autocomplete="off" enterkeyhint="done"><button type="button" class="brass" id="zipSet">Set</button></div><p class="help" id="zipNote"></p></div></details>
   <details name="set" id="setPlay"><summary>Playback preferences<span id="sumPlay"></span></summary><div class="in"><label class="switch"><input type="checkbox" id="shuffleOn"><span>Mix up the order of albums</span></label><p class="help">Each time an album starts over, it gets a new order.</p></div></details>
