@@ -3,7 +3,7 @@
 const watchers=new Set(),W=384,c=document.createElement('canvas');let timer,sent='',seen='',steady=0,filmAt=0,busy=false
 const part=(el,w,h)=>{const m=/inset\(([\d.]+)% ([\d.]+)% ([\d.]+)% ([\d.]+)%\)/.exec(el.style.objectViewBox||'');return m?[m[4]/100*w,m[1]/100*h,w*(1-m[4]/100-m[2]/100),h*(1-m[1]/100-m[3]/100)]:[0,0,w,h]}
 function put(g,el,k){
- const r=el.getBoundingClientRect(),w=el.videoWidth||el.naturalWidth||el.width,h=el.videoHeight||el.naturalHeight||el.height;if(!w||!h||!r.width||getComputedStyle(el).visibility==='hidden')return
+ const r=el.getBoundingClientRect(),w=el.videoWidth||el.naturalWidth||el.width,h=el.videoHeight||el.naturalHeight||el.height;if(!w||!h||!r.width||getComputedStyle(el).visibility==='hidden'&&!(el.tagName==='IMG'&&s.classList.contains('flat')))return
  let [x,y,a,b]=part(el,w,h);const fit=getComputedStyle(el).objectFit,shape=r.width/r.height;let X=r.left,Y=r.top,R=r.width,B=r.height
  if(fit==='contain'){const z=Math.min(R/a,B/b);X+=(R-a*z)/2;Y+=(B-b*z)/2;R=a*z;B=b*z}
  else if(a/b>shape){const n=b*shape;x+=(a-n)/2;a=n}else{const n=a/shape;y+=(b-n)*.4;b=n}

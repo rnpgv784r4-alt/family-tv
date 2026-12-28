@@ -477,9 +477,12 @@ let listen
 // Silences one video for good, so the music carries on over it
 async function setHushed(c,l,on){for(const f of l)if(on)f.hushed=true;else delete f.hushed;if(on&&musicTV.any){musicTV.wish();if(!flag('songs'))setFlag('songs',true)}levelTV.refresh();if(!s.hidden&&!isScene())soundtrack();await store([...new Set(l.map(f=>homeOf(c,f)))]);return stored}
 // How often the song changes with the pictures: every 1, 3 or 5 of them, or 0 to let each song finish
-let songEvery=1,songSeen=0,songFor=null,songFile=null;try{const x=localStorage.getItem('family-tv-song-every');if(x!==null)songEvery=Number(x)}catch(e){}
-function setSongEvery(n){if(![0,1,3,5].includes(n))return;songEvery=n;songSeen=0;try{localStorage.setItem('family-tv-song-every',n)}catch(e){}}
-function nextSong(c,f){const same=songFor===c;if(same&&songFile===f)return;songFor=c;songFile=f;if(!same){songSeen=0;return}if(songEvery&&++songSeen>=songEvery){songSeen=0;musicTV.turn?.()}}
+let songEvery=-1,songRun=0,songFilm=false,songSeen=0,songFor=null,songFile=null;try{const x=localStorage.getItem('family-tv-song-every-2');if(x!==null)songEvery=Number(x)}catch(e){}
+function setSongEvery(n){if(![-1,0,1,3,5].includes(n))return;songEvery=n;songSeen=0;try{localStorage.setItem('family-tv-song-every-2',n)}catch(e){}}
+function nextSong(c,f){const same=songFor===c;if(same&&songFile===f)return;songFor=c;songFile=f;const turned=songFilm&&v.hidden;songFilm=!v.hidden;if(!same){songSeen=0;return}
+ // One song for a row of photos. The next one comes with the first photo after a video
+ if(songEvery<0){if(turned)musicTV.turn?.();return}
+ if(songEvery&&++songSeen>=songEvery){songSeen=0;musicTV.turn?.()}}
 const taken=()=>[...new Set(list.flatMap(c=>c.songs||[]))]
 function soundtrack(){
  clearTimeout(listen);if(isScene())return
@@ -639,7 +642,9 @@ function freeze(){
   const there=v.hidden?img.complete&&img.naturalWidth>0:v.readyState>=2&&(v.currentTime>0||v.paused&&!v.seeking);if(late||there&&!s.classList.contains('settling')){if(shownUp||late)thaw();shownUp=true}},60)
 }
 function load(){freeze();held=false;clearTimeout(slide);shutdownScene(!isScene()&&flag('songs'));clearMedia();clearWall();if(isScene()){window.moodTV?.none();mountScene();return}const c=list[at];if(c.loops&&!place.has(c))place.set(c,loopPick(c));if(c.files&&!place.has(c)&&flag('shuffle'))place.set(c,c.files.indexOf(deck(c)[0]));const f=c.files?c.files[place.get(c)||0]:c;sought=null;if(c.loops&&!loopsOn(c).includes(f))keepLoops([f]);if(c.files)visited(c,f);url=URL.createObjectURL(f.light||f);const movie=f.type.startsWith('video/')||/\.(mp4|webm|m4v|mov)$/i.test(f.name);img.hidden=movie;v.hidden=!movie;v.loop=(!inFolder()||looping()&&loopsOn(c).length<2)&&!demo()
-keepTrim(null);filmTint(movie?f:null);if(movie){sound();v.src=url;levelTV.play(f);window.smoothTV?.play(f);keepTrim(f);play()}else{img.src=url;later()}s.classList.add('settling');fillScreen(c,f,movie);if(movie){watchBars(c,f);if(['closeup','mix'].includes(lookOf(c))&&c.files)watchPeople(c,f)}soundtrack();window.moodTV?.show(f,movie?v:null,c.files?(l=>{const i=l.indexOf(f);return [l[i+1],l[i+2]].filter(x=>x&&photoFile(x))})(deck(c)):[]);nextSong(c,f)}
+keepTrim(null);filmTint(movie?f:null);if(movie){sound();v.src=url;levelTV.play(f);window.smoothTV?.play(f);keepTrim(f);play()}else{img.src=url;later()}s.classList.add('settling');fillScreen(c,f,movie);if(movie){watchBars(c,f);if(['closeup','mix'].includes(lookOf(c))&&c.files)watchPeople(c,f)}songRun=movie?0:songFor===c?songFile===f?songRun:songRun+1:1;soundtrack();window.moodTV?.show(f,movie?v:null,c.files?(l=>{const i=l.indexOf(f);return [l[i+1],l[i+2]].filter(x=>x&&photoFile(x))})(deck(c)):[]);nextSong(c,f)}
+// In a row of photos the kind of picture doesn't change the song either, apart from the first one
+window.songHeld=()=>songEvery<0&&songRun>1&&!s.hidden&&!isScene()
 window.moodAgain=()=>{if(!s.hidden&&!isScene()&&list[at]){const c=list[at];moodTV.show(c.files?c.files[place.get(c)||0]:c,v.hidden?null:v)}else moodTV.none()}
 function show(i){const total=list.length+scenes.length;if(!total)return;const to=list[(i+total)%total];if(to?.recent&&!to.files.length){list=list.filter(c=>c!==to);store([],[to]);return show(Math.min(i,list.length+scenes.length-1))}if(window.demoTV?.takes((i+total)%total))return message('Demo');if((url||isScene())&&total>1)tune();at=(i+total)%total;hold=false;message('CH '+String(at+1).padStart(2,'0')+(isScene()?' · '+current().name:''));load()}
 // While someone on the phone adjusts a video, it starts over instead of moving on

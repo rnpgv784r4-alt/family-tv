@@ -62,7 +62,7 @@ const tagOf=f=>tags[songKey(f)]||'',fitting=l=>{if(!want)return l;const a=l.filt
 function tag(k,t){if(t)tags[k]=t;else delete tags[k];try{localStorage.setItem(TAGKEY,JSON.stringify(tags))}catch{}suit()}
 // The picture changed kind: keep a song that fits, otherwise fade to one that does
 function suit(){if(!files.length||!enabled||allowed().includes(files[coming>=0?coming:index]))return;if(audio.paused){const n=after(index);if(n>=0&&n!==index){detach();index=n;render();if(wanted&&!hushed)start()}}else turn()}
-function mood(t){t=t||'';if(t===want)return;want=t;suit()}
+function mood(t){t=t||'';if(t===want||window.songHeld?.())return;want=t;suit()}
 const shared=()=>files.filter(f=>!taken.includes(songKey(f)))
 const allowed=()=>fitting(pool().filter(plays)),pool=()=>picked===null?shared():picked.length?(l=>l.length?l:shared())(files.filter(f=>picked.includes(songKey(f)))):[]
 const after=i=>{const l=allowed();if(!l.length)return -1;for(let k=1;k<=files.length;k++){const j=(i+k)%files.length;if(l.includes(files[j]))return j}return -1}
