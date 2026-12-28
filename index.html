@@ -216,7 +216,7 @@ input[type=range]{accent-color:var(--brass);max-width:100%}
 <small id="savedMusic"></small><select id="pl-tracks" aria-label="Track"></select>
 <p id="pl-playing" role="status"></p>
 <div><button id="pl-add">Add music</button><button id="pl-play">Play</button><button id="pl-next">Next</button><button id="pl-mute">Mute</button></div>
-<footer><label>Music next to videos<input type="range" id="pl-volume" value="100" min="0" max="150"></label><button id="pl-clear">Clear imports</button></footer>
+<footer><label>Music next to videos<input type="range" id="pl-volume" value="120" min="0" max="200"></label><button id="pl-clear">Clear imports</button></footer>
 </dialog>
 <script src="ui/dial.js"></script><script src="ui/light.js"></script><script src="ui/level.js"></script><script src="ui/wall.js"></script><script src="ui/bars.js"></script><script src="ui/closeup.js"></script><script src="ui/people.js"></script><script src="ui/color.js"></script><script src="ui/info.js"></script><script src="ui/deep.js"></script><script src="ui/smooth.js"></script><script src="ui/mood.js"></script><script src="music/playlist.js"></script><script src="living/music.js"></script><script>
 const $=id=>document.getElementById(id),v=document.querySelector('video'),img=document.querySelector('img'),s=$('screen')
@@ -464,7 +464,7 @@ lightTV.on(()=>{const l=lightTV.state;for(const k of ['day','night']){if(+$(k+'L
 const zipNote=()=>{$('zip-note').textContent=infoTV.status||'Type a ZIP code to add the temperature.'};$('zip').value=infoTV.text;$('zip').onchange=()=>{$('zip-note').textContent='Looking…';infoTV.place($('zip').value)};infoTV.on(()=>{zipNote();if(document.activeElement!==$('zip'))$('zip').value=infoTV.text});zipNote()
 // Family TV's own loudness, from the phone. It works underneath the tablet's volume, which the lower knob changes
 let loud=100;try{const x=localStorage.getItem('family-tv-loud');if(x!==null&&x!==''&&+x>=0&&+x<=100)loud=+x}catch(e){}
-function setLoud(x,show=true){if(!Number.isFinite(x))return;loud=Math.max(0,Math.min(100,Math.round(x)));const y=Math.pow(loud/100,1.6);levelTV.loud(window.bigTV?.speaks?0:y);musicTV.loud?.(y);try{localStorage.setItem('family-tv-loud',loud)}catch(e){}if(show&&!s.hidden)message('Volume '+loud)}
+function setLoud(x,show=true){if(!Number.isFinite(x))return;loud=Math.max(0,Math.min(100,Math.round(x)));const y=Math.pow(loud/100,1.6);levelTV.loud(window.bigTV?.speaks?0:y);musicTV.loud?.(window.bigTV?.sings?0:y);try{localStorage.setItem('family-tv-loud',loud)}catch(e){}if(show&&!s.hidden)message('Volume '+loud)}
 setLoud(loud,false)
 levelTV.start(v,()=>[...(musicTV.songs||[]),...list.flatMap(c=>c.files||[c])])
 // A lighter copy is ready: keep it with every copy of that video, and carry on from the same moment if it's playing
@@ -740,4 +740,4 @@ function comeBack(b){if(b.menu||b.at>=list.length+scenes.length)return;const c=l
 let back=null;try{back=JSON.parse(sessionStorage.getItem(PLACE));sessionStorage.removeItem(PLACE)}catch{}
 // After a restart, go straight back to the saved channels
 count();remembered=(async()=>{for(let i=0;;i++)try{return await recall()}catch(e){if(i==3)throw e;await new Promise(r=>setTimeout(r,400*(i+1)))}})().then(l=>{if(l.length&&!list.length){let chosen=current();list=l;stored=true;count(', saved');if(back)comeBack(back);else if(s.hidden)begin();else if(chosen)at=list.length+scenes.indexOf(chosen)}}).catch(()=>{unread=true;nextSlot=Date.now();$('status').textContent='The saved albums could not be read just now. They are still kept. Close Family TV and open it again.'})
-</script><script src="remote/qrcode.js"></script><script src="remote/link.js"></script><script src="remote/albums-tv.js"></script><script src="remote/preview-tv.js"></script><script src="remote/demo-tv.js"></script><script src="remote/extras-tv.js"></script><script src="remote/big-tv.js"></script><script src="ui/credit.js"></script><script src="remote/tv.js"></script></html>
+</script><script src="remote/qrcode.js"></script><script src="remote/link.js"></script><script src="remote/albums-tv.js"></script><script src="remote/preview-tv.js"></script><script src="remote/demo-tv.js"></script><script src="remote/extras-tv.js"></script><script src="remote/big-tv.js"></script><script src="ui/credit.js"></script><script src="remote/match-tv.js"></script><script src="remote/tv.js"></script></html>

@@ -65,9 +65,9 @@ function learn(f){
 function guard(ctx){const c=ctx.createDynamicsCompressor();c.threshold.value=-3;c.knee.value=0;c.ratio.value=20;c.attack.value=.002;c.release.value=.2;return c}
 
 // The picture's own sound. It only goes through the booster once the browser allows sound, so it can never get stuck silent
-let from,cleaner,cleaning=0,cleanFor=null,cleanWait;let el,ctx,boost,tap,master=1,now=null,live=0
+let from,cleaner,cleaning=0,cleanFor=null,cleanWait;let el,ctx,boost,tap,master=1,less=1,now=null,live=0
 function apply(){
- const g=!now?1:now.hushed?0:gain(now)
+ const g=!now?1:now.hushed?0:gain(now)*less
  if(boost){el.volume=master;boost.gain.setTargetAtTime(g,ctx.currentTime,.12)}else el.volume=master*Math.min(1,g);if(now?.hushed)el.volume=0;tidy(now?.snd?.clean||0)
 }
 // Puts the noise remover between the video and the booster, only while it's wanted
@@ -98,5 +98,5 @@ function listen(f){if(!boost)return;const mine=++live;hear(f,{ctx,tap,current:()
 function play(f){now=f;live++;apply();if(!f)return;learn(f).then(()=>{if(now===f){apply();listen(f)}})}
 // Measures everything else quietly in the background, one at a time
 async function rounds(all){for(;;){await rest(15000);if(!on())continue;for(const f of all()){if(f&&movieOrSong(f)&&!known.has(key(f))){await learn(f);await rest(4000)}}}}
-root.levelTV={hear,gainAt,startOf,start(video,all){el=video;apply();rounds(all)},route,play,learn,gain,guard,loud(x){master=x;if(el)apply()},changed(){if(el)apply();if(now)play(now)},refresh(){if(!boost)route(offered);if(el)apply()},get loudness(){return master},get boosting(){return !!boost},get cleaning(){return cleaning},known:f=>known.get(key(f))}
+root.levelTV={trim(x){less=x;if(el)apply()},get less(){return less},hear,gainAt,startOf,start(video,all){el=video;apply();rounds(all)},route,play,learn,gain,guard,loud(x){master=x;if(el)apply()},changed(){if(el)apply();if(now)play(now)},refresh(){if(!boost)route(offered);if(el)apply()},get loudness(){return master},get boosting(){return !!boost},get cleaning(){return cleaning},known:f=>known.get(key(f))}
 })(typeof window==='object'?window:globalThis)

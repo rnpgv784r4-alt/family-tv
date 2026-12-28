@@ -70,7 +70,7 @@ function showLight(){
 }
 // Music next to videos. The middle mark means equally loud
 let musicAt=0,musicWait
-function showMusic(x){$('musicLevel').value=x;$('musicLevel').style.setProperty('--fill',x/1.5+'%');$('musicSaid').textContent=x===100?'the same':x===0?'off':x<100?'softer':'louder'}
+function showMusic(x){$('musicLevel').value=x;$('musicLevel').style.setProperty('--fill',x/2+'%');$('musicSaid').textContent=x===100?'the same':x===0?'off':x<100?'softer':'louder'}
 $('musicLevel').oninput=()=>{let x=+$('musicLevel').value;if(Math.abs(x-100)<=5)x=100;musicAt=Date.now();showMusic(x);clearTimeout(musicWait);musicWait=setTimeout(()=>say('music',x),80)}
 const setLight=o=>{light={...light,...o};lit=Date.now();showLight();Object.assign(lightNext,o);if(!lightWait)lightWait=setTimeout(()=>{lightWait=0;say('light',lightNext);lightNext={}},80)}
 for(const k of ['day','night']){
@@ -102,7 +102,7 @@ async function connect(){
  l.onwords=o=>{
   if(o.t==='no'){l.refused=true;l.end();return}
   if(o.t==='welcome'){l.ok=true;trying=false;try{localStorage.setItem(KEY,JSON.stringify(tv))}catch{}help();paint();pump()}
-  if(o.t==='state'){state=o;paint();window.phoneAlbums?.paint()}else if(!window.phoneSave?.hear(o)&&!window.shell?.hear(o))window.phoneAlbums?.hear(o)
+  if(o.t==='state'){state=o;paint();window.phoneAlbums?.paint()}else if(!window.shell?.match(o)&&!window.phoneSave?.hear(o)&&!window.shell?.hear(o))window.phoneAlbums?.hear(o)
   if(o.t==='photos')showThumbs(o.list)
   if(['send','got','bad'].includes(o.t)){const f=waits.get(o.id);waits.delete(o.id);f?.(o)}
   if(o.t==='saved'){const b=batches.find(b=>b.id===o.album);if(b){for(const i of b.items)if(o.ids.includes(i.id)){i.done='saved';i.file=null}b.full=o.full;draw()}waits.get('save'+o.album)?.(o);waits.delete('save'+o.album)}

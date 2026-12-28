@@ -21,9 +21,11 @@ function list(){
  if(!files.length)tracks.add(new Option('Empty playlist',''))
  render()
 }
+// 100 is as loud as the videos, and every 5 steps are 1 dB. Past 6 dB louder the songs run out of room, so from there the videos come down instead
+const more=()=>(Number(volume.value)-100)/5,mine=()=>Number(volume.value)?10**(Math.min(6,more())/20):0,share=()=>window.levelTV?.trim?.(10**(-Math.max(0,more()-6)/20))
 function level(slow){
  // 100 on the slider means as loud as the videos
- const v=Math.pow(Number(volume.value)/100,1.6)*master*(window.levelTV?.gainAt?.(files[index],audio.currentTime)??1)*dip
+ const v=mine()*master*(window.levelTV?.gainAt?.(files[index],audio.currentTime)??1)*dip
  if(gain)gain.gain.setTargetAtTime(v,context.currentTime,dip<1||fading?.22:slow===true?.6:.025)
  else audio.volume=Math.min(1,v)
 }
@@ -127,8 +129,8 @@ play.onclick=()=>{
 byId('pl-next').onclick=()=>{wanted=true;advance()}
 mute.onclick=()=>document.getElementById('mute').click()
 // How loud the music is next to the videos. Kept for next time
-const balance=x=>{if(!Number.isFinite(x))return;volume.value=Math.max(0,Math.min(150,Math.round(x)));try{localStorage.setItem('family-tv-music',volume.value)}catch{}level()}
-try{const x=localStorage.getItem('family-tv-music');if(x!==null)volume.value=x}catch{}
+const balance=x=>{if(!Number.isFinite(x))return;volume.value=Math.max(0,Math.min(200,Math.round(x)));try{localStorage.setItem('family-tv-music-2',volume.value)}catch{}share();level()}
+try{const x=localStorage.getItem('family-tv-music-2');if(x!==null)volume.value=x}catch{}share()
 volume.oninput=()=>balance(Number(volume.value))
 byId('pl-clear').onclick=()=>{
  detach()
@@ -179,7 +181,7 @@ window.musicTV={
  wish(){wanted=true},get file(){return audio.paused?null:files[index]||null},get now(){return audio.paused?null:files[index]?.name},
  // Photos: hush(true) stops the song where it is, and hush(false) carries on from there
  hush(on){hushed=on;if(on){++request;audio.pause()}else if(wanted&&audio.paused)start()},
- loud(x){master=x;level()},level,balance,get level100(){return Number(volume.value)},get songs(){return files},
+ loud(x){master=x;level()},level,balance,get share(){return mine()},get path(){return gain?'boosted '+context.state:'direct'},get level100(){return Number(volume.value)},get songs(){return files},
  wake(){if(wanted&&audio.paused)start()},
  get any(){return files.length>0},get playing(){return !audio.paused},
  // Why it's silent, so the phone can say so

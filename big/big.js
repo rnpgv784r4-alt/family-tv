@@ -57,11 +57,12 @@ function tryWay(w){if(w[0]==='live')return tryLive();return (typeof w[2]==='stri
  if(w[3])stop=feed(e,blobs,w[3],0,function(x){end('no, '+x)});else e.src=blobs?(u=URL.createObjectURL(new Blob(blobs,{type:'video/mp4'}))):w[2]
  var p=e.play();if(p)p.catch(function(x){if(x.name==='NotAllowedError')end('sound blocked')})
 })}).catch(function(){return 'not loaded'})}
+checks.song=!window.SONGS?'':window.MediaSource?MediaSource.isTypeSupported('audio/mpeg')?'mp3':MediaSource.isTypeSupported(A)?'aac':'':''
 function runChecks(){var p=Promise.resolve();WAYS.forEach(function(w){p=p.then(function(){
  // The last ones only matter when nothing else worked
  if((w[0]==='picture'||w[0]==='file'||w[0]==='web'||w[0]==='live')&&(checks.two==='yes'||checks.one==='yes'))return
  return tryWay(w).then(function(x){checks[w[0]]=x;showChecks()})})});return p}
-function showChecks(){var m=/(?:Chrome|Chromium)\/(\d+)/.exec(navigator.userAgent),l=['Check 3','Browser '+(m?m[1]:'unknown'),'Direct link: '+(checks.link?'yes':'no')];WAYS.forEach(function(w){if(checks[w[0]])l.push(w[1]+': '+checks[w[0]])});$('checks').textContent=l.join('   ·   ')}
+function showChecks(){var m=/(?:Chrome|Chromium)\/(\d+)/.exec(navigator.userAgent),l=['Check 4','Browser '+(m?m[1]:'unknown'),'Direct link: '+(checks.link?'yes':'no')];WAYS.forEach(function(w){if(checks[w[0]])l.push(w[1]+': '+checks[w[0]])});$('checks').textContent=l.join('   ·   ')}
 checks.link=!!(window.RTCPeerConnection&&window.Peer);showChecks()
 
 // --- Waiting for the tablet. The introducer only learns the code; the files go straight from tablet to television
@@ -84,25 +85,35 @@ function take(c){
 function gone(c){if(c!==line)return;line=null;taking=null;clearInterval(c.watch);try{c.close()}catch(e){}wanted=null;if(shown===null)home();else say('Waiting for the tablet…',true)}
 function words(d){
  var o;try{o=JSON.parse(d)}catch(e){return}
- if(o.t==='show'){wanted=o;tidy();show()}
+ if(o.t==='show'){wanted=o;tidy();show();sing(o)}
  else if(o.t==='file')taking={k:o.k,size:o.size,type:o.type,mimes:o.mimes||null,cuts:o.cuts||null,got:0,parts:[],small:[],held:0,from:Date.now(),said:0}
  else if(o.t==='cut'){taking=null}
  else if(o.t==='end'){
   var f=taking;taking=null;if(!f||f.k!==o.k||f.got!==f.size)return tell({t:'again',k:o.k})
-  files[f.k]=new Blob(f.parts.concat(f.small),{type:f.type});mimes[f.k]=f.mimes;cuts[f.k]=f.cuts;order.push(f.k);tidy();tell({t:'got',k:f.k,ms:Date.now()-f.from});show()
+  files[f.k]=new Blob(f.parts.concat(f.small),{type:f.type});mimes[f.k]=f.mimes;cuts[f.k]=f.cuts;order.push(f.k);tidy();tell({t:'got',k:f.k,ms:Date.now()-f.from});show();if(wanted)sing(wanted)
  }else if(o.t==='bye'){wanted=null;clear();home()}
 }
 function bytes(b){var f=taking;if(!f)return;f.got+=b.byteLength;if(f.got>f.size){taking=null;return}f.small.push(b);f.held+=b.byteLength;if(f.held>4e6){f.parts.push(new Blob(f.small));f.small=[];f.held=0}
  if(wanted&&f.k===wanted.k&&shown!==f.k&&Date.now()-f.said>400&&Date.now()-f.from>1200){f.said=Date.now();say('Loading… '+Math.floor(f.got/f.size*100)+'%',true)}}
 // Keeps what's on now and what's next. Older files go first when they take too much memory
 function tidy(){
- var keep={},n=0,k;if(wanted){keep[wanted.k]=1;(wanted.next||[]).forEach(function(x){keep[x]=1})}if(shown!==null)keep[shown]=1
+ var keep={},n=0,k;if(wanted){if(wanted.song)keep[wanted.song.k]=1;keep[wanted.k]=1;(wanted.next||[]).forEach(function(x){keep[x]=1})}if(shown!==null)keep[shown]=1
  for(k in files)n+=files[k].size
  var l=order.slice();for(var i=0;i<l.length&&(n>MOST/2||l.length-i>12);i++)if(!keep[l[i]]&&files[l[i]]){n-=files[l[i]].size;tell({t:'dropped',k:l[i]});delete files[l[i]];order.splice(order.indexOf(l[i]),1)}
 }
 
 // --- Showing
-function home(){$('home').hidden=false;$('show').hidden=true;say('')}
+// A song under the photos. Same song on the next photo: it just plays on
+var tune=$('tune'),tuned='',untune=null
+function hushTune(){if(untune)untune();untune=null;tuned='';tune.onerror=tune.ontimeupdate=null;tune.pause();tune.removeAttribute('src');tune.load()}
+function sing(o){
+ var s=o.song;if(o.movie||o.off||o.k===null||!s){if(tuned)hushTune();return}
+ tune.volume=s.vol;tune.muted=!s.vol;if(tuned===s.k){if(o.paused)tune.pause();else if(tune.paused&&!tune.ended)tune.play().catch(function(){});return}
+ if(!files[s.k])return;hushTune();tuned=s.k;var bad=function(x){if(tuned!==s.k)return;hushTune();tuned=s.k;tell({t:'bad',k:s.k,why:typeof x==='string'?x:'song'})},said=false
+ tune.onerror=bad;tune.ontimeupdate=function(){if(!said&&tuned===s.k&&tune.currentTime>(s.from||0)+.05){said=true;tell({t:'song-on',k:s.k})}}
+ untune=feed(tune,split(files[s.k],cuts[s.k]),mimes[s.k],s.from||0,bad);tune.volume=s.vol;var p=tune.play();if(p)p.catch(function(e){if(e.name==='NotAllowedError')say('Press OK on the remote for sound',true)})
+}
+function home(){hushTune();$('home').hidden=false;$('show').hidden=true;say('')}
 function clear(){clearTimeout(startT);if(unfeed){unfeed();unfeed=null}film.onerror=null;film.pause();film.removeAttribute('src');film.load();photo.removeAttribute('src');$('back').style.backgroundImage='';if(url)URL.revokeObjectURL(url);url='';shown=null}
 function loud(){var o=wanted||{};film.muted=quiet||!o.vol;film.volume=Math.max(0,Math.min(1,o.vol||0))}
 function split(b,c){var l=[],at=0;(c||[b.size]).forEach(function(n){l.push(b.slice(at,at+n));at+=n});return l}
@@ -129,7 +140,7 @@ setInterval(function(){tell({t:'here',k:shown,at:Math.round(film.currentTime*10)
 
 function full(){try{var f=document.documentElement.requestFullscreen;if(f&&!document.fullscreenElement)f.call(document.documentElement).catch(function(){})}catch(e){}}
 function start(){
- if(quiet){quiet=false;loud();say('')}
+ if(quiet){quiet=false;loud();say('')}if(tuned&&tune.paused)tune.play().then(function(){say('')}).catch(function(){})
  if(started){full();return}started=true;$('go').hidden=true;full()
  $('help').textContent='On your phone, open the Family TV remote: Settings, Big TV. Type this code:'
  $('code').textContent=code.slice(0,4)+' '+code.slice(4);$('code').hidden=false;note('Checking this television…')
@@ -139,5 +150,5 @@ $('go').onclick=start;
 // Once a tablet has been here, the page gets going by itself when it's opened again
 try{if(localStorage.getItem('family-tv-big-met'))setTimeout(start,1500)}catch(e){}
 document.addEventListener('click',function(){if(started)start()});document.addEventListener('keydown',function(e){if(started&&(e.key==='Enter'||e.keyCode===13))start()});$('go').focus()
-window.bigScreen={get code(){return code},get line(){return !!line},get shown(){return shown},get wanted(){return wanted},get checks(){return checks},get have(){return order},film:film}
+window.bigScreen={get code(){return code},get line(){return !!line},get shown(){return shown},get wanted(){return wanted},get checks(){return checks},get have(){return order},tune:tune,get tuned(){return tuned},film:film}
 })()

@@ -11,6 +11,7 @@ self.onmessage=async e=>{
    const job=await M.Conversion.init({input,output,tracks:'primary',showWarnings:false,...opts});if(!job.isValid||!opts.video&&job.discardedTracks.some(d=>d.track.type==='video'&&d.reason!=='discarded_by_user'))throw Error('cannot: '+job.discardedTracks.map(d=>d.reason))
    await job.execute();flush();return {blob:new Blob(parts),mime:await output.getMimeType()}
   }
+  if(o.song){const x=await make({video:{discard:true}});self.postMessage({id:o.id,done:x.blob,mimes:[x.mime],cuts:[x.blob.size]});return}
   const input=new M.Input({formats:M.ALL_FORMATS,source:new M.BlobSource(o.file)}),t=await input.getPrimaryVideoTrack(),a=await input.getPrimaryAudioTrack();if(!t)throw Error('no picture')
   const l=!o.two||!a?[await make({})]:[await make({audio:{discard:true}}),await make({video:{discard:true}})]
   self.postMessage({id:o.id,done:new Blob(l.map(x=>x.blob),{type:'video/mp4'}),mimes:l.map(x=>x.mime),cuts:l.map(x=>x.blob.size),turned:t.rotation||0})
