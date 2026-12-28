@@ -397,14 +397,16 @@ function loopAgain(){const c=list[at],l=loopsOn(c);if(l.length<2){v.currentTime=
 function later(ms=PHOTO){clearTimeout(slide);if(inFolder()&&!looping()&&!demo()&&powered&&!hold&&!parkT)slide=setTimeout(()=>window.bigTV?.wait()?later(600):advance(),ms)}
 // Every time an album starts over it gets a new random order. The saved album keeps its own order
 const decks=new WeakMap(),met=new WeakMap(),mixed_=l=>{l=[...l];for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}return l}
+// Pictures taken near each other stay together, the groups come in any order
+const near_=(l,c)=>window.placesTV?.order(l,c)||l,away=(f,x)=>window.placesTV?.rank(f,x)||0
 function deck(c){
  if(!c.files)return [c];if(!flag('shuffle'))return c.files
- let d=decks.get(c);const had=new Set(d);if(!d)d=mixed_(c.files);else if(d.length!==c.files.length||c.files.some(f=>!had.has(f))){const has=new Set(c.files);d=[...d.filter(f=>has.has(f)),...mixed_(c.files.filter(f=>!had.has(f)))]}
+ let d=decks.get(c);const had=new Set(d);if(!d)d=near_(mixed_(c.files),c);else if(d.length!==c.files.length||c.files.some(f=>!had.has(f))){const has=new Set(c.files);d=[...d.filter(f=>has.has(f)),...near_(mixed_(c.files.filter(f=>!had.has(f))),c)]}
  decks.set(c,d);return d
 }
 const onNow=()=>[...$('wall').children].map(e=>e.file).filter(Boolean)
 // The pictures on screen last don't open the new round
-function reshuffle(c){const last=new Set([c.files[place.get(c)||0],...onNow()]),d=mixed_(c.files);decks.set(c,last.size<d.length?[...d.filter(f=>!last.has(f)),...d.filter(f=>last.has(f))]:d)}
+function reshuffle(c){const last=new Set([c.files[place.get(c)||0],...onNow()]),d=near_(mixed_(c.files),c);decks.set(c,last.size<d.length?[...d.filter(f=>!last.has(f)),...d.filter(f=>last.has(f))]:d)}
 const timesMet=(a,b)=>met.get(a)?.get(b)||0
 function meet(l){for(const a of l)for(const b of l)if(a!==b){if(!met.has(a))met.set(a,new WeakMap());met.get(a).set(b,timesMet(a,b)+1)}}
 // Remembers what was shown, so going back brings up the same pictures and going forward again retraces the way
@@ -563,11 +565,12 @@ async function fillScreen(c,f,movie,fresh=false){
   else if(wantsClose&&movie){const o=follow.get(f);box=o&&o.cut===cut?o.box:null}
   else if(wantsClose){await img.decode().catch(()=>{});const people=await Promise.race([peopleTV.find(f),pause_(2500,[])]);if(mine!==turn)return;if(people.length)box=closeup(people,img.naturalWidth,img.naturalHeight,wide-main)}
   const files=deck(c),from=files.indexOf(f),rest=[...files.slice(from+1),...files.slice(0,from)].filter(x=>x!==f&&!movieFile(x)&&(!x.deep||look==='single'))
-  const line=[...rest.filter(x=>!done.has(x)),...rest.filter(x=>done.has(x))].slice(0,9)
-  const others=main&&look!=='single'&&!box?await Promise.all(line.map(async x=>({a:await shapeOf(x),used:done.has(x),met:timesMet(f,x)}))):[];if(mine!==turn)return
+  // Nearby ones that weren't shown yet come first, then nearby ones, then the rest
+  const score=x=>away(f,x)+(done.has(x)?1.5:0);const ranked=[...rest].sort((a,b)=>score(a)-score(b)),line=ranked.slice(0,9)
+  const others=main&&look!=='single'&&!box?await Promise.all(line.map(async x=>({a:await shapeOf(x),used:done.has(x),met:timesMet(f,x),away:away(f,x)}))):[];if(mine!==turn)return
   // A tall photo wants a square one beside it, and the other way around. Look further down the album when none is close
   const isTall=a=>a<.88,isSquare=a=>a>=.88&&a<1.2,wants=!main||!others.length||main>=1.2?null:isTall(main)?isSquare:isTall
-  if(wants&&!others.some(o=>wants(o.a)&&!o.used&&!o.met)){let n=0;for(const x of rest){if(line.includes(x)||done.has(x)||timesMet(f,x))continue;if(!known.has(x)&&++n>6)continue;const a=await shapeOf(x);if(mine!==turn)return;if(wants(a)){line.push(x);others.push({a,used:false});break}}}
+  if(wants&&!others.some(o=>wants(o.a)&&!o.used&&!o.met&&o.away<2)){let n=0;for(const x of ranked){if(line.includes(x)||done.has(x)||timesMet(f,x))continue;if(!known.has(x)&&++n>6)continue;const a=await shapeOf(x);if(mine!==turn)return;if(wants(a)){line.push(x);others.push({a,used:false,away:away(f,x)});break}}}
   if(!movie)await img.decode().catch(()=>{});if(mine!==turn)return
   const gap=wide-main,flip=files.indexOf(f)%2===1;let plan=null,side=0
   const solo=!movie&&!box&&look!=='single'?soloPlan(main,wide):null;if(solo)plan={full:true,tiles:[{who:-1,x:0,y:0,...solo}]}
@@ -787,4 +790,4 @@ function comeBack(b){if(b.menu||b.at>=list.length+scenes.length)return;const c=l
 let back=null;try{back=JSON.parse(sessionStorage.getItem(PLACE));sessionStorage.removeItem(PLACE)}catch{}
 // After a restart, go straight back to the saved channels
 count();remembered=(async()=>{for(let i=0;;i++)try{return await recall()}catch(e){if(i==3)throw e;await new Promise(r=>setTimeout(r,400*(i+1)))}})().then(l=>{if(l.length&&!list.length){let chosen=current();list=l;stored=true;count(', saved');if(back)comeBack(back);else if(s.hidden)begin();else if(chosen)at=list.length+scenes.indexOf(chosen)}}).catch(()=>{unread=true;nextSlot=Date.now();$('status').textContent='The saved albums could not be read just now. They are still kept. Close Family TV and open it again.'})
-</script><script src="remote/qrcode.js"></script><script src="remote/link.js"></script><script src="remote/albums-tv.js"></script><script src="remote/preview-tv.js"></script><script src="remote/demo-tv.js"></script><script src="remote/extras-tv.js"></script><script src="remote/big-tv.js"></script><script src="ui/credit.js"></script><script src="ui/cut.js"></script><script src="remote/match-tv.js"></script><script src="remote/steer-tv.js"></script><script src="remote/tv.js"></script></html>
+</script><script src="ui/where.js"></script><script src="ui/places.js"></script><script src="remote/qrcode.js"></script><script src="remote/link.js"></script><script src="remote/albums-tv.js"></script><script src="remote/preview-tv.js"></script><script src="remote/demo-tv.js"></script><script src="remote/extras-tv.js"></script><script src="remote/big-tv.js"></script><script src="ui/credit.js"></script><script src="ui/cut.js"></script><script src="remote/match-tv.js"></script><script src="remote/steer-tv.js"></script><script src="remote/tv.js"></script></html>

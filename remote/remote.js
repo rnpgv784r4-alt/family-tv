@@ -33,7 +33,7 @@ function paint(){
  for(const k of ['volume','softer','louder'])block($(k),!on)
  if(Date.now()-moved>1200)showVolume(state.loud??100)
  $('pictureNote').hidden=!off;if($('adjLight').open){if(off||state.scene)$('adjLight').open=false;else if(lightFor!==state.cur&&line?.ok&&!askingLight)openAdjust()}
- takeTimes();showRoom();showLight();$('everyRow').hidden=!on||state?.songEvery===undefined;if(document.activeElement!==$('songEvery'))$('songEvery').value=String(state.songEvery??-1);$('musicRow').hidden=!on||state?.music===undefined;if(!$('musicRow').hidden&&Date.now()-musicAt>1500)showMusic(state.music);$('overIt').disabled=!on||!state.film;$('overIt').setAttribute('aria-pressed',String(!!state.over));$('overIt').textContent=state.over?'♫ Music plays over this video':'♫ Play music over this video';jog.show(on&&!!state.canStep,!!state.film,state.sought)
+ takeTimes();showPlaces();showRoom();showLight();$('everyRow').hidden=!on||state?.songEvery===undefined;if(document.activeElement!==$('songEvery'))$('songEvery').value=String(state.songEvery??-1);$('musicRow').hidden=!on||state?.music===undefined;if(!$('musicRow').hidden&&Date.now()-musicAt>1500)showMusic(state.music);$('overIt').disabled=!on||!state.film;$('overIt').setAttribute('aria-pressed',String(!!state.over));$('overIt').textContent=state.over?'♫ Music plays over this video':'♫ Play music over this video';jog.show(on&&!!state.canStep,!!state.film,state.sought)
  $('tvUpdate').disabled=!on||state.canUpdate===undefined;if(!asked)$('tvUpdateNote').textContent=on&&state.canUpdate===undefined?'This TV needs one update by hand: close Family TV on the tablet and open it again.':'';else if(on)$('tvUpdateNote').textContent=/^(Update ready|Preparing)/.test(state.canUpdate)?'Updating. The TV restarts by itself…':Date.now()-asked>25e3?'The TV is up to date.':'Looking for an update…'
  for(const k of ['songs','beside','shuffle','even','credit']){$(k+'On').disabled=!on||state[k]===undefined;$(k+'On').checked=!!state[k]}
  if(document.activeElement!==$('zip'))$('zip').value=state.zip||'';$('zipNote').textContent=state.zipNote||'Add a place to see the temperature on the TV.';$('zipSet').disabled=!on
@@ -107,6 +107,7 @@ async function connect(){
   if(o.t==='welcome'){l.ok=true;trying=false;try{localStorage.setItem(KEY,JSON.stringify(tv))}catch{}help();paint();pump()}
   if(o.t==='state'){state=o;paint();window.phoneAlbums?.paint()}else if(!window.shell?.match(o)&&!window.phoneSave?.hear(o)&&!window.shell?.hear(o))window.phoneAlbums?.hear(o)
   if(o.t==='folk')heardCut(o)
+  if(o.t==='placed'){const f=waits.get(o.id);waits.delete(o.id);f?.(o)}
   if(o.t==='photos')showThumbs(o.list)
   if(['send','got','bad'].includes(o.t)){const f=waits.get(o.id);waits.delete(o.id);f?.(o)}
   if(o.t==='saved'){const b=batches.find(b=>b.id===o.album);if(b){for(const i of b.items)if(o.ids.includes(i.id)){i.done='saved';i.file=null}b.full=o.full;draw()}waits.get('save'+o.album)?.(o);waits.delete('save'+o.album)}
@@ -126,9 +127,9 @@ async function shrink(file){
 }
 const hear=(id,ms)=>new Promise(r=>{const t=setTimeout(()=>{waits.delete(id);r({t:'gone'})},ms);waits.set(id,o=>{clearTimeout(t);r(o)})})
 async function sendOne(b,item){
- const file=await shrink(item.file);let answer=hear(item.id,60000)
+ const geo=await whereIs(item.file)||undefined,file=await shrink(item.file);let answer=hear(item.id,60000)
  if(!line?.ok)return 'gone'
- line.say({t:'file',album:b.id,name:b.name,look:b.look,into:b.into,tune:item.tune,id:item.id,file:file.name,type:file.type||(/\.(mov|mp4|m4v)$/i.test(file.name)?'video/mp4':''),size:file.size})
+ line.say({t:'file',album:b.id,name:b.name,look:b.look,into:b.into,tune:item.tune,geo,id:item.id,file:file.name,type:file.type||(/\.(mov|mp4|m4v)$/i.test(file.name)?'video/mp4':''),size:file.size})
  let o=await answer;if(o.t==='got')return 'got';if(o.t!=='send')return o.why||'gone'
  const l=line;try{for(let at=0;at<file.size;){const piece=await file.slice(at,at+1048576).arrayBuffer();for(let j=0;j<piece.byteLength;j+=32768)await l.bytes(piece.slice(j,j+32768));at+=piece.byteLength;item.part=at/file.size;draw()}}catch{return 'gone'}
  answer=hear(item.id,60000);l.say({t:'end',id:item.id});o=await answer
@@ -212,6 +213,20 @@ $('volume').oninput=()=>setVolume(+$('volume').value)
 window.volumeKey=d=>{const x=+$('volume').value;nudgeVolume(d<0?x<=5?-1:-Math.min(5,x-5):x<5?1:5)}
 window.nudgeVolume=d=>{setVolume(+$('volume').value+d);window.shell?.volume(+$('volume').value)}
 for(const k of ['songs','beside','shuffle','even','credit'])$(k+'On').onchange=()=>say(k,$(k+'On').checked)
+// Places: which pictures were taken near each other
+const showPlaces=()=>{const p=state?.places;$('openPlaces').hidden=!p;if(!p)return;$('placeCount').textContent=p.have?p.have+' of '+p.all:'';$('placeOn').checked=p.on;if(document.activeElement!==$('placeKm'))$('placeKm').value=String(p.km);for(const k of ['placeOn','placeKm','placeFind'])$(k).disabled=!line?.ok||k==='placeFind'&&finding;$('placeSaid').textContent=p.all?(p.have?p.have:'None')+' of the '+p.all+' photos and videos on the TV '+(p.have===1?'has':'have')+' a location.':'There are no photos on the TV yet.'}
+let finding=false;$('openPlaces').onclick=()=>{$('placeNote').textContent='';showPlaces();$('placeBox').showModal()};$('placeClose').onclick=()=>$('placeBox').close()
+$('placeOn').onchange=()=>line?.say({t:'places',on:$('placeOn').checked});$('placeKm').onchange=()=>{line?.say({t:'places',km:+$('placeKm').value});$('placeKm').blur()}
+$('placeFind').onclick=()=>{choosing=Date.now();$('placeNote').textContent='Your phone is getting them ready…';$('placeFiles').click()}
+$('placeFiles').addEventListener('cancel',()=>{choosing=0;$('placeNote').textContent=''})
+$('placeFiles').onchange=async e=>{
+ const l=Array.from(e.target.files);e.target.value='';choosing=0;if(!l.length)return;finding=true;showPlaces();let put=0,bare=0,lost=0
+ try{for(const [i,f] of l.entries()){
+  $('placeNote').textContent='Looking at '+(i+1)+' of '+l.length+'…';const geo=await whereIs(f);if(!geo){bare++;continue}if(!line?.ok)break
+  const id='p'+i,movie=f.type.startsWith('video/'),w=hear(id,60000);line.say({t:'place',id,name:f.name,size:f.size,movie,geo,print:movie?'':await printOf(f)});const o=await w;o.ok?put++:lost++
+ }}finally{finding=false;line?.ok&&line.say({t:'places'})}
+ $('placeNote').textContent=(put?'Done. '+put+(put===1?' now has':' now have')+' a location.':'No locations were added.')+(bare?' '+bare+' came without one. In the photo picker, tap Options and switch Location on.':'')+(lost?' '+lost+(lost===1?' isn’t':' aren’t')+' on the TV.':'');showPlaces()
+}
 const setZip=()=>{$('zip').blur();$('zipNote').textContent='Looking…';say('zip',$('zip').value)};$('zipSet').onclick=setZip;$('zip').onkeydown=e=>{if(e.key==='Enter')setZip()}
 // While the iPhone's photo picker is open, nothing may reload this page
 let choosing=0;for(const k of ['files','songs']){const over=()=>{choosing=0;$('waiting').hidden=true};$(k).addEventListener('cancel',over);$(k).addEventListener('change',over)}

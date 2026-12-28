@@ -28,7 +28,7 @@ const kind=c=>hasMovie(c)?'video':c.files?'album':'photo'
 const onNow=()=>list[at]?.files?list[at].files[place.get(list[at])||0]:list[at]
 function state(){
  const playing=!s.hidden
- return {t:'state',steer:steerTV.state,tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?demoTV.on?demoTV.home:at:-1,demo:playing&&demoTV.on,canDemo:true,canDeep:!!window.deepTV,canMore:true,canMood:true,canErase:true,canPark:true,canGet:true,canMatch:true,canCut:!!window.cutTV,big:bigTV.state,music_:playing&&powered&&!isScene()&&v.hidden?!flag('songs')?'off':hold?'paused':v.muted&&!quiet?'muted':musicTV.why||(loud<15?'low':''):null,musicFacts:musicTV.any?'Volume '+loud+', songs '+musicTV.level100+', '+musicTV.report+(v.hidden&&!isScene()&&playing?'. Photo: '+($('flat').hidden?'in parts':'one sheet')+(fileFact?', '+fileFact:''):''):'',song:musicTV.file?creditTV.said(musicTV.file):'',credit:flag('credit'),needTap:playing&&powered&&!isScene()&&!v.hidden&&quiet,zoomed:!!extrasTV.now()?.zoom,cut:extrasTV.now()?.cut||null,mood:playing&&!isScene()&&extrasTV.now()&&moodTV.wanted?{kind:moodTV.kindOf(extrasTV.now()),mine:!!extrasTV.now().mood,note:moodTV.note,tag:musicTV.want}:null,deep:!!extrasTV.now()?.deep,smooth:playing&&!isScene()&&!v.hidden&&extrasTV.now()?smoothTV.say(extrasTV.now()):null,making:smoothTV.busy,...extrasTV.where(),deepNote:playing&&!isScene()&&v.hidden&&(lookOf(list[at])==='spatial'||extrasTV.now()?.deep)?deepTV.note:'',deepPower:deepTV.power,
+ return {t:'state',places:window.placesTV?.state,steer:steerTV.state,tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?demoTV.on?demoTV.home:at:-1,demo:playing&&demoTV.on,canDemo:true,canDeep:!!window.deepTV,canMore:true,canMood:true,canErase:true,canPark:true,canGet:true,canMatch:true,canCut:!!window.cutTV,big:bigTV.state,music_:playing&&powered&&!isScene()&&v.hidden?!flag('songs')?'off':hold?'paused':v.muted&&!quiet?'muted':musicTV.why||(loud<15?'low':''):null,musicFacts:musicTV.any?'Volume '+loud+', songs '+musicTV.level100+', '+musicTV.report+(v.hidden&&!isScene()&&playing?'. Photo: '+($('flat').hidden?'in parts':'one sheet')+(fileFact?', '+fileFact:''):''):'',song:musicTV.file?creditTV.said(musicTV.file):'',credit:flag('credit'),needTap:playing&&powered&&!isScene()&&!v.hidden&&quiet,zoomed:!!extrasTV.now()?.zoom,cut:extrasTV.now()?.cut||null,mood:playing&&!isScene()&&extrasTV.now()&&moodTV.wanted?{kind:moodTV.kindOf(extrasTV.now()),mine:!!extrasTV.now().mood,note:moodTV.note,tag:musicTV.want}:null,deep:!!extrasTV.now()?.deep,smooth:playing&&!isScene()&&!v.hidden&&extrasTV.now()?smoothTV.say(extrasTV.now()):null,making:smoothTV.busy,...extrasTV.where(),deepNote:playing&&!isScene()&&v.hidden&&(lookOf(list[at])==='spatial'||extrasTV.now()?.deep)?deepTV.note:'',deepPower:deepTV.power,
   paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',loud,beside:flag('beside'),songs:flag('songs'),shuffle:flag('shuffle'),even:flag('even'),music:musicTV.level100,anySongs:musicTV.any,zip:infoTV.text,zipNote:infoTV.status,wakeAt:$('wakeAt').value,sleepAt:$('sleepAt').value,canUpdate:$('offline').textContent,canAdd:true,canSort:true,canStep:true,canTune:true,songEvery,canShow:true,canLoop:true,cur:playing&&!isScene()&&list[at]?albumTV.idOf(onNow()):0,snd:playing&&!isScene()?onNow()?.snd||null:null,canSongs:musicTV.songs.length,over:!!(playing&&!isScene()&&onNow()?.hushed),film:playing&&powered&&!isScene()&&!v.hidden,sought,canZoom:canTrim,light:lightTV.state,room:room(),
   channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,album:!!c.files,id:albumTV.idOf(c),tune:c.songs?c.songs.length:undefined,look:c.files?.length>1&&!c.loops&&!c.demo?lookOf(c):undefined,...(c.loops||c.demo?{[c.loops?'loops':'demo']:c.files.map(f=>({f:albumTV.idOf(f),name:f.name,...(c.loops?{on:loopsOn(c).includes(f)}:{off:demoTV.isOff(f)})}))}:{}),...(c.recent?{recent:c.recent,found:c.found_||0}:{})})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
 }
@@ -107,6 +107,8 @@ function arrive(line){
   if(o.t==='do'){if(Object.hasOwn(actions,o.do))actions[o.do](o.value);tell();return}
   if(o.t==='watch'){previewTV.watch(line,!!o.on);return}
   if(o.t==='cover'){previewTV.cover(line,o.id,list.find(c=>albumTV.idOf(c)===o.id)||[...list].filter(c=>c.files&&!c.recent).flatMap(c=>c.files).find(f=>albumTV.idOf(f)===o.id));return}
+  if(o.t==='places'){placesTV.change(o);tell();return}
+  if(placesTV.hear(o,line,tell))return
   if(matchTV.hear(o,line))return
   if(extrasTV.hear(o,line,tell))return
   if(albumTV.hear(o,line,tell))return
@@ -117,15 +119,15 @@ function arrive(line){
    if(!album.channel){album.channel=list.find(c=>c.files&&c.from===o.album)||null;album.again=!!album.channel}
    if(album.saved.has(o.id)||album.ids.includes(o.id))return line.say({t:'got',id:o.id})
    // The same photo picked again isn't added twice
-   if((Number.isInteger(o.into)||album.again)&&album.channel?.files.some(f=>f.name===String(o.file).slice(0,80)&&f.size===o.size)){album.saved.add(o.id);return line.say({t:'got',id:o.id})}
+   if((Number.isInteger(o.into)||album.again)&&album.channel?.files.some(f=>f.name===String(o.file).slice(0,80)&&f.size===o.size)){if(o.geo)placesTV.set({name:String(o.file).slice(0,80),size:o.size},o.geo);album.saved.add(o.id);return line.say({t:'got',id:o.id})}
    const room=await navigator.storage?.estimate?.().catch(()=>null)
    if(room&&room.quota-room.usage<o.size*1.1+2e7)return line.say({t:'bad',id:o.id,why:'full'})
-   file={id:o.id,size:o.size,name:String(o.file).slice(0,80),type:o.type,tune:Number.isInteger(o.tune)?o.tune:0};parts=[];small=[];size=held=0;line.say({t:'send',id:o.id})
+   file={id:o.id,size:o.size,name:String(o.file).slice(0,80),type:o.type,tune:Number.isInteger(o.tune)?o.tune:0,geo:o.geo};parts=[];small=[];size=held=0;line.say({t:'send',id:o.id})
   })
   if(o.t==='end')busy=busy.then(async()=>{
    const f=file;file=null
    if(!f||f.id!==o.id||size!==f.size)return line.say({t:'bad',id:o.id,why:'cut'})
-   const whole=new File([...parts,...small],f.name,{type:f.type});whole.added=Date.now();parts=[];small=[]
+   const whole=new File([...parts,...small],f.name,{type:f.type});whole.added=Date.now();if('geo'in f&&f.geo)placesTV.set(whole,f.geo);parts=[];small=[]
    if(!await works(whole))return line.say({t:'bad',id:f.id,why:'format'})
    if(song(whole)){const k=musicTV.songKey(whole);if(!musicTV.songs.some(x=>musicTV.songKey(x)===k))musicTV.add([whole]);album.saved.add(f.id);if(f.tune)await albumTV.addSong(f.tune,k,line);return line.say({t:'got',id:f.id})}
    if(album.saved.has(f.id)||album.ids.includes(f.id))return line.say({t:'got',id:f.id})
