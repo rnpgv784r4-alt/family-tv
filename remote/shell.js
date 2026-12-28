@@ -18,8 +18,8 @@ let volT;function volume(x){$('volShow').textContent='VOL '+x;$('volShow').hidde
 // Volume: one tap is a step, holding keeps going
 for(const [k,d] of [['louder',5],['softer',-5]]){
  const e=$(k),i=e.querySelector('input');let t,ran=false;const stop=()=>{clearTimeout(t);clearInterval(t)}
- e.addEventListener('pointerdown',()=>{ran=false;stop();if(!i.disabled)t=setTimeout(()=>{ran=true;nudgeVolume(d);t=setInterval(()=>{nudgeVolume(d);jog.tick()},170)},420)});for(const n of ['pointerup','pointercancel','pointerleave'])e.addEventListener(n,stop)
- e.addEventListener('contextmenu',x=>x.preventDefault());i.onchange=()=>{stop();if(!ran)nudgeVolume(d);ran=false}
+ e.addEventListener('pointerdown',()=>{ran=false;stop();if(!i.disabled)t=setTimeout(()=>{ran=true;volumeKey(d);t=setInterval(()=>{volumeKey(d);jog.tick()},170)},420)});for(const n of ['pointerup','pointercancel','pointerleave'])e.addEventListener(n,stop)
+ e.addEventListener('contextmenu',x=>x.preventDefault());i.onchange=()=>{stop();if(!ran)volumeKey(d);ran=false}
 }
 // --- Covers, asked for one at a time and kept while the app is open
 const have=new Map();let asked=null,askT
@@ -97,7 +97,7 @@ function heardErase(o){
 const time=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 let curWas=null
 // Music with photos: what plays, or why it's quiet
-const WHY={none:'No songs on the TV yet. Add some in Library.',stopped:'The music was paused on the TV.',album:'This album is set to No music. Change it in Library, in the album.',tap:'Tap the TV’s screen once. After a restart it stays silent until someone touches it.',muted:'The TV is muted.',zero:'The volume is all the way down.',bad:'The TV can’t play these songs. Try another file.',off:'Songs with photos is switched off.',paused:'The TV is paused.'},SHORT={tap:'No music. Tap the TV once',muted:'Muted',stopped:'Music is paused',zero:'Volume is off',low:'Volume is very low',bad:'These songs won’t play'}
+const WHY={none:'No songs on the TV yet. Add some in Library.',stopped:'The music was paused on the TV.',album:'This album is set to No music. Change it in Library, in the album.',tap:'Tap the TV’s screen once. After a restart it stays silent until someone touches it.',muted:'The TV is muted.',zero:'The volume is all the way down.',bad:'The TV can’t play these songs. Try another file.',off:'Songs with photos is switched off.',paused:'The TV is paused.'},SHORT={tap:'No music. Tap the TV once',muted:'Muted',stopped:'Music is paused',zero:'Volume is off',bad:'These songs won’t play'}
 $('songGo').onclick=()=>{jog.tick();link.do('startMusic')}
 function musicPart(s){const w=s.music_;$('songNow').hidden=w==null;$('musicFacts').textContent=s.musicFacts||'';$('matchGo').hidden=$('matchGo2').hidden=!s.canMatch||!s.canSongs;if(w!=null){$('songSaid').textContent=w==='low'?'♫ '+(s.song||'')+'. The TV’s volume is only '+s.loud+', too low to hear most songs.':w?'♫ '+WHY[w]:s.song?'♫ '+s.song:'♫ Starting…';$('songGo').hidden=!['stopped','muted','zero','low','off','paused'].includes(w);$('songGo').textContent=w==='low'||w==='zero'?'Turn it up':'Start the music'}
  const t=s.big?.on&&!s.big.linked?'Looking for the big TV…':s.big?.linked&&!s.needTap?(s.big.shows===false?'On the tablet':'On the big TV')+(s.song?'  ♫ '+s.song:SHORT[w]?'. '+SHORT[w]:''):s.needTap?'No sound. Tap the TV once':s.film?(s.song?'♫ '+s.song:'Still from the video'):SHORT[w]||(s.song?'♫ '+s.song:'');$('shotKind').textContent=t;$('shotKind').hidden=!t||$('shot').hidden}

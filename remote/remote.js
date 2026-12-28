@@ -208,6 +208,8 @@ function openAdjust(){if(!line?.ok)return;lightFor=state?.cur;askingLight=true;$
 $('adjLight').addEventListener('toggle',()=>$('adjLight').open?openAdjust():closeAdjust())
 const setVolume=x=>{x=Math.max(0,Math.min(100,Math.round(x)));moved=Date.now();showVolume(x);if(!volumeWait)volumeWait=setTimeout(()=>{volumeWait=0;say('volume',+$('volume').value)},80)}
 $('volume').oninput=()=>setVolume(+$('volume').value)
+// The volume keys go by fives, and one by one from 5 down to 0
+window.volumeKey=d=>{const x=+$('volume').value;nudgeVolume(d<0?x<=5?-1:-Math.min(5,x-5):x<5?1:5)}
 window.nudgeVolume=d=>{setVolume(+$('volume').value+d);window.shell?.volume(+$('volume').value)}
 for(const k of ['songs','beside','shuffle','even','credit'])$(k+'On').onchange=()=>say(k,$(k+'On').checked)
 const setZip=()=>{$('zip').blur();$('zipNote').textContent='Looking…';say('zip',$('zip').value)};$('zipSet').onclick=setZip;$('zip').onkeydown=e=>{if(e.key==='Enter')setZip()}
