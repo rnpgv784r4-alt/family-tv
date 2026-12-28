@@ -3,10 +3,10 @@ const byId=id=>document.getElementById(id)
 const panel=byId('playlist'), picker=byId('pl-songs'), tracks=byId('pl-tracks')
 const play=byId('pl-play'), mute=byId('pl-mute'), volume=byId('pl-volume')
 const launchers=document.querySelectorAll('.music')
-const audio=new Audio()
+let audio=new Audio()
 audio.preload='none'
 const defaults=(window.FAMILY_TV_TRACKS||[]).filter(name=>/^[^/\\:?#]+\.(mp3|wav|m4a|ogg|aac|flac)$/i.test(name)).map(name=>({name:({'snowflake.mp3':'Snowflake','winter-jazz.mp3':'Winter Jazz'})[name]||name,local:'music/'+encodeURIComponent(name)}))
-let vol,master=1,tap,files=[...defaults],index=0,url='',context,gain,request=0
+let Engine_=window.AudioContext||window.webkitAudioContext,vol,master=1,tap,files=[...defaults],index=0,url='',context,gain,request=0
 function render(message=''){
  const empty=!files.length
  for(const el of [play,mute,tracks,byId('pl-next'),byId('pl-clear')])el.disabled=empty
@@ -71,25 +71,43 @@ function only(keys,others=[]){
  picked=keys;taken=others;if(files.length&&allowed().includes(files[index])){if(wanted&&enabled&&!hushed&&audio.paused)start();return}
  detach();const n=after(files.length-1);if(n>=0)index=n;render();if(wanted)start()
 }
+// Puts the song through the mixer, which evens out the loudness. Only once the mixer is really running, because there is no way back out of it for a player
+function join(){
+ if(gain||!context||context.state!=='running')return
+ gain=context.createGain();gain.gain.value=0
+ // The tablet's speaker can't play the deepest sounds, and they would use up all the room before anything gets louder. So they are left out
+ const thin=[.5412,1.3066].map(q=>{const f=context.createBiquadFilter();f.type='highpass';f.frequency.value=150;f.Q.value=20*Math.log10(q);return f});gain.connect(thin[0]).connect(thin[1]);const lid=window.levelTV.guard(context);vol=context.createGain();vol.gain.value=master;thin[1].connect(lid);lid.out.connect(vol).connect(context.destination)
+ const from=context.createMediaElementSource(audio);from.connect(gain);tap=context.createAnalyser();tap.fftSize=8192;from.connect(tap);out=context.createAnalyser();out.fftSize=8192;vol.connect(out);audio.volume=1;level()
+}
+// Leaves the mixer behind and goes on with a new player, from the same moment
+function leaveMixer(why){
+ escapes++;note=why;const t=audio.currentTime,f=files[index];const muted=audio.muted;++request;audio.onerror=audio.onended=audio.onpause=null;audio.pause();audio.removeAttribute('src');audio.load();if(url.startsWith('blob:'))URL.revokeObjectURL(url);url=''
+ const old=context;gain=vol=tap=out=null;context=null;old?.close().catch(()=>{});audio=new Audio();audio.preload='none';audio.muted=muted;wire();if(f&&t>1)spots.set(songKey(f),t);if(escapes>=3)Engine_=null;if(enabled&&wanted&&!hushed)start()
+}
+// Listens to what really comes out. A song that counts as playing but can't be heard gets out of the mixer
+let out=null,escapes=0,note='',still=0,mute_=0,lastT=-1,heard=-120;const loudest=a=>{if(!a)return null;const b=new Float32Array(a.fftSize);a.getFloatTimeDomainData(b);let e=0;for(const x of b)e+=x*x;return 10*Math.log10(e/b.length+1e-12)}
+setInterval(()=>{
+ if(audio.paused||!enabled||hushed||audio.muted||!master||!Number(volume.value)||document.hidden){still=mute_=0;lastT=-1;return}
+ const t=audio.currentTime;still=t===lastT&&audio.readyState>=1?still+1:0;lastT=t;const db=loudest(out);heard=db??heard;if(db===null)heard=NaN
+ // What should come out is about as loud as the volume asks for. Far below that for seconds, with the song itself not silent there, is a fault
+ const ask=20*Math.log10(master)-62,quietSpot=levelTV.soundFrom?.(files[index],t)!==t;mute_=gain&&!quietSpot&&(context.state!=='running'||db<ask&&(loudest(tap)>-58||!!levelTV.known?.(files[index])?.track))?mute_+1:0
+ if(still>=6){still=0;if(gain)leaveMixer('stuck');else{const f=files[index];detach();passed.set(songKey(f),Date.now());const n=after(index);if(n>=0)index=n;start()}}
+ else if(mute_>=5){mute_=0;leaveMixer(context.state!=='running'?'asleep':'silent')}
+},1000)
 async function start(){
  if(!enabled||hushed||!allowed().length)return
  if(!url&&!allowed().includes(files[index])){index=after(index);render()}
  const id=++request
  try{
-  const Engine=window.AudioContext||window.webkitAudioContext
-  if(!context&&Engine){
-   context=new Engine()
-   gain=context.createGain()
-   gain.gain.value=0
-   context.addEventListener('statechange',()=>{if(context.state!=='running'&&enabled&&!audio.paused)context.resume().catch(()=>{})})
-   // The tablet's speaker can't play the deepest sounds, and they would use up all the room before anything gets louder. So they are left out
-   const thin=[.5412,1.3066].map(q=>{const f=context.createBiquadFilter();f.type='highpass';f.frequency.value=150;f.Q.value=20*Math.log10(q);return f});gain.connect(thin[0]).connect(thin[1]);const lid=window.levelTV.guard(context);vol=context.createGain();vol.gain.value=master;thin[1].connect(lid);lid.out.connect(vol).connect(context.destination)
-   const from=context.createMediaElementSource(audio);from.connect(gain);tap=context.createAnalyser();tap.fftSize=8192;from.connect(tap)
-  }
+  const Engine=Engine_
+  if(!context&&Engine){context=new Engine();context.addEventListener('statechange',()=>{if(context?.state==='running')join();else if(enabled&&!audio.paused)context?.resume().catch(()=>{})})}
+  // The mixer can stay asleep until someone touches the screen. Then the song plays without it, so it's never silent
+  if(context&&!gain){await Promise.race([context.resume().catch(()=>{}),new Promise(r=>setTimeout(r,350))]);if(id!==request)return;join()}
   level();const song=files[index];window.levelTV?.learn(song).then(()=>{if(files[index]!==song||id!==request)return;const from=skipIntro()?window.levelTV.startOf(song):0;if(from&&audio.currentTime<from-1)audio.currentTime=from;hop();level();const n=after(index);if(n>=0&&n!==index)window.levelTV.learn(files[n]);if(tap&&song instanceof Blob)window.levelTV.hear(song,{ctx:context,tap,current:()=>files[index]===song&&id===request,scale:()=>audio.paused||audio.muted?0:1,done:level})})
   if(!url){audio.src=url=files[index].local||URL.createObjectURL(files[index]);const f=files[index];if(f instanceof Blob)await Promise.race([window.levelTV?.learn(f),new Promise(r=>setTimeout(r,700))]);if(id!==request)return;const t=Math.max(spots.get(songKey(f))||0,skipIntro()?window.levelTV?.startOf?.(f)||0:0);const go=skipIntro()?window.levelTV?.soundFrom?.(f,t)??t:t;if(go<0)audio.currentTime=window.levelTV.startOf(f);else if(go)audio.currentTime=go}
   if(audio.error)audio.load()
-  await Promise.all([context?.resume(),audio.play()])
+  if(gain)context.resume().catch(()=>{})
+  await audio.play()
   if(blocked){blocked=false;window.message?.('')}
   if(id===request)render()
  }catch(e){
@@ -109,9 +127,12 @@ function choose(i,resume){
 function advance(){
  const n=after(index);if(enabled&&n>=0)choose(n,true)
 }
+function wire(){
 audio.onerror=()=>{if(audio.error&&url&&enabled&&!audio.paused)pass(files[index])}
 audio.onended=()=>{if(audio.ended)advance()}
 audio.onpause=()=>{if(audio.paused&&!audio.error&&!audio.ended)render()}
+}
+wire()
 for(const button of launchers)button.onclick=()=>panel.showModal()
 byId('pl-done').onclick=()=>panel.close()
 byId('pl-add').onclick=()=>picker.click()
@@ -183,7 +204,7 @@ window.musicTV={
  wish(){wanted=true},get file(){return audio.paused?null:files[index]||null},get now(){return audio.paused?null:files[index]?.name},
  // Photos: hush(true) stops the song where it is, and hush(false) carries on from there
  hush(on){hushed=on;if(on){++request;audio.pause()}else if(wanted&&audio.paused)start()},
- loud(x){master=x;level()},level,balance,get share(){return mine()},get path(){return gain?'boosted '+context.state:'direct'},get level100(){return Number(volume.value)},get songs(){return files},
+ loud(x){master=x;level()},level,balance,get share(){return mine()},get path(){return gain?'boosted '+context.state:'direct'},get report(){return (gain?'mixer '+context.state:'no mixer')+(audio.paused?', paused':', at '+Math.round(audio.currentTime)+' s')+(Number.isFinite(heard)&&gain?', out '+Math.round(heard)+' dB':'')+(escapes?', left it '+escapes+' times ('+note+')':'')},get level100(){return Number(volume.value)},get songs(){return files},
  wake(){if(wanted&&audio.paused)start()},
  get any(){return files.length>0},get playing(){return !audio.paused},
  // Why it's silent, so the phone can say so
@@ -194,7 +215,7 @@ window.musicTV={
   if(!on){
    if(panel.open)panel.close()
    detach()
-   context?.suspend().catch(()=>{})
+   if(gain)context?.suspend().catch(()=>{})
    render()
   }else if(wanted)start()
  },
