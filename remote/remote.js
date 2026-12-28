@@ -186,7 +186,7 @@ function showThumbs(list){
  $('sliders').hidden=true;fixing=null;const movie=!!list[0]?.movie;$('fixAuto').hidden=movie;$('pickPhoto').textContent=movie?'This video':'Tap the photo to change'
  $('thumbs').replaceChildren(...list.map(x=>{const b=document.createElement('button');b.type='button';const i=new Image();i.src=x.thumb;i.alt=x.movie?'Video on the TV':'Photo on the TV';b.append(i);b.onclick=()=>{fixing=x;folk=false;for(const t of $('thumbs').children)t.setAttribute('aria-pressed',String(t===b));$('sliders').hidden=false;slides()};return b}))
  if(!list.length)$('thumbs').textContent='No photo is on the TV right now. Wait for one, then open this again.'
- $('pickPhoto').hidden=$('thumbs').hidden=list.length===1;if(list.length===1)$('thumbs').firstChild.click()
+ $('pickPhoto').hidden=$('thumbs').hidden=list.length===1;const lead=list.findIndex(x=>x.f!==undefined&&x.f===state?.cur);if(list.length===1||lead>=0)$('thumbs').children[Math.max(0,lead)].click()
 }
 // Whole photo, or just the people in it
 let folk=false,cutAt=null

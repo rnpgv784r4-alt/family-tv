@@ -15,7 +15,7 @@ async function m4a(f){
  const o={},find=(b,c)=>{for(let i=0;i<b.length-24;i++)if(b[i]===169&&b[i+1]===c[0]&&b[i+2]===c[1]&&b[i+3]===c[2]&&b[i+8]===100&&b[i+9]===97&&b[i+10]===116&&b[i+11]===97){const n=(b[i+5]<<16|b[i+6]<<8|b[i+7])-16;if(n>0&&n<1000)return new TextDecoder().decode(b.slice(i+20,i+20+n)).trim().slice(0,120)}}
  for(const [a,z] of [[0,1048576],[Math.max(0,f.size-1048576),f.size]]){const b=await bytes(f,a,z);o.title||=find(b,[110,97,109]);o.by||=find(b,[65,82,84]);if(o.title&&o.by)break}return o
 }
-const plain=n=>n.replace(/\.[^.]+$/,'').replace(/[-_ ]+\d{4,}$/,'').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim()
+const plain=n=>n.replace(/\.[^.]+$/,'').replace(/[-_ ]+\d{4,}$/,'').replace(/^\d{4,}[-_ ]+/,'').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim()
 const learn=f=>{const k=musicTV.songKey(f);if(!read.has(k)){read.set(k,{});if(f instanceof Blob)busy=Promise.all([busy,(/\.(m4a|mp4|aac)$/i.test(f.name)?m4a(f):mp3(f)).then(o=>{read.set(k,o);paint()}).catch(()=>{})])}return read.get(k)}
 const of=f=>{if(!f)return null;const o=learn(f);return {title:o.title||plain(f.name),by:mine[musicTV.songKey(f)]||o.by||(f.local?OWN[f.name]:'')||''}}
 const said=f=>{const o=of(f);return o?o.title+(o.by?' · '+o.by:''):''}

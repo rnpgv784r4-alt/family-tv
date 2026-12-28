@@ -60,7 +60,7 @@ const actions={
 function onScreen(){
  const c=list[at];if(!c||s.hidden||isScene())return []
  if(!v.hidden){const f=onNow(),k=130/Math.max(v.videoWidth||1,v.videoHeight||1),g=document.createElement('canvas');g.width=Math.round(v.videoWidth*k)||1;g.height=Math.round(v.videoHeight*k)||1;try{g.getContext('2d').drawImage(v,0,0,g.width,g.height)}catch{}return [{ch:at,n:c.files?c.files.indexOf(f):0,thumb:g.toDataURL('image/jpeg',.65),fix:f.fix||{},auto:false,movie:true}]}
- return [...(img.hidden?[]:[img]),...$('wall').children].filter(e=>e.file&&e.naturalWidth&&!e.classList.contains('close')).map(e=>{const k=130/Math.max(e.naturalWidth,e.naturalHeight),g=document.createElement('canvas');g.width=Math.round(e.naturalWidth*k);g.height=Math.round(e.naturalHeight*k);g.getContext('2d').drawImage(e,0,0,g.width,g.height);return {ch:at,n:c.files?c.files.indexOf(e.file):0,thumb:g.toDataURL('image/jpeg',.65),fix:e.file.fix||{},auto:autoColor}})
+ return [...(img.hidden?[]:[img]),...$('wall').children].filter(e=>e.file&&e.naturalWidth&&!e.classList.contains('close')).map(e=>{const k=130/Math.max(e.naturalWidth,e.naturalHeight),g=document.createElement('canvas');g.width=Math.round(e.naturalWidth*k);g.height=Math.round(e.naturalHeight*k);g.getContext('2d').drawImage(e,0,0,g.width,g.height);return {ch:at,n:c.files?c.files.indexOf(e.file):0,f:albumTV.idOf(e.file),thumb:g.toDataURL('image/jpeg',.65),fix:e.file.fix||{},auto:autoColor}})
 }
 const go=n=>{if(!powered)power(true);show(n)}
 // Receiving photos and videos. An album becomes one channel. It's saved every 25 files, at the end, and if the phone drops off.

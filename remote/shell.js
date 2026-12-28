@@ -102,7 +102,7 @@ $('songGo').onclick=()=>{jog.tick();link.do('startMusic')}
 function musicPart(s){const w=s.music_;$('songNow').hidden=w==null;$('matchGo').hidden=$('matchGo2').hidden=!s.canMatch||!s.canSongs;if(w!=null){$('songSaid').textContent=w?'♫ '+WHY[w]:s.song?'♫ '+s.song:'♫ Starting…';$('songGo').hidden=!['stopped','muted','zero','off','paused'].includes(w)}
  const t=s.big?.on&&!s.big.linked?'Looking for the big TV…':s.big?.linked&&!s.needTap?(s.big.shows===false?'On the tablet':'On the big TV')+(s.song?'  ♫ '+s.song:SHORT[w]?'. '+SHORT[w]:''):s.needTap?'No sound. Tap the TV once':s.film?(s.song?'♫ '+s.song:'Still from the video'):SHORT[w]||(s.song?'♫ '+s.song:'');$('shotKind').textContent=t;$('shotKind').hidden=!t||$('shot').hidden}
 function nowPart(s){
- moodPart(s);const can=on&&!!s.canMore&&!!s.cur,film=!!s.film,c=s.channels[s.at];$('nowBox').hidden=!can
+ moodPart(s);const wait=hoping(s);$('nowWait').hidden=!wait;const can=!wait&&on&&!!s.canMore&&!!s.cur,film=!!s.film,c=s.channels[s.at];$('nowBox').hidden=!can
  $('albumRule').hidden=!can;$('sumLook').textContent=LOOK[c?.look]||'';if(!can)return
  // The next picture is on: anything half asked about the last one is off
  if(curWas!==s.cur){curWas=s.cur;if(eraseT){clearTimeout(eraseT.t);eraseT=0}eraseFace();const p=$('nowPic');p.style.backgroundImage='';p.dataset.cover=s.cur}
@@ -153,9 +153,12 @@ let home=null,parkBeat
 function park(x){clearInterval(parkBeat);if(!state?.canPark)return;link.send({t:'park',on:x});if(x)parkBeat=setInterval(()=>link.send({t:'park',on:true}),9000)}
 const adj=[...document.querySelectorAll('details[name=adj]')];for(const d of adj)d.addEventListener('toggle',()=>{if(!d.open)return;for(const x of adj)if(x!==d)x.open=false;if($('shelf').open)requestAnimationFrame(()=>d.scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'}));covers()})
 // Opens the sheet with one section open. Used by an album for one of its videos too
-function adjust(part){if(!$('shelf').open)shelf('picturePart','Adjust');if(part)$(part).open=true;if(state)nowPart(state);covers()}
+let hope=null
+function adjust(part,f){for(const d of adj)if(f)d.open=false;hope=f&&state?.cur!==f?{f,part,t:Date.now()}:null;if(!$('shelf').open)shelf('picturePart','Adjust');if(part&&!hope)$(part).open=true;if(state)nowPart(state);covers()}
+// Picked in an album: nothing can be changed until the TV really shows that one
+function hoping(s){if(!hope)return false;if(s.cur!==hope.f){$('nowWait').textContent=Date.now()-hope.t>9000?'The TV didn’t open it. Tap Done and try again.':'Opening it on the TV…';return true}const p=hope.part;hope=null;if(p)setTimeout(()=>{if($('shelf').open)$(p).open=true},60);return false}
 function shelf(id,title){const e=$(id);home={e,at:e.parentNode};$('shelfTitle').textContent=title;$('shelfBody').replaceChildren(e);$('shelf').showModal();$('shelf').scrollTop=0;if(id==='picturePart')park(true)}
-function putBack(){if(!home)return;if(home.e.id==='picturePart'){park(false);keepSound()}link.closeAdjust();home.at.append(home.e);home=null}
+function putBack(){if(!home)return;hope=null;$('nowWait').hidden=true;if(home.e.id==='picturePart'){park(false);keepSound()}link.closeAdjust();home.at.append(home.e);home=null}
 $('shelf').addEventListener('close',putBack);$('shelfClose').onclick=()=>$('shelf').close()
 for(const id of ['shelf','chanBox'])$(id).addEventListener('click',e=>{if(e.target===$(id))$(id).close()})
 $('sleepIt').querySelector('input').onchange=()=>shelf('sleepPart','Sleep timer');$('pictureIt').querySelector('input').onchange=()=>adjust();$('preview').onclick=()=>{if(Date.now()-slidT>400)link.page('channels')}

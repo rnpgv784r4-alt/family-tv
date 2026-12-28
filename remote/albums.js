@@ -23,7 +23,7 @@ function paint(){
  const one=picked.size===1?items.find(i=>picked.has(i.f)):null
  $('albumHint').textContent=picked.size?picked.size+' picked':total?'Tap photos or videos to pick them.'+(items.length<total?' Loading '+items.length+' of '+total+'…':''):'This album is empty.'
  for(const b of $('albumGrid').children)b.setAttribute('aria-pressed',String(picked.has(+b.dataset.f)))
- $('moveIt').disabled=$('copyIt').disabled=!picked.size||busy;if(here?.recent)$('moveIt').disabled=true;const flat=items.filter(i=>picked.has(i.f)&&!i.movie);$('deepIt').disabled=!flat.length||busy;$('deepIt').textContent=flat.length&&flat.every(i=>i.deep)?'Make flat':'Make 3D';$('trimIt').disabled=!one?.movie||busy;$('zoomIt').disabled=!one||busy;const films=items.filter(i=>picked.has(i.f)&&i.movie),quiet=films.length>0&&films.every(i=>i.hushed);$('hushIt').disabled=!films.length||busy;$('soundOf').disabled=!one?.movie||busy;$('hushIt').textContent=(quiet?'Unmute ':'Mute ')+(films.length>1?films.length+' videos':'video');$('showIt').disabled=!one||busy;eraseFace()
+ $('moveIt').disabled=$('copyIt').disabled=!picked.size||busy;if(here?.recent)$('moveIt').disabled=true;const flat=items.filter(i=>picked.has(i.f)&&!i.movie);$('deepIt').disabled=!flat.length||busy;$('deepIt').textContent=flat.length&&flat.every(i=>i.deep)?'Make flat':'Make 3D';$('trimIt').disabled=!one?.movie||busy;$('zoomIt').disabled=!one||busy;const films=items.filter(i=>picked.has(i.f)&&i.movie),quiet=films.length>0&&films.every(i=>i.hushed);$('hushIt').disabled=!films.length||busy;$('soundOf').disabled=!one||busy;$('hushIt').textContent=(quiet?'Unmute ':'Mute ')+(films.length>1?films.length+' videos':'video');$('showIt').disabled=!one||busy;eraseFace()
  $('sortBox').hidden=!mode;$('albumButtons').hidden=!!mode
 }
 function tile(i){
@@ -71,7 +71,7 @@ for(const b of document.querySelectorAll('[data-nudge]'))b.onclick=()=>{const [k
 const sendCut=(from,to)=>{for(const b of ['trimSave','trimWhole'])$(b).disabled=true;$('trimNote').textContent='Saving on the TV…';link.send({t:'cut',f:trim.f,from,to})}
 $('trimSave').onclick=()=>trim.from<.05&&trim.to>trim.len-.05?sendCut(0,0):sendCut(trim.from,trim.to);$('trimWhole').onclick=()=>sendCut(0,0)
 const closeTrim=()=>{trim=null;if($('trimBox').open)$('trimBox').close()};$('trimCancel').onclick=closeTrim;$('trimBox').addEventListener('cancel',()=>trim=null)
-$('soundOf').onclick=()=>{const i=items.find(i=>picked.has(i.f));if(!link.state?.canMore){$('albumNote').textContent=UPDATE;return}link.send({t:'show-file',f:i.f});shell.adjust('adjSound',i.f)}
+$('soundOf').onclick=()=>{const i=items.find(i=>picked.has(i.f));if(!link.state?.canMore){$('albumNote').textContent=UPDATE;return}link.send({t:'show-file',f:i.f});shell.adjust(i.movie?'adjSound':'adjLight',i.f)}
 $('hushIt').onclick=()=>{const l=items.filter(i=>picked.has(i.f)&&i.movie);if(link.state?.canSongs===undefined){$('albumNote').textContent=UPDATE;return}$('albumNote').textContent='Saving on the TV…';link.send({t:'hush',files:l.map(i=>i.f),on:!l.every(i=>i.hushed)})}
 function heardHush(o){if(!open)return;if(!o.ok){$('albumNote').textContent='That didn’t work. Try again.';return}for(const i of items)if(o.files.includes(i.f)&&i.movie){i.hushed=o.on;$('albumGrid').querySelector(`[data-f="${i.f}"]`)?.replaceWith(tile(i))}paint();$('albumNote').textContent=!o.on?'Its own sound is back.':o.songs?'Muted. Your music plays over it.':'Muted. Add songs and they play over it.'}
 const UPDATE='The TV needs its update first. Tap Done, then Settings, About and updates, Update the TV now.'
