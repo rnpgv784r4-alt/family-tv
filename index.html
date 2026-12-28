@@ -464,7 +464,7 @@ lightTV.on(()=>{const l=lightTV.state;for(const k of ['day','night']){if(+$(k+'L
 const zipNote=()=>{$('zip-note').textContent=infoTV.status||'Type a ZIP code to add the temperature.'};$('zip').value=infoTV.text;$('zip').onchange=()=>{$('zip-note').textContent='Looking…';infoTV.place($('zip').value)};infoTV.on(()=>{zipNote();if(document.activeElement!==$('zip'))$('zip').value=infoTV.text});zipNote()
 // Family TV's own loudness, from the phone. It works underneath the tablet's volume, which the lower knob changes
 let loud=100;try{const x=localStorage.getItem('family-tv-loud');if(x!==null&&x!==''&&+x>=0&&+x<=100)loud=+x}catch(e){}
-function setLoud(x,show=true){if(!Number.isFinite(x))return;loud=Math.max(0,Math.min(100,Math.round(x)));const y=Math.pow(loud/100,1.6);levelTV.loud(window.bigTV?.on?0:y);musicTV.loud?.(y);try{localStorage.setItem('family-tv-loud',loud)}catch(e){}if(show&&!s.hidden)message('Volume '+loud)}
+function setLoud(x,show=true){if(!Number.isFinite(x))return;loud=Math.max(0,Math.min(100,Math.round(x)));const y=Math.pow(loud/100,1.6);levelTV.loud(window.bigTV?.speaks?0:y);musicTV.loud?.(y);try{localStorage.setItem('family-tv-loud',loud)}catch(e){}if(show&&!s.hidden)message('Volume '+loud)}
 setLoud(loud,false)
 levelTV.start(v,()=>[...(musicTV.songs||[]),...list.flatMap(c=>c.files||[c])])
 // A lighter copy is ready: keep it with every copy of that video, and carry on from the same moment if it's playing

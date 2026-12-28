@@ -7,7 +7,7 @@
 <title>Family TV phone app</title>
 <link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="stylesheet" href="remote.css">
-<script src="link.js" defer></script><script src="../ui/dial.js" defer></script><script src="jog.js" defer></script><script src="remote.js" defer></script><script src="albums.js" defer></script><script src="shell.js" defer></script>
+<script src="link.js" defer></script><script src="../ui/dial.js" defer></script><script src="jog.js" defer></script><script src="remote.js" defer></script><script src="albums.js" defer></script><script src="save.js" defer></script><script src="shell.js" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="symbols" aria-hidden="true"><defs>
@@ -35,12 +35,13 @@
     <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l11-2.5V15.5"/><circle cx="6.3" cy="18" r="2.7"/><circle cx="17.3" cy="15.5" r="2.7"/></symbol>
     <symbol id="i-adjust" viewBox="0 0 24 24"><path d="M4 7h8m5 0h3M4 17h3m5 0h8"/><circle cx="14.5" cy="7" r="2.4"/><circle cx="9.5" cy="17" r="2.4"/></symbol>
     <symbol id="i-go" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-kick" viewBox="0 0 24 24"><path d="M3 9V6a1.5 1.5 0 0 1 1.5-1.5h15A1.5 1.5 0 0 1 21 6v11a1.5 1.5 0 0 1-1.5 1.5H14M3 12.5a6 6 0 0 1 6 6M3 16a2.5 2.5 0 0 1 2.5 2.5"/></symbol>
     <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.9" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 8h18v11.5H3zM3 8l3-4h12l3 4M9.5 12h5"/></symbol>
 </defs></svg>
 <main data-page-now="remote">
  <header class="mast"><span class="lamp" aria-hidden="true"></span><h1 id="tvName">Family TV</h1><h1 id="pageName" hidden></h1><p id="status" role="status"><span id="statusText">Starting…</span></p>
-  <label class="key " id="power" ><input type="checkbox" switch role="button" aria-label="Picture on or off"><svg class="icon"><use href="#i-power"/></svg></label></header>
+  <label class="key" id="kick" hidden><input type="checkbox" switch role="button" aria-label="Play on the big TV"><svg class="icon"><use href="#i-kick"/></svg></label><label class="key " id="power" ><input type="checkbox" switch role="button" aria-label="Picture on or off"><svg class="icon"><use href="#i-power"/></svg></label></header>
  <div class="pair-banner" id="help" hidden><div><strong id="helpTitle"></strong><p id="helpText"></p></div><button type="button" class="brass" id="retry">Try again</button></div>
  <a class="brown full back" id="isTV" href="../" hidden>This is the TV. Go back to Family TV</a>
 
@@ -111,6 +112,7 @@
     <details name="adj" id="adjSmooth"><summary>Smoothness<span id="sumSmooth"></span></summary><div class="in" id="smoothBox"><p class="help" id="smoothSaid" role="status"></p><button type="button" class="brown full" id="smoothIt">Make a smoother copy</button><button type="button" class="brown full" id="smoothBack" hidden>Go back to the original</button></div></details>
     <details name="adj" id="adjMood" hidden><summary>Music that fits<span id="sumMood"></span></summary><div class="in"><div id="moodNow"><label class="ask-label" for="moodKind">For the music, the TV sees</label><select id="moodKind"><option value="">Let the TV decide</option><option value="city">City</option><option value="nature">Nature</option><option value="kids">Little kids</option><option value="other">Something else</option></select><p class="help" id="moodSaid" role="status"></p></div></div></details>
     <details name="adj" id="adjPlace"><summary>Loops, Demo and album<span id="sumPlace"></span></summary><div class="in"><div class="two-buttons"><button type="button" class="brown" id="toLoops">Add to Loops</button><button type="button" class="brown" id="toDemo">Add to Demo</button></div><button type="button" class="brown full" id="homeThis">Open its album</button></div></details>
+    <button type="button" class="line" id="saveNow" hidden><strong>Save to this phone</strong><svg class="icon"><use href="#i-go"/></svg></button>
     <button type="button" class="line danger" id="eraseNow"><strong id="eraseWord">Delete from the TV</strong></button>
    </div>
    <h3 class="rule" id="albumRule">The whole album</h3>
@@ -145,7 +147,7 @@
 <dialog id="albumBox" class="sheet" aria-labelledby="albumTitle"><header><h2 id="albumTitle"></h2><button type="button" class="brown" id="albumClose">Done</button></header>
  <div class="sheetBody"><button type="button" class="brown full" id="tuneIt" hidden>♫ Songs for this album: <b id="tuneSaid"></b></button><p id="albumHint" class="help" role="status"></p><div id="albumGrid"></div></div>
  <footer><p id="albumNote" class="ask-label" role="status"></p>
-  <div id="albumButtons"><button type="button" class="brass" id="moveIt">Move</button><button type="button" class="brass" id="copyIt">Copy</button><button type="button" class="brown" id="trimIt">Trim video</button><button type="button" class="brown" id="zoomIt">Close-up</button><button type="button" class="brown" id="hushIt">Mute video</button><button type="button" class="brown" id="deepIt">Make 3D</button><button type="button" class="brown" id="soundOf">Sound</button><button type="button" class="brown" id="showIt">Show on TV</button><button type="button" class="brown" id="eraseIt">Delete</button></div>
+  <div id="albumButtons"><button type="button" class="brass" id="moveIt">Move</button><button type="button" class="brass" id="copyIt">Copy</button><button type="button" class="brown" id="trimIt">Trim video</button><button type="button" class="brown" id="zoomIt">Close-up</button><button type="button" class="brown" id="hushIt">Mute video</button><button type="button" class="brown" id="deepIt">Make 3D</button><button type="button" class="brown" id="soundOf">Sound</button><button type="button" class="brown" id="showIt">Show on TV</button><button type="button" class="brown" id="saveIt">Save to phone</button><button type="button" class="brown" id="eraseIt">Delete</button></div>
   <div id="sortBox" hidden><label class="ask-label" for="sortTo" id="sortLabel"></label><select id="sortTo"></select><div id="sortNameBox"><label class="ask-label" for="sortName">Name of the new album</label><input id="sortName" type="text" maxlength="40" autocomplete="off"></div><div class="two-buttons"><button type="button" class="brass" id="sortGo"></button><button type="button" class="brown" id="sortCancel">Cancel</button></div></div></footer></dialog>
 <dialog id="songBox" class="sheet" aria-labelledby="songTitle"><header><h2 id="songTitle">Songs</h2><button type="button" class="brown" id="songClose">Done</button></header>
  <div class="sheetBody"><button type="button" class="brass full" id="addSongs">Add songs</button><details id="moodBox" class="inner"><summary>Match songs to the picture<span id="moodSum"></span></summary><div class="in"><label class="switch"><input type="checkbox" id="moodOn"><span>Pick songs that fit the picture</span></label><p class="help">Give your songs a tag below. The TV looks at each picture itself, and nothing is sent anywhere.</p><div id="moodRules"></div></div></details><p class="help" id="songHelp">A song given to an album plays only there. Shared songs play with every album that has none of its own.</p><div id="songList"></div></div>
@@ -169,6 +171,7 @@
  <footer><p id="zoomNote" class="ask-label" role="status"></p><div class="two-buttons"><button type="button" class="brass" id="zoomSave">Save</button><button type="button" class="brown" id="zoomAuto">Automatic</button></div></footer></dialog>
 <dialog id="shelf" class="low" aria-labelledby="shelfTitle"><header><h2 id="shelfTitle"></h2><button type="button" class="brown" id="shelfClose">Done</button></header><div id="shelfBody"></div></dialog>
 <dialog id="chanBox" class="low" aria-labelledby="chanTitle"><header><h2 id="chanTitle"></h2><button type="button" class="brown" id="chanClose">Done</button></header><div class="lowBody"><div id="chanLook"></div><button type="button" class="brown full" id="chanSongs">Songs for this album</button><button type="button" class="brown full" id="chanOpen">Open the album</button></div></dialog>
+<dialog id="saveBox" class="low" aria-labelledby="saveTitle"><header><h2 id="saveTitle">Save to this phone</h2><button type="button" class="brown" id="saveClose">Cancel</button></header><div class="lowBody"><progress id="saveBar" max="100" value="0" hidden></progress><p id="saveNote" role="status"></p><button type="button" class="brass full" id="saveGo" hidden>Save to Photos</button><div id="saveLinks" hidden></div><button type="button" class="brown full" id="saveMore" hidden>Get the rest</button></div></dialog>
 <dialog id="demoBox" class="sheet" aria-labelledby="demoTitle"><header><h2 id="demoTitle">Your demo</h2><button type="button" class="brown" id="demoClose">Done</button></header>
  <div class="sheetBody"><label for="demoWords" class="ask-label">Opening words on the TV</label><input id="demoWords" type="text" maxlength="60" autocomplete="off" placeholder="Living pictures, for any time of day">
   <h2 class="rule">Your clips</h2><p class="help" id="demoClipHelp"></p><div id="demoClips"></div>

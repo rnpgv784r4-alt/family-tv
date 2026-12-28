@@ -152,6 +152,10 @@ window.albumTV={idOf,shift,async addSong(id,k,line){if(await tune(id,[...(channe
   if(o.t==='album-done'){wantAlbum++;wantFrame++;wantSpots++;queue(closeFilm);return true}
   if(o.t==='film'){const f=find(o.f),turn=++wantFrame;queue(async()=>{if(turn!==wantFrame)return;if(!f||!(await openFilm(f)).good)return line.say({t:'film',f:o.f,bad:true});line.say({t:'film',f:o.f,len:film.el.duration,cut:f.cut||null})});return true}
   if(o.t==='frame'){const f=find(o.f),turn=++wantFrame;queue(async()=>{if(f&&turn===wantFrame)line.say({t:'frame',f:o.f,at:o.at,pic:await still(f,o.at,420,false)})});return true}
+  // A photo or video goes back to a phone: the file as it came, without the TV's own changes
+  if(o.t==='get-stop'){line.getting=(line.getting||0)+1;return true}
+  if(o.t==='get'){const mine=line.getting=(line.getting||0)+1,f=find(o.f);if(!(f instanceof Blob)){line.say({t:'nosend',f:o.f});return true}
+   (async()=>{line.say({t:'sending',f:o.f,name:f.name,type:f.type,size:f.size});for(let i=0;i<f.size;i+=1048576){const p=await f.slice(i,i+1048576).arrayBuffer();for(let j=0;j<p.byteLength;j+=32768){if(line.getting!==mine)return;await line.bytes(p.slice(j,j+32768))}}line.say({t:'sent',f:o.f,movie:movieFile(f)})})().catch(()=>line.say({t:'nosend',f:o.f}));return true}
   if(o.t==='song-by'){creditTV.set(o.k,o.by);tell?.();line.say(songList());return true}
   if(o.t==='song-tag'){if(o.tag===''||moodTV.TAGS.includes(o.tag)){musicTV.tag(o.k,o.tag);moodAgain()}tell?.();line.say(songList());return true}
   if(o.t==='mood-rule'){moodTV.set(o);tell?.();line.say(songList());return true}

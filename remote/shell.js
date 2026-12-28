@@ -85,6 +85,7 @@ $('trimNow').onclick=()=>{jog.tick();phoneAlbums.trim({f:state.cur},sayAdd)}
 // Delete asks once more, and can be undone for a minute
 let eraseT=0,backT=0,erasing=false
 function eraseFace(){$('eraseWord').textContent=erasing?'One moment…':eraseT?'Tap again to delete it. Your phone keeps its own':backT?'Undo delete':'Delete from the TV';$('eraseNow').classList.toggle('sure',!!eraseT);$('eraseNow').disabled=erasing}
+$('saveNow').onclick=()=>{jog.tick();phoneSave.start([state.cur])}
 $('eraseNow').onclick=()=>{jog.tick()
  if(eraseT){clearTimeout(eraseT.t);erasing=true;link.send({t:'erase',files:[eraseT.f]});eraseT=0}
  else if(backT){clearTimeout(backT);backT=0;erasing=true;link.send({t:'unerase'})}
@@ -99,14 +100,14 @@ let curWas=null
 const WHY={none:'No songs on the TV yet. Add some in Library.',stopped:'The music was paused on the TV.',album:'This album is set to No music. Change it in Library, in the album.',tap:'Tap the TV’s screen once. After a restart it stays silent until someone touches it.',muted:'The TV is muted.',zero:'The volume is all the way down.',bad:'The TV can’t play these songs. Try another file.',off:'Songs with photos is switched off.',paused:'The TV is paused.'},SHORT={tap:'No music. Tap the TV once',muted:'Muted',stopped:'Music is paused',zero:'Volume is off',bad:'These songs won’t play'}
 $('songGo').onclick=()=>{jog.tick();link.do('startMusic')}
 function musicPart(s){const w=s.music_;$('songNow').hidden=w==null;if(w!=null){$('songSaid').textContent=w?'♫ '+WHY[w]:s.song?'♫ '+s.song:'♫ Starting…';$('songGo').hidden=!['stopped','muted','zero','off','paused'].includes(w)}
- const t=s.needTap?'No sound. Tap the TV once':s.film?(s.song?'♫ '+s.song:'Still from the video'):SHORT[w]||(s.song?'♫ '+s.song:'');$('shotKind').textContent=t;$('shotKind').hidden=!t||$('shot').hidden}
+ const t=s.big?.on&&!s.big.linked?'Looking for the big TV…':s.big?.linked&&!s.needTap?'On the big TV'+(s.song?'  ♫ '+s.song:''):s.needTap?'No sound. Tap the TV once':s.film?(s.song?'♫ '+s.song:'Still from the video'):SHORT[w]||(s.song?'♫ '+s.song:'');$('shotKind').textContent=t;$('shotKind').hidden=!t||$('shot').hidden}
 function nowPart(s){
  moodPart(s);const can=on&&!!s.canMore&&!!s.cur,film=!!s.film,c=s.channels[s.at];$('nowBox').hidden=!can
  $('albumRule').hidden=!can;$('sumLook').textContent=LOOK[c?.look]||'';if(!can)return
  // The next picture is on: anything half asked about the last one is off
  if(curWas!==s.cur){curWas=s.cur;if(eraseT){clearTimeout(eraseT.t);eraseT=0}eraseFace();const p=$('nowPic');p.style.backgroundImage='';p.dataset.cover=s.cur}
  $('nowWhat').textContent=film?'This video':'This photo';$('nowFrom').textContent=c?.name||''
- for(const k of ['adjSound','adjSmooth','trimNow','toLoops'])$(k).hidden=!film;$('adjDeep').hidden=film;$('zoomNow').hidden=!s.canZoom;$('eraseNow').hidden=!s.canErase
+ for(const k of ['adjSound','adjSmooth','trimNow','toLoops'])$(k).hidden=!film;$('adjDeep').hidden=film;$('zoomNow').hidden=!s.canZoom;$('eraseNow').hidden=!s.canErase;$('saveNow').hidden=!s.canGet
  $('toLoops').textContent=s.inLoops?'See it in Loops':'Add to Loops';$('homeThis').hidden=!s.home;$('sumPlace').textContent=s.inLoops?'In Loops':''
  $('sumZoom').textContent=s.zoomed?'Set by you':'Automatic';$('sumTrim').textContent=s.cut?time(s.cut.to-s.cut.from)+' of it plays':'Whole video'
  $('sumDeep').textContent=s.deep||c?.look==='spatial'?'On':'Off';$('deepBox').hidden=film||!s.deepNote||!s.deepPower;for(const b of $('deepPower').children)b.setAttribute('aria-pressed',String(b.dataset.power===s.deepPower));if(Date.now()-deepT>1500)$('deepOn').checked=!!s.deep
@@ -175,7 +176,9 @@ for(const b of $('soundClean').children)b.onclick=()=>{if(!snd)return;jog.tick()
 // --- The big TV
 $('bigAddress').textContent=new URL('../big/',location.href).href.replace(/^https?:\/\//,'').replace(/\/$/,'')
 $('bigGo').onclick=()=>{jog.tick();$('bigCode').blur();link.do('big',$('bigCode').value)};$('bigCode').onkeydown=e=>{if(e.key==='Enter')$('bigGo').click()};$('bigStop').onclick=()=>{jog.tick();link.do('bigStop')}
-let bigFilled=false;function bigPart(s){const b=s.big;$('setBig').hidden=!b;if(!b)return;if(!bigFilled&&b.code){bigFilled=true;if(!$('bigCode').value)$('bigCode').value=b.code.slice(0,4)+' '+b.code.slice(4)}$('bigNote').textContent=b.note;$('bigStop').hidden=!b.on;$('bigGo').disabled=!on||b.linked;$('sumBig').textContent=b.linked?'Playing':b.on?'Looking…':'Off'}
+// The button beside the power button sends the picture to the big TV, and brings it back. Before a big TV has been set up it opens that part of Settings
+$('kick').querySelector('input').onchange=()=>{jog.tick();const b=state?.big;if(!b)return;if(b.on)link.do('bigStop');else if(b.code)link.do('big','');else{link.page('settings');$('setBig').open=true;$('setBig').scrollIntoView({block:'start'})}}
+let bigFilled=false;function bigPart(s){const b=s.big;$('kick').hidden=!b;$('kick').classList.toggle('lit',!!b?.linked);$('kick').classList.toggle('seeking',!!b?.on&&!b.linked);$('kick').querySelector('input').setAttribute('aria-label',b?.on?'Stop playing on the big TV':'Play on the big TV');$('kick').classList.toggle('off',!on);$('kick').querySelector('input').disabled=!on;$('setBig').hidden=!b;if(!b)return;if(!bigFilled&&b.code){bigFilled=true;if(!$('bigCode').value)$('bigCode').value=b.code.slice(0,4)+' '+b.code.slice(4)}$('bigNote').textContent=b.note;$('bigStop').hidden=!b.on;$('bigGo').disabled=!on||b.linked;$('sumBig').textContent=b.linked?'Playing':b.on?'Looking…':'Off'}
 // --- Settings: one section open at a time, and each says how it's set
 const parts=[...document.querySelectorAll('details[name=set]')];for(const d of parts)d.addEventListener('toggle',()=>{if(d.open)for(const x of parts)if(x!==d)x.open=false})
 const LOOK={single:'One at a time',spatial:'3D photos',collage:'Still',unpack:'Pile',slide:'Slide in',unfold:'Unfold',pop:'Pop in',closeup:'Close-up',mix:'Surprise mix'}

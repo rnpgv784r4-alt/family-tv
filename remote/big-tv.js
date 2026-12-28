@@ -1,39 +1,51 @@
 // Sends what's on to a big television that has app/big open in its browser. The tablet stays in charge: it decides what plays and what comes next,
 // and hands over each file whole, ahead of time. Everything goes straight from here to the television.
 (()=>{
-const KEY='family-tv-big',MOST=200e6;let code='',on=false,line=null,wait=2000,timer=0,note='',info=null,have=new Set(),bad=new Set(),shown='',last='',n=0,sending=null,since=0,moved=0,fed=0,speed=0
+const KEY='family-tv-big',MOST=200e6;let code='',on=false,line=null,wait=2000,timer=0,note='',info=null,have=new Set(),bad=new Set(),shown='',last='',n=0,sending=null,since=0,moved=0,fed=0,speed=0,why='';const packs=new Map()
 try{code=localStorage.getItem(KEY)||''}catch{}
-const clean=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,''),movie=f=>movieFile(f),id=f=>albumTV.idOf(f),body=f=>f.size>MOST&&f.light?f.light:f
+const clean=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,''),movie=f=>movieFile(f),id=f=>albumTV.idOf(f),redo=new Set(),plain=new Set(),body=f=>f.light&&(f.size>MOST||plain.has(id(f)))?f.light:f
 const now=()=>s.hidden||isScene()||!list[at]?null:list[at].files?list[at].files[place.get(list[at])||0]:list[at]
 const tooBig=f=>body(f).size>MOST,fits=f=>f&&!tooBig(f)&&!bad.has(id(f))
 // What the television should show
 function want(){
  if(!powered)return {off:true,k:null};const f=now();if(!f)return {k:null,why:s.hidden?'':'Living pictures play on the tablet only.'}
- if(tooBig(f))return {k:null,why:'This video is too long for this television. It plays on the tablet.'};if(bad.has(id(f)))return {k:null,why:'This television can’t play this one.'}
+ if(tooBig(f))return {k:null,why:'This video is too long for this television. It plays on the tablet.'};if(bad.has(id(f)))return {k:null,why:redo.has(id(f))?'Making a copy this television can play. It’s on the tablet for now.':'This television can’t play this one.'}
  const c=list[at],l=looping()?loopsOn(c):deck(c),i=l.indexOf(f),next=demo()||l.length<2?[]:[l[(i+1)%l.length],l[(i+2)%l.length]].filter(x=>x!==f&&fits(x)).map(id)
  const film=movie(f);return {k:id(f),n,movie:film,next,paused:film?v.paused&&!v.ended&&!v.seeking:false,loop:film&&(!!parkT||Date.now()<stayUntil||looping()&&l.length<2||!inFolder()&&!demo()),from:f.cut?.from||0,to:f.cut?.to||0,vol:!film||v.muted&&!quiet||f.hushed?0:Math.min(1,Math.pow(loud/100,1.6)*levelTV.gain(f))}
 }
 const find=k=>[...list].flatMap(c=>c.files||[c]).find(f=>id(f)===k)
+// The sound is on the big TV only while a video really plays there. Until then, or when it can't, the tablet keeps its own sound
+let spoke=false;const speaks=()=>{const f=now();return !!line&&!!f&&movie(f)&&fits(f)&&shown===id(f)+'|'+n}
 function look(){
- if(!line)return;const w=want(),x=JSON.stringify(w)
+ if(!line||!on)return;again_();const w=want(),x=JSON.stringify(w);const sp=speaks();if(sp!==spoke){spoke=sp;setLoud(loud,false)}
+
  if(x!==last){const was=last?JSON.parse(last):{};if(was.k!==w.k||was.n!==w.n)since=Date.now();last=x;line.say({t:'show',...w})}
  feed(w)
 }
+// The television gets a video repacked for streaming. The last few are kept, so going back is quick
+function pack(k,b){
+ if(!packs.has(k)){packs.set(k,new Promise(ok=>{const w=new Worker('ui/smooth/cast.mjs',{type:'module'}),t=setTimeout(()=>end(null),180000),end=x=>{clearTimeout(t);w.terminate();ok(x)};w.onerror=()=>end(null);w.onmessage=e=>{if(e.data.why)why=e.data.why;end(e.data.done?e.data:null)};w.postMessage({id:k,file:b})}))}
+ const p=packs.get(k);packs.delete(k);packs.set(k,p);while(packs.size>4)packs.delete(packs.keys().next().value);return p
+}
+// The big TV refused a video: make a copy of the kind every television plays, then try once more
+function retry_(k){const f=find(k);if(!f||!movie(f)||plain.has(k)||redo.has(k))return;if(f.light||smoothTV.ask(f))redo.add(k)}
+function again_(){for(const k of redo){const f=find(k);if(!f){redo.delete(k);continue}if(f.light){redo.delete(k);plain.add(k);packs.delete(k);have.delete(k);bad.delete(k);last='';n++}else if(!smoothTV.busy)redo.delete(k)}}
 async function feed(w){
  // The one on now goes first, even if another was on its way
  const q=[w.k,...(w.next||[])].filter(k=>k!==null&&k!==undefined&&!have.has(k));if(sending!==null){if(!q.includes(sending)||q[0]===w.k&&sending!==w.k)fed++;return}
- if(!q.length)return;const k=q[0],f=find(k);if(!f)return;const b=body(f),l=line,mine=++fed,t0=Date.now();sending=k;moved=t0
- try{l.say({t:'file',k,size:b.size,type:b.type||(movie(f)?'video/mp4':'image/jpeg')})
+ if(!q.length)return;const k=q[0],f=find(k);if(!f)return;const l=line,mine=++fed;let b=body(f),t0=Date.now();sending=k;moved=t0
+ try{let mime='';if(movie(f)){const p=await pack(k,b);moved=t0=Date.now();if(mine!==fed||line!==l)return;if(!p){packs.delete(k);bad.add(k);retry_(k);return}b=p.done;mime=p.mime}
+  l.say({t:'file',k,size:b.size,type:b.type||'image/jpeg',mime})
   for(let i=0;i<b.size;){const part=await b.slice(i,i+1048576).arrayBuffer();for(let j=0;j<part.byteLength;j+=32768){if(mine!==fed){l.say({t:'cut'});return}await l.bytes(part.slice(j,j+32768))}i+=part.byteLength;moved=Date.now()}
   l.say({t:'end',k});have.add(k);if(b.size>2e6)speed=Math.round(b.size*8/1e5/Math.max(1,(Date.now()-t0)/1000))/10
  }catch{}finally{sending=null}
 }
 function hear(o){
- if(o.t==='hi'){have=new Set();bad=new Set();info=o.checks||{};last='';note='Connected'}
+ if(o.t==='hi'){have=new Set();bad=new Set();why='';info=o.checks||{};last='';note='Connected'}
  else if(o.t==='got'){if(o.ms>300){const f=find(o.k);if(f&&body(f).size>2e6)speed=Math.round(body(f).size*8/1e5/(o.ms/1000))/10}}
  else if(o.t==='dropped'||o.t==='again')have.delete(o.k)
  else if(o.t==='shown')shown=o.k+'|'+o.n
- else if(o.t==='bad'){bad.add(o.k)}
+ else if(o.t==='bad'){bad.add(o.k);why=String(o.why||'').slice(0,120);retry_(o.k)}
  else if(o.t==='done'){const f=now();if(f&&id(f)===o.k&&o.n===n&&!parkT&&Date.now()>=stayUntil){n++;filmOver()}}
 }
 async function join(){
@@ -48,14 +60,14 @@ async function join(){
 setInterval(look,300)
 const current_=()=>{const f=now();return line&&info&&f&&fits(f)?f:null},stuck=()=>Date.now()-Math.max(since,moved)>60000
 window.bigTV={
- get on(){return !!line},
+ get on(){return !!line},get speaks(){return speaks()},
  // A video ends when it ends on the television, not here
  film(){const f=current_();return !!f&&movie(f)&&!(shown!==id(f)+'|'+n&&stuck())},
  // A photo's time starts once the television has it
  wait(){const f=current_();return !!f&&!movie(f)&&shown!==id(f)+'|'+n&&!stuck()},
- start(x){x=clean(x);if(x.length!==8){note='The code has 8 letters and numbers.';return}code=x;try{localStorage.setItem(KEY,x)}catch{}this.stop();on=true;wait=2000;join()},
+ start(x){x=clean(x||code);if(x.length!==8){note='The code has 8 letters and numbers.';return}code=x;try{localStorage.setItem(KEY,x)}catch{}this.stop();on=true;wait=2000;join()},
  stop(){on=false;clearTimeout(timer);note='';if(line){const l=line;l.say({t:'bye'});setTimeout(()=>l.end(),200)}},
- get state(){const f=now(),w=f&&line&&fits(f);return {code,on,linked:!!line,note:!line?note:tooBigNow()?'This video is too long for the big TV, so it only plays on the tablet.':f&&bad.has(id(f))?'The big TV can’t play this one.':w&&shown!==id(f)+'|'+n?'Sending it to the big TV…':'Playing on the big TV'+(speed?'. Wi-Fi speed: '+speed+' Mbit a second':'')+'.',checks:info}}
+ get state(){const f=now(),w=f&&line&&fits(f);return {code,on,linked:!!line,note:!line?note:tooBigNow()?'This video is too long for the big TV, so it only plays on the tablet.':f&&redo.has(id(f))?'The big TV refused this video. Making a copy it can play…':f&&bad.has(id(f))?'The big TV can’t play this one.'+(why?' ('+why+')':''):w&&shown!==id(f)+'|'+n?'Sending it to the big TV…':'Playing on the big TV'+(speed?'. Wi-Fi speed: '+speed+' Mbit a second':'')+'.',checks:info}}
 }
 const tooBigNow=()=>{const f=now();return !!f&&tooBig(f)}
 })()

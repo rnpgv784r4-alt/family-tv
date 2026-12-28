@@ -41,7 +41,8 @@ $('moveIt').onclick=()=>choose('move');$('copyIt').onclick=()=>choose('copy');$(
 $('sortGo').onclick=()=>{const to=$('sortTo').value,name=$('sortName').value.trim();if(!to&&!name){$('sortName').focus();$('albumNote').textContent='Give the new album a name first.';return}busy=true;$('albumNote').textContent='Saving on the TV…';link.send({t:'shift',from:open.id,to:+to||0,...(to==='loops'||to==='demo'?{[to]:true}:{}),name,files:[...picked],copy:mode==='copy'});mode='';paint()}
 // Delete asks once more, and can be undone for a while
 let sureT=0,undoT=0
-function eraseFace(){const b=$('eraseIt'),n=picked.size,sure=sureT>0&&n>0;b.hidden=!link.state?.canErase;b.classList.toggle('sure',sure);b.disabled=busy||!n&&!undoT;b.textContent=!n&&undoT?'Undo delete':sure?'Really delete'+(n>1?' '+n:'')+'?':'Delete'+(n>1?' '+n:'')}
+$('saveIt').onclick=()=>phoneSave.start(items.filter(i=>picked.has(i.f)).map(i=>i.f))
+function eraseFace(){$('saveIt').hidden=!link.state?.canGet;$('saveIt').disabled=!picked.size;const b=$('eraseIt'),n=picked.size,sure=sureT>0&&n>0;b.hidden=!link.state?.canErase;b.classList.toggle('sure',sure);b.disabled=busy||!n&&!undoT;b.textContent=!n&&undoT?'Undo delete':sure?'Really delete'+(n>1?' '+n:'')+'?':'Delete'+(n>1?' '+n:'')}
 const unsure=()=>{clearTimeout(sureT);sureT=0}
 $('albumGrid').addEventListener('click',()=>{unsure();eraseFace()})
 $('eraseIt').onclick=()=>{
