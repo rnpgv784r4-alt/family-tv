@@ -22,7 +22,7 @@ let songK='',songFrom=0,sung='',sang=false;const key=f=>'s:'+musicTV.songKey(f),
 const songNow=()=>{const f=musicTV.file,p=now();if(!f||!p||movie(p)||!info?.song||bad.has(key(f))||musicTV.why)return null;const k=key(f);if(k!==songK){songK=k;songFrom=Math.round(musicTV.at||0)||Math.round(levelTV.startOf(f)||0)}return f}
 const sings=()=>{const f=songNow();return !!line&&!!f&&sung===key(f)}
 // Everything is played a little under full there, so quiet videos and songs can come up to the same level
-const level=g=>Math.max(0,Math.min(1,Math.pow(loud/100,1.6)*g*10**(-HEAD/20)))
+const level=g=>Math.max(0,Math.min(1,Math.pow(loud/100,1.15)*g*10**(-HEAD/20)))
 async function packSong(k,f){const raw=f.local?await(await fetch(f.local)).blob():f;if(info.song==='mp3'&&/\.mp3$/i.test(f.local||f.name))return {done:raw,mimes:['audio/mpeg'],cuts:[raw.size]};return pack(k,raw,true)}
 function look(){
  if(!line||!on)return;again_();const w=want(),x=JSON.stringify(w);const sp=speaks();const si=sings();if(sp!==spoke||si!==sang){spoke=sp;sang=si;setLoud(loud,false)}

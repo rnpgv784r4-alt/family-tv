@@ -38,6 +38,6 @@ function lit(pic,mask,off,plan,most){
 }
 // A small picture for the phone: the chosen ones as they are, the rest dark
 function show(pic,mask,off){const k=520/Math.max(pic.width,pic.height),W=Math.round(pic.width*k),H=Math.round(pic.height*k),[c,g]=paint(pic,W,H),d=g.getImageData(0,0,W,H),p=d.data,a=paint(refine(groups(mask,off).out,pic,W,H),W,H)[1].getImageData(0,0,W,H).data;for(let i=0;i<p.length;i+=4){const q=.28+.72*a[i]/255;p[i]*=q;p[i+1]*=q;p[i+2]*=q}g.putImageData(d,0,0);return c.convertToBlob({type:'image/jpeg',quality:.8})}
-self.onmessage=async e=>{const o=e.data;if(o.model){ready=open_(o);ready.then(()=>self.postMessage({ready:true}),()=>self.postMessage({ready:false}));return}
+self.onmessage=async e=>{const o=e.data;if(o.model){ready=open_(o);ready.then(()=>self.postMessage({ready:true}),x=>self.postMessage({ready:false,why:String(x?.message||x)}));return}
  try{let r;if(o.do==='find')r=await find(o.pic);else if(o.do==='lit')r=await lit(o.pic,o.mask,o.off,o.plan,o.most);else if(o.do==='show')r={pic:await show(o.pic,o.mask,o.off),...(({real,left})=>({all:real.length,on:real.length-left.size}))(groups(o.mask,o.off))};else{const g=groups(o.mask,o.off),h=g.hit(o.x,o.y);r=!h?o.off||[]:g.left.has(h)?(o.off||[]).filter(p=>g.hit(...p)!==h):[...(o.off||[]),[o.x,o.y]]}
   o.pic?.close?.();self.postMessage({id:o.id,r})}catch(x){self.postMessage({id:o.id,why:String(x?.message||x)})}}

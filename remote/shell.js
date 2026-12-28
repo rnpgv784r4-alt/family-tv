@@ -97,9 +97,9 @@ function heardErase(o){
 const time=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 let curWas=null
 // Music with photos: what plays, or why it's quiet
-const WHY={none:'No songs on the TV yet. Add some in Library.',stopped:'The music was paused on the TV.',album:'This album is set to No music. Change it in Library, in the album.',tap:'Tap the TV’s screen once. After a restart it stays silent until someone touches it.',muted:'The TV is muted.',zero:'The volume is all the way down.',bad:'The TV can’t play these songs. Try another file.',off:'Songs with photos is switched off.',paused:'The TV is paused.'},SHORT={tap:'No music. Tap the TV once',muted:'Muted',stopped:'Music is paused',zero:'Volume is off',bad:'These songs won’t play'}
+const WHY={none:'No songs on the TV yet. Add some in Library.',stopped:'The music was paused on the TV.',album:'This album is set to No music. Change it in Library, in the album.',tap:'Tap the TV’s screen once. After a restart it stays silent until someone touches it.',muted:'The TV is muted.',zero:'The volume is all the way down.',bad:'The TV can’t play these songs. Try another file.',off:'Songs with photos is switched off.',paused:'The TV is paused.'},SHORT={tap:'No music. Tap the TV once',muted:'Muted',stopped:'Music is paused',zero:'Volume is off',low:'Volume is very low',bad:'These songs won’t play'}
 $('songGo').onclick=()=>{jog.tick();link.do('startMusic')}
-function musicPart(s){const w=s.music_;$('songNow').hidden=w==null;$('musicFacts').textContent=s.musicFacts||'';$('matchGo').hidden=$('matchGo2').hidden=!s.canMatch||!s.canSongs;if(w!=null){$('songSaid').textContent=w?'♫ '+WHY[w]:s.song?'♫ '+s.song:'♫ Starting…';$('songGo').hidden=!['stopped','muted','zero','off','paused'].includes(w)}
+function musicPart(s){const w=s.music_;$('songNow').hidden=w==null;$('musicFacts').textContent=s.musicFacts||'';$('matchGo').hidden=$('matchGo2').hidden=!s.canMatch||!s.canSongs;if(w!=null){$('songSaid').textContent=w==='low'?'♫ '+(s.song||'')+'. The TV’s volume is only '+s.loud+', too low to hear most songs.':w?'♫ '+WHY[w]:s.song?'♫ '+s.song:'♫ Starting…';$('songGo').hidden=!['stopped','muted','zero','low','off','paused'].includes(w);$('songGo').textContent=w==='low'||w==='zero'?'Turn it up':'Start the music'}
  const t=s.big?.on&&!s.big.linked?'Looking for the big TV…':s.big?.linked&&!s.needTap?(s.big.shows===false?'On the tablet':'On the big TV')+(s.song?'  ♫ '+s.song:SHORT[w]?'. '+SHORT[w]:''):s.needTap?'No sound. Tap the TV once':s.film?(s.song?'♫ '+s.song:'Still from the video'):SHORT[w]||(s.song?'♫ '+s.song:'');$('shotKind').textContent=t;$('shotKind').hidden=!t||$('shot').hidden}
 function nowPart(s){
  moodPart(s);const wait=hoping(s);$('nowWait').hidden=!wait;const can=!wait&&on&&!!s.canMore&&!!s.cur,film=!!s.film,c=s.channels[s.at];$('nowBox').hidden=!can
@@ -142,7 +142,8 @@ let clipKey='';function drawClips(){
   d.append(p,t,btn('up','Earlier',()=>link.send({t:'demo-move',f:x.f,d:-1}),!i),btn('down','Later',()=>link.send({t:'demo-move',f:x.f,d:1}),i===l.length-1),btn('close','Take it out',()=>link.send({t:'drop',from:'demo',f:x.f,page:true}),false));return d}));covers()
 }
 // Sliding a finger up or down on the picture of the TV changes the volume
-let slide=null;const face=$('preview');face.addEventListener('pointerdown',e=>slide={y:e.clientY,done:0,moved:false});face.addEventListener('pointermove',e=>{if(!slide)return;const n=Math.trunc((slide.y-e.clientY)/14);if(n!==slide.done){slide.moved=true;nudgeVolume((n-slide.done)*4);slide.done=n;jog.tick()}});for(const k of ['pointerup','pointercancel'])addEventListener(k,()=>{if(slide?.moved)slidT=Date.now();slide=null});let slidT=0
+// On the TV's menu the same picture is a touchpad: sliding moves the gold frame, a tap chooses
+let slide=null;const face=$('preview'),REACH=38;face.addEventListener('pointerdown',e=>slide={x:e.clientX,y:e.clientY,done:0,moved:false});face.addEventListener('pointermove',e=>{if(!slide)return;if(state?.steer||slide.pad){slide.pad=true;const x=e.clientX-slide.x,y=e.clientY-slide.y;if(Math.max(Math.abs(x),Math.abs(y))>=REACH){const flat=Math.abs(x)>Math.abs(y);slide.x=e.clientX;slide.y=e.clientY;slide.moved=true;jog.tick();link.do('steer',{go:flat?(x<0?'left':'right'):y<0?'up':'down'})}return}const n=Math.trunc((slide.y-e.clientY)/14);if(n!==slide.done){slide.moved=true;{const d=(n-slide.done)*4,room=Math.max(0,$('volume').value-20);nudgeVolume(d<0?-Math.min(-d,room):d)};slide.done=n;jog.tick()}});for(const k of ['pointerup','pointercancel'])addEventListener(k,()=>{if(slide?.moved)slidT=Date.now();slide=null});let slidT=0
 $('demoGo').onclick=()=>link.do('demo')
 let ch=-1;lookPicker($('chanLook'),x=>link.do('lookOf',{ch,look:x}))
 function customize(i){ch=i;const c=state.channels[i];$('chanTitle').textContent=c.name;$('chanLook').hidden=!c.look||!state.canShow;if(c.look)$('chanLook').mark(c.look);$('chanBox').showModal()}
@@ -161,7 +162,7 @@ function shelf(id,title){const e=$(id);home={e,at:e.parentNode};$('shelfTitle').
 function putBack(){if(!home)return;hope=null;$('nowWait').hidden=true;if(home.e.id==='picturePart'){park(false);keepSound()}link.closeAdjust();home.at.append(home.e);home=null}
 $('shelf').addEventListener('close',putBack);$('shelfClose').onclick=()=>$('shelf').close()
 for(const id of ['shelf','chanBox'])$(id).addEventListener('click',e=>{if(e.target===$(id))$(id).close()})
-$('sleepIt').querySelector('input').onchange=()=>shelf('sleepPart','Sleep timer');$('pictureIt').querySelector('input').onchange=()=>adjust();$('preview').onclick=()=>{if(Date.now()-slidT>400)link.page('channels')}
+$('sleepIt').querySelector('input').onchange=()=>shelf('sleepPart','Sleep timer');$('pictureIt').querySelector('input').onchange=()=>adjust();$('preview').onclick=()=>{if(Date.now()-slidT<=400)return;if(on&&state?.steer){jog.tick();link.do('choose')}else link.page('channels')}
 // --- Sound of one video. Heard on the TV at once, saved on Done
 let snd=null,sndT,saveT
 const words=g=>g===0?'normal':(g>0?'louder':'softer')+' by '+Math.abs(g),CLEAN=['Left in','Light','Medium','Strong']
@@ -203,8 +204,8 @@ $('clickOn').checked=jog.clicky;$('clickOn').onchange=()=>jog.clicky=$('clickOn'
 $('uploadInfo').onclick=()=>{const h=$('uploadHelp');h.hidden=!h.hidden;$('uploadInfo').setAttribute('aria-expanded',String(!h.hidden))}
 window.shell={match,covers,volume,adjust,
  paint(s,x){state=s;on=x;if(!s||!x){$('shotEmpty').textContent=x?'':'Not connected';if(!x){$('shotEmpty').hidden=false;$('shot').hidden=true;$('shotKind').hidden=true}}
-  const gone=!on||!s||s.at<0||!s.powered;{const x=!on||!s||s.at<0;$('homeKey').querySelector('input').disabled=x;$('homeKey').classList.toggle('off',x)}for(const k of ['sleepIt','pictureIt']){$(k).querySelector('input').disabled=gone;$(k).classList.toggle('off',gone)}
-  if(s){if(lastAt!==null&&s.at!==lastAt&&s.at>=0&&lastAt>=0&&!hiss)fuzz();lastAt=s.at;if(on&&!s.canShow){$('shotEmpty').textContent='Update the TV to see its picture here';$('shotEmpty').hidden=false}}
+  const gone=!on||!s||s.at<0||!s.powered;{const x=!on||!s||s.at<0&&!s.steer;$('homeKey').querySelector('input').disabled=x;$('homeKey').classList.toggle('off',x)}for(const k of ['sleepIt','pictureIt']){$(k).querySelector('input').disabled=gone;$(k).classList.toggle('off',gone)}
+  {const q=x&&s?.steer;$('steerShow').hidden=!q;if(q){$('steerWhere').textContent=q.where+' on the TV';$('steerOn').textContent=q.on;quiet()}$('preview').setAttribute('aria-label',q?'Slide to move on the TV’s menu, tap to choose':'What’s on the TV. Opens the channel guide')}if(s){if(lastAt!==null&&s.at!==lastAt&&s.at>=0&&lastAt>=0&&!hiss)fuzz();lastAt=s.at;if(on&&!s.canShow){$('shotEmpty').textContent='Update the TV to see its picture here';$('shotEmpty').hidden=false}}
   guide();if(s){sums();bigPart(s);musicPart(s);nowPart(s);smooth(s)}watch();covers()},
  pressed(d){if(d==='next'||d==='previous'){jog.tick();if(on)fuzz()}else jog.tick()},
  page(p){page=p;watch();setTimeout(covers,50)},

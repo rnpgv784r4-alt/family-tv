@@ -23,6 +23,9 @@ function paint(){
  const off=!on||!c||!state.powered
  block($('pause'),off);$('menu').disabled=off;$('turn').disabled=off||!state.scene
  $('pause').querySelector('span').textContent=state.paused?'Play':'Pause';for(const i of [$('pause'),$('dialIcon')])i.querySelector('use').setAttribute('href',state.paused?'#i-play':'#i-pause')
+ // While the TV is on its menu, the same keys move the gold frame there
+ const st=state.steer&&on?state.steer:null;document.body.classList.toggle('steering',!!st);if(st){block($('pause'),false);$('pause').querySelector('span').textContent='Choose';for(const i of [$('pause'),$('dialIcon')])i.querySelector('use').setAttribute('href','#i-check');$('now').textContent=st.add?'Add from Library below':st.kind==='side'?'◀◀ and ▶▶ change it':st.kind==='wheel'?'Turn the dial to set it':'Slide above, tap to choose'}
+ for(const [k,a,b] of [['chUp','Up on the TV’s menu','Next channel'],['chDown','Down on the TV’s menu','Previous channel']])label($(k),st?a:b);$('jogBack').setAttribute('aria-label',st?'Left on the TV’s menu':'Previous');$('jogOn').setAttribute('aria-label',st?'Right on the TV’s menu':'Next');$('chWord').textContent=st?'MOVE':'CH'
  $('mute').querySelector('span').textContent=state.muted?'Sound on':'Mute';$('mute').querySelector('use').setAttribute('href',state.muted?'#i-sound':'#i-mute')
  $('turn').querySelector('span').textContent=state.turning?'Stop pan':'Slow pan'
  for(const b of $('naps').children){b.disabled=off;b.setAttribute('aria-pressed',String(state.nap?Math.abs(state.nap-b.dataset.nap)===Math.min(...[15,30,60,120].map(x=>Math.abs(state.nap-x)))&&b.dataset.nap!=='0':b.dataset.nap==='0'))}
@@ -88,7 +91,7 @@ function lookPicker(box,pick){
 }
 window.lookPicker=lookPicker;lookPicker($('askLook'),x=>askLook=x);lookPicker($('nowLook'),x=>say('look',x));$('askLook').mark(askLook)
 const say=(d,value)=>line?.ok&&line.say({t:'do',do:d,value})
-jog.turn=(k,n)=>say(k,n)
+jog.turn=(k,n)=>state?.steer?say('steer',{turn:n}):say(k,n);jog.side=d=>{if(!state?.steer)return false;say('steer',{go:d<0?'left':'right'});return true}
 window.phoneLink={do:say,files:n=>files(n),page,closeAdjust:()=>{$('adjLight').open=false},songsFor(id){songsFor=id;choosing=Date.now();$('songs').click()},send:o=>line?.ok&&line.say(o),drop:()=>line?.end(),get state(){return state},get ok(){return !!line?.ok}}
 async function connect(){
  clearTimeout(retryTimer)
@@ -254,11 +257,11 @@ function queue(name,list,into,tune){
 }
 function page(p){pages=p;for(const n of ['remote','channels','photos','settings'])$(n+'Page').hidden=n!==p;document.querySelector('main').dataset.pageNow=p;$('pageName').hidden=p==='remote';$('tvName').hidden=p!=='remote';$('pageName').textContent={channels:'Channels',photos:'Library',settings:'Settings'}[p]||'';window.shell?.page(p);for(const b of document.querySelectorAll('[data-page]'))b.dataset.page===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0)}
 for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>page(b.dataset.page)
-for(const b of document.querySelectorAll('[data-do]'))onTap(b,()=>{window.shell?.pressed(b.dataset.do);say(b.dataset.do)})
+for(const b of document.querySelectorAll('[data-do]'))onTap(b,()=>{const x=state?.steer&&{next:['steer',{go:'up'}],previous:['steer',{go:'down'}],pause:['choose']}[b.dataset.do];if(x){jog.tick();return say(...x)}window.shell?.pressed(b.dataset.do);say(b.dataset.do)})
 $('dailyClear').onclick=()=>setTimes({wakeAt:'',sleepAt:''})
 $('tvUpdate').onclick=()=>{if(batches.some(b=>!b.stop&&b.items.some(i=>!i.done||i.done==='got')))return $('tvUpdateNote').textContent='Wait until your photos have been sent.';asked=Date.now();$('tvUpdateNote').textContent='Looking for an update…';say('update');setTimeout(()=>{paint()},26e3);setTimeout(()=>asked=0,60e3)}
 for(const b of $('naps').children)b.onclick=()=>say('sleep',Number(b.dataset.nap))
-onTap($('power'),()=>say('power'));jog.press=()=>say('pause');$('retry').onclick=connect
+onTap($('power'),()=>say('power'));jog.press=()=>say(state?.steer?'choose':'pause');$('retry').onclick=connect
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)connect()})
 addEventListener('online',connect);addEventListener('hashchange',()=>{line?.end();connect()})
 addEventListener('beforeunload',e=>{if(batches.some(b=>!b.stop&&b.items.some(i=>!i.done||i.done==='got')))e.preventDefault()})

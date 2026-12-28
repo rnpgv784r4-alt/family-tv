@@ -16,7 +16,7 @@ function photo(f){const k=key(f);if(seen[k]||f.mood)return Promise.resolve();if(
 // A video is looked at twice while it plays, and the clearer of the two counts
 async function film(v,f,mine){const k=key(f);if(seen[k]||f.mood)return;let best=null;for(const wait of [900,3500]){await new Promise(r=>setTimeout(r,wait));if(mine!==turn||v.readyState<2)break;const r=await ask(await createImageBitmap(v,{resizeWidth:224,resizeHeight:224})).catch(()=>null);if(r&&(!best||r.other<best.other)){best=r;seen[k]=r;keep();if(mine===turn)apply()}}}
 function apply(){const k=shown&&wanted()?kindOf(shown):'';musicTV.mood?.(k?cfg.rules[k]||'':'')}
-window.moodTV={KINDS,TAGS,
+window.moodTV={KINDS,TAGS,rest(){if(worker&&!waits.size){worker.terminate();worker=null;starting=null}},
  // Called for every picture, before the music gets its turn, so a picture that is already known only changes the song once
  show(f,v,next){const mine=++turn;shown=f;apply();if(!f||!wanted())return;if(v)film(v,f,mine);else photo(f).then(()=>{if(mine===turn)apply();for(const x of next||[])photo(x)})},
  none(){turn++;shown=null;musicTV.mood?.('')},apply,

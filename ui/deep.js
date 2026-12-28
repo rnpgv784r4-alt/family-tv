@@ -8,10 +8,15 @@ const db=()=>new Promise((ok,no)=>{const q=indexedDB.open('family-tv-deep',1);q.
 async function use(store,mode,f){const d=await db();try{return await new Promise((ok,no)=>{const t=d.transaction(store,mode),q=f(t.objectStore(store));t.oncomplete=()=>ok(q?.result);t.onabort=t.onerror=()=>no(t.error)})}finally{d.close()}}
 let got=0
 async function big(url){
- const old=await use('files','readonly',s=>s.get(url)).catch(()=>null);if(old){got+=old.size;return old.arrayBuffer()}
- const r=await fetch(url);if(!r.ok)throw Error('missing');const parts=[],rd=r.body.getReader();for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;note='Getting 3D ready, this one time: '+Math.min(99,Math.round(got/SIZE*100))+'%'}
- const b=new Blob(parts);await use('files','readwrite',s=>s.put(b,url)).catch(()=>{});return b.arrayBuffer()
+ // A kept copy that can't be read any more is fetched again
+ const old=await use('files','readonly',s=>s.get(url)).then(b=>b&&b.arrayBuffer()).catch(()=>null);if(old?.byteLength>1000){got+=old.byteLength;return old}
+ for(let turn=0;;turn++){const had=got;try{
+  const r=await fetch(url,turn?{cache:'reload'}:{});if(!r.ok)throw Error('missing');const parts=[],rd=r.body.getReader();let have=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);have+=value.length;got+=value.length;note='Getting 3D ready, this one time: '+Math.min(99,Math.round(got/SIZE*100))+'%'}
+  const said=r.headers.get('Content-Encoding')?0:+r.headers.get('Content-Length');if(have<1000||said&&have!==said)throw Error('cut short')
+  const b=new Blob(parts);await use('files','readwrite',s=>s.put(b,url)).catch(()=>{});return b.arrayBuffer()
+ }catch(e){got=had;if(turn>1)throw e;await new Promise(r=>setTimeout(r,1500*(turn+1)))}}
 }
+const forget=n=>use('files','readwrite',s=>s.delete(BIG[n]||n)).catch(()=>{})
 function start(){return starting||=(async()=>{
  got=0;const wasm=await big(BIG.wasm),model=await big(BIG.model);note='';worker=new Worker('ui/deep/worker.mjs',{type:'module'})
  const good=await new Promise(ok=>{worker.onerror=()=>ok(false);worker.onmessage=e=>{if('ready'in e.data){ok(e.data.ready);return}const f=waits.get(e.data.id);waits.delete(e.data.id);f?.(e.data.map||null)};worker.postMessage({wasm,model},[wasm,model])});if(!good){dead=true;worker.terminate();worker=null}
@@ -50,5 +55,5 @@ let frames=0,fine=1
 // How strong: how far the viewpoint moves sideways and leans in. The photo is shown a touch larger so its edges never come into view
 const POWER={soft:[.026,.05],normal:[.046,.12],strong:[.066,.18]};let power='normal';try{const x=localStorage.getItem('family-tv-deep-power');if(POWER[x])power=x}catch{}
 function view(x,y,l){const [side,lean]=POWER[power];gl.uniform1f(uR,1.02+side*1.15+lean*.05);gl.uniform2f(u,x*side,y*side*.24);gl.uniform1f(uL,l*lean);gl.drawArrays(gl.TRIANGLES,0,3)}
-window.deepTV={file:n=>big(BIG[n]||n),still(x,y=0,l=0){cancelAnimationFrame(raf);view(x,y,l)},get power(){return power},set power(x){power=x;try{localStorage.setItem('family-tv-deep-power',x)}catch{}},show,hide,map,get note(){return dead?'This device can’t show 3D photos.':note||(said==='on'?'3D is on now. Watch the TV: near things move more than far ones.':said)},get on(){return !!c&&!c.hidden},get frames(){return frames}}
+window.deepTV={file:n=>big(BIG[n]||n),forget,/* Gives its memory back while it has nothing to do */rest(){if(worker&&!waits.size){worker.terminate();worker=null;starting=null}},still(x,y=0,l=0){cancelAnimationFrame(raf);view(x,y,l)},get power(){return power},set power(x){power=x;try{localStorage.setItem('family-tv-deep-power',x)}catch{}},show,hide,map,get note(){return dead?'This device can’t show 3D photos.':note||(said==='on'?'3D is on now. Watch the TV: near things move more than far ones.':said)},get on(){return !!c&&!c.hidden},get frames(){return frames}}
 })()

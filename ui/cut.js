@@ -3,9 +3,16 @@
 const MOST=1600,db=()=>new Promise((ok,no)=>{const q=indexedDB.open('family-tv-cut',1);q.onupgradeneeded=()=>q.result.createObjectStore('m');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})
 const act=async(mode,f)=>{const d=await db();try{return await new Promise((ok,no)=>{const t=d.transaction('m',mode),r=f(t.objectStore('m'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})}finally{d.close()}}
 const key=f=>f.name+'|'+f.size,masks=new Map(),done=new Map(),waits=new Map();let worker=null,starting=null,n=0,note=''
-function start(){return starting||=(async()=>{note='Getting ready, this one time…';const wasm=await deepTV.file('wasm'),model=await deepTV.file('ui/cut/people.onnx?v=1');worker=new Worker('ui/cut/worker.mjs',{type:'module'})
- const ok=await new Promise(ok=>{worker.onerror=()=>ok(false);worker.onmessage=e=>{if('ready'in e.data)return ok(e.data.ready);const w=waits.get(e.data.id);waits.delete(e.data.id);w?.(e.data)};worker.postMessage({wasm,model},[wasm,model])});note='';if(!ok)throw Error('no');return true})().catch(e=>{starting=null;note='This needs the internet the first time. Try again.';throw e})}
-async function ask(o,...give){await start();return new Promise((ok,no)=>{const id=++n,t=setTimeout(()=>{waits.delete(id);no(Error('slow'))},60000);waits.set(id,x=>{clearTimeout(t);x.why?no(Error(x.why)):ok(x.r)});worker.postMessage({...o,id},give)})}
+const PEOPLE='ui/cut/people.onnx?v=1'
+async function open_(){
+ let wasm,model;try{note='Getting ready, this one time…';wasm=await deepTV.file('wasm');model=await deepTV.file(PEOPLE)}catch(e){throw Error('The TV couldn’t download what this needs. Check its Wi-Fi and tap Just the people again. ('+(e?.message||e)+')')}
+ const w=new Worker('ui/cut/worker.mjs',{type:'module'}),r=await new Promise(ok=>{setTimeout(()=>ok({why:'too slow'}),90000);w.onerror=e=>ok({why:e.message||'did not start'});w.onmessage=e=>{if('ready'in e.data)return ok(e.data);const f=waits.get(e.data.id);waits.delete(e.data.id);f?.(e.data)};try{w.postMessage({wasm,model},[wasm,model])}catch(e){ok({why:String(e?.message||e)})}})
+ if(!r.ready){w.terminate();throw Error('The TV has it, but couldn’t start it. ('+String(r.why||'no reason given').slice(0,90)+')')}worker=w
+}
+// If it won't start, the other picture helpers give their memory back and its files are fetched fresh, then it gets one more go
+function start(){return starting||=(async()=>{try{await open_()}catch{moodTV.rest();deepTV.rest();await deepTV.forget(PEOPLE);await deepTV.forget('wasm');await open_()}note='';return true})().catch(e=>{starting=null;note=e.message;throw e})}
+let idle;const rest=()=>{clearTimeout(idle);idle=setTimeout(()=>{if(waits.size)return rest();worker?.terminate();worker=null;starting=null},180000)}
+async function ask(o,...give){await start();rest();return new Promise((ok,no)=>{const id=++n,t=setTimeout(()=>{waits.delete(id);no(Error('slow'))},60000);waits.set(id,x=>{clearTimeout(t);x.why?no(Error(x.why)):ok(x.r)});worker.postMessage({...o,id},give)})}
 // Who is in the photo is worked out once and kept
 async function mask(f){const k=key(f);if(masks.has(k))return masks.get(k);const p=(async()=>{const old=await act('readonly',s=>s.get(k)).catch(()=>null);if(old)return old;const pic=await createImageBitmap(f),m=await ask({do:'find',pic},pic);act('readwrite',s=>s.put(m,k)).catch(()=>{});return m})();masks.set(k,p);p.catch(()=>masks.delete(k));while(masks.size>12)masks.delete(masks.keys().next().value);return p}
 const wants=f=>{const p=f?.fix?.p;return !!p&&['b','c','w','s'].some(k=>p[k])}
