@@ -39,5 +39,21 @@ function zoomAt(points,t,cut,pw,ph,shape){
  const l=points;let i=l.findIndex(p=>p.t>=t);if(i<0)i=l.length-1;let b=l[i],a=l[Math.max(0,i-1)];if(!a.full!==!b.full)a=b=nearest(l,t);const k=b.t>a.t?Math.max(0,Math.min(1,(t-a.t)/(b.t-a.t))):1,mix=f=>f(a)+(f(b)-f(a))*k
  return boxAt((mix(p=>p.x+p.w/2)-cut.x)/cut.w,(mix(p=>p.y+p.h/2)-cut.y)/cut.h,mix(p=>p.h)/cut.h,pw*cut.w/(ph*cut.h),shape)
 }
-root.closeup=closeup;root.zoomAt=zoomAt;root.boxAt=boxAt;root.fullAt=fullAt
+// The most worthwhile part of a picture without people: where big shapes meet, like mountains, sky and water. Fine texture such as leaves hardly counts.
+// d: pixels of a small copy, W x H. main: the picture's own shape
+function sceneBox(d,W,H,main,shape){
+ const R=2,soft=new Float32Array(W*H*3),E=new Float32Array(W*H);let all=0
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)for(let k=0;k<3;k++){let t=0,n=0;for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){const a=x+i,b=y+j;if(a<0||b<0||a>=W||b>=H)continue;t+=d[(b*W+a)*4+k];n++}soft[(y*W+x)*3+k]=t/n}
+ const dif=(p,q)=>Math.abs(soft[p]-soft[q])+Math.abs(soft[p+1]-soft[q+1])+Math.abs(soft[p+2]-soft[q+2])
+ for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){const e=dif(((y-2)*W+x)*3,((y+2)*W+x)*3)+.6*dif((y*W+x-2)*3,(y*W+x+2)*3);E[y*W+x]=e;all+=e}
+ const mean=all/(W*H)||1,most=Math.min(1,main/shape);let best=null
+ for(const s of [.7,.8,.9]){const h=most*s,w=h*shape/main;for(let cy=h/2;cy<=1-h/2+1e-6;cy+=.02)for(let cx=w/2;cx<=1-w/2+1e-6;cx+=.05){
+  let t=0,n=0;for(let y=Math.floor((cy-h/2)*H);y<(cy+h/2)*H-.5;y++)for(let x=Math.floor((cx-w/2)*W);x<(cx+w/2)*W-.5;x++){t+=E[y*W+x]||0;n++}
+  // The strongest line sits best a third of the way down, or in the middle, not on the edge
+  const score=t/n/mean*Math.sqrt(s)-Math.abs(cy-.45)*.5-Math.abs(cx-.5)*.4;if(!best||score>best.score)best={score,cx,cy,h}}}
+ return boxAt(best.cx,best.cy,best.h,main,shape)
+}
+// Which part of a photo the screen shows when the photo fills it. It moves just enough to keep box b in view
+function seenPart(main,wide,b){const w=Math.min(1,wide/main),h=Math.min(1,main/wide),at=(s,a,n)=>{let p=(1-s)/2;if(n<=s){p=Math.min(p,a);p=Math.max(p,a+n-s)}else p=a+n/2-s/2;return Math.max(0,Math.min(1-s,p))};return {x:at(w,b.x,b.w),y:at(h,b.y,b.h),w,h}}
+root.seenPart=seenPart;root.closeup=closeup;root.sceneBox=sceneBox;root.zoomAt=zoomAt;root.boxAt=boxAt;root.fullAt=fullAt
 })(typeof module==='object'&&module.exports?module.exports:window)

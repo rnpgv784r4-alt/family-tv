@@ -121,20 +121,37 @@ function heardSongs(o){
 }
 // Close-ups. Shows pictures from the video, each with a box where the TV zooms in. Drag the box to move it
 let zoom=null,zoomT,zoomBeat
-const say=t=>$('zoomNote').textContent=t,lock=x=>{for(const b of ['zoomSave','zoomAuto','zoomAll','zoomSize','zoomSoft','zoomSplit','zoomFull'])$(b).disabled=x}
+const say=t=>$('zoomNote').textContent=t,lock=x=>{for(const b of ['zoomSave','zoomAuto','zoomAll','zoomSize','zoomSoft','zoomSplit','zoomPanel','zoomFull'])$(b).disabled=x}
 $('zoomIt').onclick=()=>openZoom(items.find(i=>picked.has(i.f)))
 // Also opens from the remote, for what's on the TV now. after: what to do once it is saved
 function openZoom(i,after){if(!link.state?.canZoom){$('albumNote').textContent=link.state?.canZoom===false?'This TV’s browser can’t show close-ups.':'The TV needs its update first. Tap Done, then Settings, About and updates, Update the TV now.';return}if(!i)return;zoom={after,f:i.f,movie:i.movie,spots:[],n:0,on:0};$('zoomPic').querySelector('img').removeAttribute('src');$('zoomPic').style.width=$('zoomPic').style.height='0';$('zoomStrip').replaceChildren();$('zoomHelp').textContent='';say('Getting pictures from the TV…');lock(true);$('zoomBox').showModal();link.send({t:'spots',f:i.f});clearTimeout(zoomT);zoomT=setTimeout(()=>zoom&&!zoom.n&&say('The TV isn’t answering. Close this and try again.'),25000);clearInterval(zoomBeat);zoomBeat=setInterval(()=>link.send({t:'still-here'}),12000)}
 const closeZoom=()=>{if(!zoom)return;zoom=null;clearTimeout(zoomT);clearInterval(zoomBeat);if($('zoomBox').open)$('zoomBox').close()}
 $('zoomCancel').onclick=()=>{closeZoom();link.send({t:'spots-done'})};$('zoomBox').addEventListener('cancel',e=>{e.preventDefault();$('zoomCancel').onclick()})
 // A full-screen box has the shape of the whole TV screen, a split one the shape of the space beside the video
-const shapeOf=p=>p.full?zoom.wide:zoom.shape,plain=p=>!zoom.room&&!p.full,most=p=>Math.min(1,zoom.main/shapeOf(p)),boxOf=(cx,cy,h,p)=>{h=Math.max(.15*most(p),Math.min(most(p),h));const w=h*shapeOf(p)/zoom.main;return {x:Math.max(0,Math.min(1-w,cx-w/2)),y:Math.max(0,Math.min(1-h,cy-h/2)),w,h}}
+const shapeOf=p=>p.pan?p.pan.w*zoom.wide/p.pan.h:p.full?zoom.wide:zoom.shape,plain=p=>!zoom.room&&!p.full&&!p.pan,most=p=>Math.min(1,zoom.main/shapeOf(p)),boxOf=(cx,cy,h,p)=>{h=Math.max(.15*most(p),Math.min(most(p),h));const w=h*shapeOf(p)/zoom.main;return {x:Math.max(0,Math.min(1-w,cx-w/2)),y:Math.max(0,Math.min(1-h,cy-h/2)),w,h}}
 const put=(e,b)=>{for(const [k,x] of [['left',b.x],['top',b.y],['width',b.w],['height',b.h]])e.style[k]=x*100+'%'}
 function showZoom(){
  const p=zoom.spots[zoom.on];if(!p)return;const frame=$('zoomPic').parentNode,h=Math.min(frame.clientHeight,frame.clientWidth/zoom.main);$('zoomPic').style.width=h*zoom.main+'px';$('zoomPic').style.height=h+'px';const i=$('zoomPic').querySelector('img');if(i.src!==p.pic)i.src=p.pic
- put($('zoomMark'),p.box);$('zoomMark').hidden=plain(p);$('zoomSize').disabled=plain(p)||$('zoomSave').disabled;$('zoomSplit').setAttribute('aria-pressed',String(!p.full));$('zoomFull').setAttribute('aria-pressed',String(!!p.full));$('softRow').hidden=!zoom.room||p.full;soften();$('zoomSize').value=p.box.h/most(p)*100;$('zoomSize').style.setProperty('--fill',($('zoomSize').value-15)/85*100+'%')
+ put($('zoomMark'),p.box);$('zoomMark').hidden=plain(p);$('zoomSize').disabled=plain(p)||$('zoomSave').disabled;$('zoomSplit').setAttribute('aria-pressed',String(!p.full&&!p.pan));$('zoomPanel').setAttribute('aria-pressed',String(!!p.pan));paintPanel(p);$('zoomFull').setAttribute('aria-pressed',String(!!p.full));$('softRow').hidden=!zoom.room&&!p.pan||p.full;soften();$('zoomSize').value=p.box.h/most(p)*100;$('zoomSize').style.setProperty('--fill',($('zoomSize').value-15)/85*100+'%')
  moment();[...$('zoomStrip').querySelectorAll('.shot')].forEach((b,n)=>{b.setAttribute('aria-pressed',String(n===zoom.on));const m=b.querySelector('i');m.hidden=plain(zoom.spots[n]);put(m,zoom.spots[n].box)})
 }
+// A panel: the photo fills the TV and the close-up lies on top of it. The phone shows it the way the TV will, so what it covers can be seen
+const SHAPES=[2.3,1.45,.8],panOf=(k,a,cx,cy)=>{let r=Math.sqrt(a/zoom.wide),w=k*r,h=k/r;const m=Math.min(1,.9/Math.max(w,h));w*=m;h*=m;return {w,h,x:Math.max(0,Math.min(1-w,cx-w/2)),y:Math.max(0,Math.min(1-h,cy-h/2))}},panK=n=>Math.sqrt(n.w*n.h)
+function paintPanel(p){
+ const n=p.pan;$('zoomPic').classList.toggle('paneled',!!n);$('zoomSeen').hidden=$('zoomPan').hidden=$('panBox').hidden=!n;$('zoomSizeName').textContent=n?'How much the panel shows':'Size of the box';if(!n)return
+ const v=seenPart(zoom.main,zoom.wide,p.box),b=p.box,e=$('zoomPan'),z=(o,s)=>s>=1?0:o/(1-s)*100;put($('zoomSeen'),v);put(e,{x:v.x+n.x*v.w,y:v.y+n.y*v.h,w:n.w*v.w,h:n.h*v.h});e.style.backgroundImage='url("'+p.pic+'")';e.style.backgroundSize=100/b.w+'% '+100/b.h+'%';e.style.backgroundPosition=z(b.x,b.w)+'% '+z(b.y,b.h)+'%'
+ const a=n.w*zoom.wide/n.h,near=SHAPES.reduce((x,y)=>Math.abs(Math.log(y/a))<Math.abs(Math.log(x/a))?y:x);for(const x of $('panShape').children){x.setAttribute('aria-pressed',String(+x.dataset.shape===near));x.disabled=$('zoomSave').disabled}$('panSize').disabled=$('zoomSave').disabled;$('panSize').value=panK(n)*100;$('panSize').style.setProperty('--fill',($('panSize').value-20)/45*100+'%')
+}
+// Where the panel covers the least of what it shows: tried in the corners and along the edges
+function freeSpot(p,k,a){
+ const v=seenPart(zoom.main,zoom.wide,p.box),b={x:(p.box.x-v.x)/v.w,y:(p.box.y-v.y)/v.h,w:p.box.w/v.w,h:p.box.h/v.h};let best=null
+ for(const [cx,cy] of [[.98,.97],[.02,.97],[.5,.97],[.98,.03],[.02,.03],[.98,.5],[.02,.5]]){const n=panOf(k,a,cx,cy);n.x=Math.max(.025,Math.min(.975-n.w,n.x));n.y=Math.max(.035,Math.min(.965-n.h,n.y));const over=Math.max(0,Math.min(b.x+b.w,n.x+n.w)-Math.max(b.x,n.x))*Math.max(0,Math.min(b.y+b.h,n.y+n.h)-Math.max(b.y,n.y));if(!best||over<best.over-.002)best={over,n}}return best.n
+}
+// The panel gets a new shape, and the part it shows keeps its middle and about its height
+function reshape(p,n){const b=p.box;p.pan=n;p.box=boxOf(b.x+b.w/2,b.y+b.h/2,b.h,p);p.sure=p.mine=true;showZoom();say('Tap Save to keep it.')}
+$('zoomPanel').onclick=()=>{const p=zoom.spots[zoom.on];if(p.pan)return;p.full=false;const b=p.mine?p.box:p.big||p.box;p.box={...b};const a=SHAPES[0];p.pan={x:0,y:0,...panOf(.4,a,.5,.5)};p.box=boxOf(b.x+b.w/2,b.y+b.h*.42,b.h*.72,p);reshape(p,freeSpot(p,.4,a));say('Drag the panel, or the dashed box to change what it shows.')}
+for(const x of $('panShape').children)x.onclick=()=>{const p=zoom.spots[zoom.on],n=p.pan;reshape(p,panOf(panK(n),+x.dataset.shape,n.x+n.w/2,n.y+n.h/2))}
+$('panSize').oninput=()=>{const p=zoom.spots[zoom.on],n=p.pan;reshape(p,panOf($('panSize').value/100,n.w*zoom.wide/n.h,n.x+n.w/2,n.y+n.h/2))}
 // The row of pictures. In a video there is a plus wherever another one fits
 const GAP=.3,fits=()=>zoom.movie&&!!zoom.span&&zoom.spots.length>=zoom.n&&zoom.n>0,said=time
 // Green: the picture whose moment the TV is playing now. The picked one stays yellow
@@ -159,26 +176,30 @@ $('zoomEarly').onclick=()=>shiftSpot(-.5);$('zoomLate').onclick=()=>shiftSpot(.5
 $('zoomDrop').onclick=()=>{if(zoom.spots.length<2)return;zoom.spots.splice(zoom.on,1);zoom.n=zoom.spots.length;zoom.on=Math.min(zoom.on,zoom.n-1);strip();showZoom();say('Picture taken out. Tap Save to keep it.')}
 const move=(box,p=zoom.spots[zoom.on])=>{p.box=box;p.sure=p.mine=true;showZoom();say('Tap Save to keep it.')}
 let grab=null;const spotAt=e=>{const r=$('zoomPic').getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]}
-$('zoomPic').onpointerdown=e=>{const p=zoom?.spots[zoom.on];if(!p||plain(p)||$('zoomSize').disabled)return;e.preventDefault();$('zoomPic').setPointerCapture(e.pointerId);const [x,y]=spotAt(e),b=p.box,cx=b.x+b.w/2,cy=b.y+b.h/2,inside=x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;grab=inside?[cx-x,cy-y]:[0,0];if(!inside)move(boxOf(x,y,b.h,p))}
-$('zoomPic').onpointermove=e=>{if(!grab||!zoom)return;const [x,y]=spotAt(e);const p=zoom.spots[zoom.on];move(boxOf(x+grab[0],y+grab[1],p.box.h,p))}
-$('zoomPic').onpointerup=$('zoomPic').onpointercancel=()=>grab=null
+let grabPan=null
+$('zoomPic').onpointerdown=e=>{const p=zoom?.spots[zoom.on];if(!p||plain(p)||$('zoomSize').disabled)return;e.preventDefault();$('zoomPic').setPointerCapture(e.pointerId);const [x,y]=spotAt(e)
+ if(p.pan){const v=seenPart(zoom.main,zoom.wide,p.box),n=p.pan,sx=(x-v.x)/v.w,sy=(y-v.y)/v.h,b=p.box,on=sx>=n.x&&sx<=n.x+n.w&&sy>=n.y&&sy<=n.y+n.h,off=x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h
+  if(on||!off){if(!on)return;grabPan=[n.x-sx,n.y-sy];return}}
+ const b=p.box,cx=b.x+b.w/2,cy=b.y+b.h/2,inside=x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;grab=inside?[cx-x,cy-y]:[0,0];if(!inside)move(boxOf(x,y,b.h,p))}
+$('zoomPic').onpointermove=e=>{if(grabPan&&zoom){const p=zoom.spots[zoom.on],[x,y]=spotAt(e),v=seenPart(zoom.main,zoom.wide,p.box),n=p.pan;p.pan={...n,x:Math.max(0,Math.min(1-n.w,(x-v.x)/v.w+grabPan[0])),y:Math.max(0,Math.min(1-n.h,(y-v.y)/v.h+grabPan[1]))};p.sure=p.mine=true;showZoom();say('Tap Save to keep it.');return}if(!grab||!zoom)return;const [x,y]=spotAt(e);const p=zoom.spots[zoom.on];move(boxOf(x+grab[0],y+grab[1],p.box.h,p))}
+$('zoomPic').onpointerup=$('zoomPic').onpointercancel=()=>grab=grabPan=null
 $('zoomSize').oninput=()=>{const p=zoom.spots[zoom.on],b=p.box;move(boxOf(b.x+b.w/2,b.y+b.h/2,$('zoomSize').value/100*most(p),p))}
 // Changing between split and full keeps the same middle, or uses the TV's own pick while nobody has moved the box
-function setFull(x){const p=zoom.spots[zoom.on];if(!!p.full===x)return;p.full=x;const b=p.box,auto=!p.mine&&(x?p.big:p.small);p.box=auto?{...auto}:boxOf(b.x+b.w/2,b.y+b.h/2,x?most(p)*(zoom.room?1:.6):Math.max(b.h,most(p)*.5),p);p.sure=true;showZoom();say('Tap Save to keep it.')}
+function setFull(x){const p=zoom.spots[zoom.on];if(!!p.full===x&&!p.pan)return;p.pan=null;p.full=x;const b=p.box,auto=!p.mine&&(x?p.big:p.small);p.box=auto?{...auto}:boxOf(b.x+b.w/2,b.y+b.h/2,x?most(p)*(zoom.room?1:.6):Math.max(b.h,most(p)*.5),p);p.sure=true;showZoom();say('Tap Save to keep it.')}
 $('zoomSplit').onclick=()=>setFull(false);$('zoomFull').onclick=()=>setFull(true)
 const soften=()=>$('zoomMark').classList.toggle('soft',$('zoomSoft').checked&&!zoom?.spots[zoom.on]?.full);$('zoomSoft').onchange=soften
 $('zoomAll').onclick=()=>{const {box:b,full}=zoom.spots[zoom.on];for(const p of zoom.spots){p.full=full;move({...b},p)}say('Every picture is set the same now. Tap Save to keep it.')}
-$('zoomSave').onclick=()=>{lock(true);say('Saving on the TV…');link.send({t:'zoom',f:zoom.f,soft:$('zoomSoft').checked,points:zoom.spots.every(plain)?null:zoom.spots.map(p=>({at:p.at,...p.box,full:!!p.full}))})}
+$('zoomSave').onclick=()=>{lock(true);say('Saving on the TV…');link.send({t:'zoom',f:zoom.f,soft:$('zoomSoft').checked,points:zoom.spots.every(plain)?null:zoom.spots.map(p=>({at:p.at,...p.box,full:!!p.full,pan:p.pan||undefined}))})}
 $('zoomAuto').onclick=()=>{lock(true);say('Saving on the TV…');link.send({t:'zoom',f:zoom.f,soft:$('zoomSoft').checked,points:null})}
 function heardZoom(o){
  if(!zoom||o.f&&o.f!==zoom.f)return
- if(o.t==='spots'){if(o.why){zoom.n=-1;say(o.why==='fits'?'This one fills most of the TV screen by itself, so there’s no room for a close-up beside it.':o.why==='gone'?WHY.gone:o.why==='slow'?'The TV is too busy right now. Close this and try again in a moment.':'The TV can’t open this one.');return}Object.assign(zoom,{n:o.n,main:o.main,shape:o.shape,own:o.own,wide:o.wide||o.shape,room:o.room!==false,span:Array.isArray(o.span)?o.span:null});$('zoomModes').hidden=!o.wide;$('zoomSplit').textContent=zoom.room?'Split screen':'No close-up';$('zoomSoft').checked=!!o.soft;soften();$('zoomHelp').textContent=zoom.movie?'Tap a picture, then drag its box to what the TV should zoom in on.'+(zoom.span?' Tap + to add one in between. Closer in time means a faster move.':''):'The box is what the TV zooms in on, so drag it where you want.';$('zoomAll').hidden=$('zoomStrip').hidden=o.n<2}
+ if(o.t==='spots'){if(o.why){zoom.n=-1;say(o.why==='fits'?'This one fills most of the TV screen by itself, so there’s no room for a close-up beside it.':o.why==='gone'?WHY.gone:o.why==='slow'?'The TV is too busy right now. Close this and try again in a moment.':'The TV can’t open this one.');return}Object.assign(zoom,{n:o.n,main:o.main,shape:o.shape,own:o.own,wide:o.wide||o.shape,canPan:!!o.canPan,room:o.room!==false,span:Array.isArray(o.span)?o.span:null});$('zoomModes').hidden=!o.wide;$('zoomPanel').hidden=!o.canPan;$('zoomSplit').textContent=zoom.room?'Split screen':'No close-up';$('zoomSoft').checked=!!o.soft;soften();$('zoomHelp').textContent=zoom.movie?'Tap a picture, then drag its box to what the TV should zoom in on.'+(zoom.span?' Tap + to add one in between. Closer in time means a faster move.':''):'The box is what the TV zooms in on, so drag it where you want.';$('zoomAll').hidden=$('zoomStrip').hidden=o.n<2}
  if(o.t==='film-at'){zoom.now=o.at;playing();return}
  if(o.t==='spot-pic'){const p=zoom.spots.find(p=>p.id===o.id);if(!p)return;if(o.pic){p.pic=o.pic;strip();showZoom()}else say('The TV couldn’t get that picture, but the time is right.');return}
  if(o.t==='spot'){
-  if(o.i!==zoom.spots.length)return;const mine=o.full?o.big:o.box,p={at:o.at,pic:o.pic,full:!!o.full,small:o.box,big:o.big,sure:!!mine,mine:zoom.own},near=zoom.spots.findLast(z=>z.sure&&z.full===p.full)?.box;p.box=mine||(near?{...near}:boxOf(.5,.42,most(p)*(p.full?1:.6),p));if(mine&&!zoom.spots.some(z=>z.sure))for(const q of zoom.spots)if(q.full===p.full)q.box={...mine}
+  if(o.i!==zoom.spots.length)return;const mine=o.full||o.pan?o.big:o.box,p={at:o.at,pic:o.pic,full:!!o.full,pan:o.pan||null,small:o.box,big:o.big,sure:!!mine,mine:zoom.own},near=zoom.spots.findLast(z=>z.sure&&z.full===p.full)?.box;p.box=mine||(near?{...near}:boxOf(.5,.42,most(p)*(p.full?1:.6),p));if(mine&&!zoom.spots.some(z=>z.sure))for(const q of zoom.spots)if(q.full===p.full)q.box={...mine}
   zoom.spots.push(p);strip();showZoom()
-  if(zoom.spots.length<zoom.n)say('Getting pictures from the TV… '+zoom.spots.length+' of '+zoom.n);else{lock(false);strip();showZoom();$('zoomAuto').disabled=!zoom.own;say(zoom.own?'You set this one. Automatic undoes that.':!zoom.room?'This one fills most of the screen, so it has no split. Tap Full screen to zoom in.':zoom.spots.some(q=>q.sure)?'These are the spots the TV picked.':'The TV didn’t find anyone here, so place the box yourself.')}
+  if(zoom.spots.length<zoom.n)say('Getting pictures from the TV… '+zoom.spots.length+' of '+zoom.n);else{lock(false);strip();showZoom();$('zoomAuto').disabled=!zoom.own;say(zoom.own?'You set this one. Automatic undoes that.':!zoom.room?zoom.canPan?'This one fills the screen. Tap Panel to lay a close-up on top of it, or Full screen to zoom in.':'This one fills most of the screen, so it has no split. Tap Full screen to zoom in.':zoom.spots.some(q=>q.sure)?'These are the spots the TV picked.':'The TV didn’t find anyone here, so place the box yourself.')}
  }
  if(o.t==='zoomed'){if(!o.ok){lock(false);showZoom();say(WHY[o.why]||'That didn’t work. Try again.');return}const zoomedSplit=zoom.spots.some(p=>!p.full),after=zoom.after;closeZoom();const t=o.own?'Saved. '+($('zoomSoft').checked&&zoomedSplit?'The close-up is blurred.':'The TV zooms in where you put the box.'):'Saved. The TV decides by itself again.';if(after)after(t);else $('albumNote').textContent=t;link.send({t:'spots-done'})}
 }
