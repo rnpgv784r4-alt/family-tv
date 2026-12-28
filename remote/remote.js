@@ -32,7 +32,7 @@ function paint(){
  $('pictureNote').hidden=!off;if($('adjLight').open){if(off||state.scene)$('adjLight').open=false;else if(lightFor!==state.cur&&line?.ok&&!askingLight)openAdjust()}
  takeTimes();showRoom();showLight();$('everyRow').hidden=!on||state?.songEvery===undefined;if(document.activeElement!==$('songEvery'))$('songEvery').value=String(state.songEvery??1);$('musicRow').hidden=!on||state?.music===undefined;if(!$('musicRow').hidden&&Date.now()-musicAt>1500)showMusic(state.music);$('overIt').disabled=!on||!state.film;$('overIt').setAttribute('aria-pressed',String(!!state.over));$('overIt').textContent=state.over?'♫ Music plays over this video':'♫ Play music over this video';jog.show(on&&!!state.canStep,!!state.film,state.sought)
  $('tvUpdate').disabled=!on||state.canUpdate===undefined;if(!asked)$('tvUpdateNote').textContent=on&&state.canUpdate===undefined?'This TV needs one update by hand: close Family TV on the tablet and open it again.':'';else if(on)$('tvUpdateNote').textContent=/^(Update ready|Preparing)/.test(state.canUpdate)?'Updating. The TV restarts by itself…':Date.now()-asked>25e3?'The TV is up to date.':'Looking for an update…'
- for(const k of ['songs','beside','shuffle','even']){$(k+'On').disabled=!on||state[k]===undefined;$(k+'On').checked=!!state[k]}
+ for(const k of ['songs','beside','shuffle','even','credit']){$(k+'On').disabled=!on||state[k]===undefined;$(k+'On').checked=!!state[k]}
  if(document.activeElement!==$('zip'))$('zip').value=state.zip||'';$('zipNote').textContent=state.zipNote||'Add a place to see the temperature on the TV.';$('zipSet').disabled=!on
  window.shell?.paint(state,on)
  const names=JSON.stringify(state.channels);if(names!==named){named=names;draw()}
@@ -195,7 +195,7 @@ $('adjLight').addEventListener('toggle',()=>$('adjLight').open?openAdjust():clos
 const setVolume=x=>{x=Math.max(0,Math.min(100,Math.round(x)));moved=Date.now();showVolume(x);if(!volumeWait)volumeWait=setTimeout(()=>{volumeWait=0;say('volume',+$('volume').value)},80)}
 $('volume').oninput=()=>setVolume(+$('volume').value)
 window.nudgeVolume=d=>{setVolume(+$('volume').value+d);window.shell?.volume(+$('volume').value)}
-for(const k of ['songs','beside','shuffle','even'])$(k+'On').onchange=()=>say(k,$(k+'On').checked)
+for(const k of ['songs','beside','shuffle','even','credit'])$(k+'On').onchange=()=>say(k,$(k+'On').checked)
 const setZip=()=>{$('zip').blur();$('zipNote').textContent='Looking…';say('zip',$('zip').value)};$('zipSet').onclick=setZip;$('zip').onkeydown=e=>{if(e.key==='Enter')setZip()}
 // While the iPhone's photo picker is open, nothing may reload this page
 let choosing=0;for(const k of ['files','songs']){const over=()=>{choosing=0;$('waiting').hidden=true};$(k).addEventListener('cancel',over);$(k).addEventListener('change',over)}

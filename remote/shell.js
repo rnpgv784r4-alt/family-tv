@@ -99,7 +99,7 @@ let curWas=null
 const WHY={none:'No songs on the TV yet. Add some in Library.',stopped:'The music was paused on the TV.',album:'This album is set to No music. Change it in Library, in the album.',tap:'Tap the TV’s screen once. After a restart it stays silent until someone touches it.',muted:'The TV is muted.',zero:'The volume is all the way down.',bad:'The TV can’t play these songs. Try another file.',off:'Songs with photos is switched off.',paused:'The TV is paused.'},SHORT={tap:'No music. Tap the TV once',muted:'Muted',stopped:'Music is paused',zero:'Volume is off',bad:'These songs won’t play'}
 $('songGo').onclick=()=>{jog.tick();link.do('startMusic')}
 function musicPart(s){const w=s.music_;$('songNow').hidden=w==null;if(w!=null){$('songSaid').textContent=w?'♫ '+WHY[w]:s.song?'♫ '+s.song:'♫ Starting…';$('songGo').hidden=!['stopped','muted','zero','off','paused'].includes(w)}
- const t=s.film?'Still from the video':SHORT[w]||'';$('shotKind').textContent=t;$('shotKind').hidden=!t||$('shot').hidden}
+ const t=s.needTap?'No sound. Tap the TV once':s.film?(s.song?'♫ '+s.song:'Still from the video'):SHORT[w]||(s.song?'♫ '+s.song:'');$('shotKind').textContent=t;$('shotKind').hidden=!t||$('shot').hidden}
 function nowPart(s){
  moodPart(s);const can=on&&!!s.canMore&&!!s.cur,film=!!s.film,c=s.channels[s.at];$('nowBox').hidden=!can
  $('albumRule').hidden=!can;$('sumLook').textContent=LOOK[c?.look]||'';if(!can)return
@@ -172,6 +172,10 @@ function soundPart(s){
 function turned(){snd.dirty=true;snd.at=Date.now();paintSound();clearTimeout(sndT);sndT=setTimeout(()=>snd&&sendSound(false),70);clearTimeout(saveT);saveT=setTimeout(keepSound,1500)}
 $('soundGain').oninput=()=>{if(!snd)return;let g=+$('soundGain').value;if(Math.abs(g)<1)g=0;snd.g=g;turned()}
 for(const b of $('soundClean').children)b.onclick=()=>{if(!snd)return;jog.tick();snd.clean=+b.dataset.clean;turned()}
+// --- The big TV
+$('bigAddress').textContent=new URL('../big/',location.href).href.replace(/^https?:\/\//,'').replace(/\/$/,'')
+$('bigGo').onclick=()=>{jog.tick();$('bigCode').blur();link.do('big',$('bigCode').value)};$('bigCode').onkeydown=e=>{if(e.key==='Enter')$('bigGo').click()};$('bigStop').onclick=()=>{jog.tick();link.do('bigStop')}
+let bigFilled=false;function bigPart(s){const b=s.big;$('setBig').hidden=!b;if(!b)return;if(!bigFilled&&b.code){bigFilled=true;if(!$('bigCode').value)$('bigCode').value=b.code.slice(0,4)+' '+b.code.slice(4)}$('bigNote').textContent=b.note;$('bigStop').hidden=!b.on;$('bigGo').disabled=!on||b.linked;$('sumBig').textContent=b.linked?'Playing':b.on?'Looking…':'Off'}
 // --- Settings: one section open at a time, and each says how it's set
 const parts=[...document.querySelectorAll('details[name=set]')];for(const d of parts)d.addEventListener('toggle',()=>{if(d.open)for(const x of parts)if(x!==d)x.open=false})
 const LOOK={single:'One at a time',spatial:'3D photos',collage:'Still',unpack:'Pile',slide:'Slide in',unfold:'Unfold',pop:'Pop in',closeup:'Close-up',mix:'Surprise mix'}
@@ -187,7 +191,7 @@ window.shell={covers,volume,adjust,
  paint(s,x){state=s;on=x;if(!s||!x){$('shotEmpty').textContent=x?'':'Not connected';if(!x){$('shotEmpty').hidden=false;$('shot').hidden=true;$('shotKind').hidden=true}}
   const gone=!on||!s||s.at<0||!s.powered;for(const k of ['sleepIt','pictureIt']){$(k).querySelector('input').disabled=gone;$(k).classList.toggle('off',gone)}
   if(s){if(lastAt!==null&&s.at!==lastAt&&s.at>=0&&lastAt>=0&&!hiss)fuzz();lastAt=s.at;if(on&&!s.canShow){$('shotEmpty').textContent='Update the TV to see its picture here';$('shotEmpty').hidden=false}}
-  guide();if(s){sums();musicPart(s);nowPart(s);smooth(s)}watch();covers()},
+  guide();if(s){sums();bigPart(s);musicPart(s);nowPart(s);smooth(s)}watch();covers()},
  pressed(d){if(d==='next'||d==='previous'){jog.tick();if(on)fuzz()}else jog.tick()},
  page(p){page=p;watch();setTimeout(covers,50)},
  hear(o){if(o.t==='shot'){shot(o);return true}if(o.t==='cover'){clearTimeout(askT);have.set(o.id,o.pic||'');asked=null;covers();return true}if(o.t==='sounded'){phoneAlbums.sounded(o.f,o.snd);return true}if((o.t==='erased'||o.t==='unerased')&&heardErase(o))return true;if(o.t==='added'){heardAdd(o);return true}if(o.t==='demo'){if(demo){Object.assign(demo,o);if($('demoNote').textContent==='Asking the TV…'||$('demoNote').textContent==='Saving on the TV…')$('demoNote').textContent='';drawDemo();clipKey='';drawClips()}return true}if(o.t==='dropped'){if(o.from==='demo')$('demoNote').textContent=outSaid(o);else loopSay(outSaid(o));return true}return false},

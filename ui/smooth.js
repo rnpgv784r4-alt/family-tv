@@ -25,7 +25,8 @@ function make(f,fps,mine){
  worker.postMessage({id,file:f,long:LONG,short:SHORT,fps});return true
 }
 let rest;const stopWorker=()=>{clearTimeout(rest);rest=setTimeout(()=>{if(!job){worker?.terminate();worker=null}},8000)}
-const playing=()=>!!now&&v&&!v.hidden&&!v.paused&&!document.hidden
+// A paused video still holds that chip, and has to be able to go on at once
+const playing=()=>!!now&&v&&!v.hidden&&!document.hidden&&!s.hidden&&powered
 setInterval(()=>{count();
  // Making a copy uses the same chip as playing a video, so it waits for photos, a living picture, the menu or picture off
  if(job&&!job.mine&&playing()){job.stopped=true;job=null;worker?.terminate();worker=null;return}

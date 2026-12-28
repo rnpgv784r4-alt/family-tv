@@ -176,7 +176,7 @@ window.musicTV={
  tagOf,tag,mood,get want(){return want},
  add,only,songKey,test,remove,sample,leave,turn,get at(){return audio.currentTime},
  // Songs picked on the phone should play, even after Pause was tapped in the playlist
- wish(){wanted=true},get now(){return audio.paused?null:files[index]?.name},
+ wish(){wanted=true},get file(){return audio.paused?null:files[index]||null},get now(){return audio.paused?null:files[index]?.name},
  // Photos: hush(true) stops the song where it is, and hush(false) carries on from there
  hush(on){hushed=on;if(on){++request;audio.pause()}else if(wanted&&audio.paused)start()},
  loud(x){master=x;level()},level,balance,get level100(){return Number(volume.value)},get songs(){return files},
