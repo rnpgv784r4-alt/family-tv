@@ -103,6 +103,7 @@ async function connect(){
   if(o.t==='no'){l.refused=true;l.end();return}
   if(o.t==='welcome'){l.ok=true;trying=false;try{localStorage.setItem(KEY,JSON.stringify(tv))}catch{}help();paint();pump()}
   if(o.t==='state'){state=o;paint();window.phoneAlbums?.paint()}else if(!window.shell?.match(o)&&!window.phoneSave?.hear(o)&&!window.shell?.hear(o))window.phoneAlbums?.hear(o)
+  if(o.t==='folk')heardCut(o)
   if(o.t==='photos')showThumbs(o.list)
   if(['send','got','bad'].includes(o.t)){const f=waits.get(o.id);waits.delete(o.id);f?.(o)}
   if(o.t==='saved'){const b=batches.find(b=>b.id===o.album);if(b){for(const i of b.items)if(o.ids.includes(i.id)){i.done='saved';i.file=null}b.full=o.full;draw()}waits.get('save'+o.album)?.(o);waits.delete('save'+o.album)}
@@ -183,14 +184,23 @@ function closeAdjust(){fixing=null;lightFor=null;askingLight=false;if(line?.ok)l
 function showThumbs(list){
  if(!$('adjLight').open)return;askingLight=false;
  $('sliders').hidden=true;fixing=null;const movie=!!list[0]?.movie;$('fixAuto').hidden=movie;$('pickPhoto').textContent=movie?'This video':'Tap the photo to change'
- $('thumbs').replaceChildren(...list.map(x=>{const b=document.createElement('button');b.type='button';const i=new Image();i.src=x.thumb;i.alt=x.movie?'Video on the TV':'Photo on the TV';b.append(i);b.onclick=()=>{fixing=x;for(const t of $('thumbs').children)t.setAttribute('aria-pressed',String(t===b));$('sliders').hidden=false;slides()};return b}))
+ $('thumbs').replaceChildren(...list.map(x=>{const b=document.createElement('button');b.type='button';const i=new Image();i.src=x.thumb;i.alt=x.movie?'Video on the TV':'Photo on the TV';b.append(i);b.onclick=()=>{fixing=x;folk=false;for(const t of $('thumbs').children)t.setAttribute('aria-pressed',String(t===b));$('sliders').hidden=false;slides()};return b}))
  if(!list.length)$('thumbs').textContent='No photo is on the TV right now. Wait for one, then open this again.'
  $('pickPhoto').hidden=$('thumbs').hidden=list.length===1;if(list.length===1)$('thumbs').firstChild.click()
 }
-const slides=()=>{const auto=fixing.fix.auto??fixing.auto;for(const r of document.querySelectorAll('[data-fix]')){r.value=fixing.fix[r.dataset.fix]||0;r.style.setProperty('--fill',(+r.value+100)/2+'%')}$('fixAuto').setAttribute('aria-pressed',String(auto));$('fixNone').setAttribute('aria-pressed',String(!auto&&!['b','c','w','s'].some(k=>fixing.fix[k])))}
+// Whole photo, or just the people in it
+let folk=false,cutAt=null
+const part=()=>folk?fixing.fix.p||{}:fixing.fix
+const slides=()=>{const auto=fixing.fix.auto??fixing.auto,x=part();for(const r of document.querySelectorAll('[data-fix]')){r.value=x[r.dataset.fix]||0;r.style.setProperty('--fill',(+r.value+100)/2+'%')}$('fixAuto').setAttribute('aria-pressed',String(auto));$('fixNone').setAttribute('aria-pressed',String((folk||!auto)&&!['b','c','w','s'].some(k=>x[k])))
+ $('cutWho').hidden=!!fixing.movie||!state?.canCut;$('cutAll').setAttribute('aria-pressed',String(!folk));$('cutPeople').setAttribute('aria-pressed',String(folk));$('cutBox').hidden=!folk;$('fixAuto').hidden=!!fixing.movie||folk;$('fixNone').textContent=folk?'Leave them as they were':'Original'}
 function sendFix(now){const x=fixing,go=()=>{fixWait=0;say('fix',{ch:x.ch,n:x.n,fix:x.fix})};slides();if(now){clearTimeout(fixWait);go()}else if(!fixWait)fixWait=setTimeout(go,90)}
-for(const r of document.querySelectorAll('[data-fix]'))r.oninput=()=>{const v=Math.abs(r.value)<5?0:+r.value;fixing.fix={...fixing.fix,[r.dataset.fix]:v};sendFix()}
-$('fixAuto').onclick=()=>{fixing.fix={auto:true};sendFix(true)};$('fixNone').onclick=()=>{fixing.fix={auto:false};sendFix(true)}
+for(const r of document.querySelectorAll('[data-fix]'))r.oninput=()=>{const v=Math.abs(r.value)<5?0:+r.value;fixing.fix=folk?{...fixing.fix,p:{...fixing.fix.p,[r.dataset.fix]:v}}:{...fixing.fix,[r.dataset.fix]:v};sendFix()}
+$('fixAuto').onclick=()=>{fixing.fix={...keepFolk(),auto:true};sendFix(true)};$('fixNone').onclick=()=>{fixing.fix=folk?{...fixing.fix,p:{}}:{...keepFolk(),auto:false};sendFix(true)}
+const keepFolk=()=>({...(fixing.fix.p?{p:fixing.fix.p}:{}),...(fixing.fix.off?{off:fixing.fix.off}:{})})
+$('cutAll').onclick=()=>{folk=false;slides()}
+$('cutPeople').onclick=()=>{folk=true;slides();if(cutAt===fixing&&!$('cutPic').hidden)return;cutAt=fixing;$('cutPic').hidden=true;$('cutNote').textContent='Finding the people… The first time takes a little longer.';line?.say({t:'folk',ch:fixing.ch,n:fixing.n,off:fixing.fix.off})}
+$('cutPic').onclick=e=>{const b=$('cutPic').getBoundingClientRect();$('cutNote').textContent='One moment…';line?.say({t:'folk-tap',ch:fixing.ch,n:fixing.n,off:fixing.fix.off,x:+((e.clientX-b.left)/b.width).toFixed(3),y:+((e.clientY-b.top)/b.height).toFixed(3)})}
+function heardCut(o){if(!fixing||!folk)return;if(!o.ok){$('cutNote').textContent=o.why||'That didn’t work. Try again.';cutAt=null;return}if(o.ch!==fixing.ch||o.n!==fixing.n)return;fixing.fix={...fixing.fix,off:o.off};$('cutPic').src=o.pic;$('cutPic').hidden=false;$('cutNote').textContent=!o.all?'The TV didn’t find anyone standing out in this photo.':!o.on?'Nobody is picked. Tap someone to bring them back.':o.all>1?'The bright ones will change. Tap someone to leave them out or bring them back.':'Only the bright part will change.'}
 function openAdjust(){if(!line?.ok)return;lightFor=state?.cur;askingLight=true;$('thumbs').hidden=false;$('thumbs').textContent=state?.film?'Getting the video from the TV…':'Getting the photos from the TV…';$('sliders').hidden=true;line.say({t:'photos'})}
 $('adjLight').addEventListener('toggle',()=>$('adjLight').open?openAdjust():closeAdjust())
 const setVolume=x=>{x=Math.max(0,Math.min(100,Math.round(x)));moved=Date.now();showVolume(x);if(!volumeWait)volumeWait=setTimeout(()=>{volumeWait=0;say('volume',+$('volume').value)},80)}

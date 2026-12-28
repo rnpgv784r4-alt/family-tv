@@ -102,6 +102,8 @@
      <button type="button" class="brown full" id="overIt" aria-pressed="false" disabled>♫ Play music over this video</button></div></details>
     <details name="adj" id="adjLight"><summary>Light and color</summary><div class="in" id="adjustBox"><p class="ask-label" id="pickPhoto">Tap the photo to change</p><div class="thumbs" id="thumbs"></div>
    <div id="sliders" hidden>
+    <div class="two-buttons" id="cutWho" role="group" aria-label="What to change" hidden><button type="button" class="chip" id="cutAll" aria-pressed="true">Whole photo</button><button type="button" class="chip" id="cutPeople" aria-pressed="false">Just the people</button></div>
+    <div id="cutBox" hidden><div id="cutFrame"><img id="cutPic" alt="The people that will change" hidden></div><p class="help" id="cutNote" role="status"></p></div>
     <div class="two-buttons"><button type="button" class="sage control" id="fixAuto">Auto</button><button type="button" class="brown control" id="fixNone">Original</button></div>
     <label>Brightness<input type="range" min="-100" max="100" value="0" data-fix="b"></label><label>Contrast<input type="range" min="-100" max="100" value="0" data-fix="c"></label><label>Warmth<input type="range" min="-100" max="100" value="0" data-fix="w"></label><label>Color<input type="range" min="-100" max="100" value="0" data-fix="s"></label>
     <p class="help">Watch the TV while you slide. It saves by itself, and the original isn’t changed.</p>

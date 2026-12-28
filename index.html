@@ -431,7 +431,8 @@ const shapeOf=f=>{if(!shapes.has(f))shapes.set(f,new Promise(ok=>{const u=URL.cr
 // Auto color. The saved photo stays as it is; the fix is only applied on screen
 const tones=new WeakMap();let autoColor=true;try{autoColor=localStorage.getItem('family-tv-color')!=='off'}catch(e){}
 $('color').checked=autoColor;$('color').onchange=()=>{autoColor=$('color').checked;try{localStorage.setItem('family-tv-color',autoColor?'on':'off')}catch(e){}}
-function tint(e,f){
+function tint(e,f){tint_(e,f);if(e.file===f&&e.tagName==='IMG')window.cutTV?.dress(e,f)}
+function tint_(e,f){
  e.style.filter='';e.file=f;if(!e.naturalWidth)return
  const auto=f.fix?.auto??autoColor
  if(auto&&!tones.has(f)){let plan=null;try{const c=document.createElement('canvas');c.width=c.height=72;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(e,0,0,72,72);plan=colorPlan(g.getImageData(0,0,72,72).data)}catch(x){}tones.set(f,plan)}
@@ -451,7 +452,7 @@ function openLooks(){const box=$('looks'),p=document.createElement('p');p.textCo
 $('look').onclick=openLooks
 // Changes made by hand to one photo. They're saved with the photo, and the photo itself stays as it was
 let fixTimer
-function setFix(c,f,fix){const clean={};for(const k of ['b','c','w','s'])if(Number.isFinite(fix?.[k])&&fix[k])clean[k]=Math.max(-100,Math.min(100,Math.round(fix[k])));if(typeof fix?.auto==='boolean')clean.auto=fix.auto
+function setFix(c,f,fix){const clean={};for(const k of ['b','c','w','s'])if(Number.isFinite(fix?.[k])&&fix[k])clean[k]=Math.max(-100,Math.min(100,Math.round(fix[k])));if(typeof fix?.auto==='boolean')clean.auto=fix.auto;const p={};for(const k of ['b','c','w','s'])if(Number.isFinite(fix?.p?.[k])&&fix.p[k])p[k]=Math.max(-100,Math.min(100,Math.round(fix.p[k])));if(Object.keys(p).length)clean.p=p;const off=Array.isArray(fix?.off)?fix.off:f.fix?.off;if(off?.length&&clean.p)clean.off=off.slice(0,20)
 if(Object.keys(clean).length)f.fix=clean;else delete f.fix;for(const e of [img,...$('wall').children])if(e.file===f)tint(e,f);if(!s.hidden&&!isScene()&&!v.hidden&&(c.files?c.files[place.get(c)||0]:c)===f)filmTint(f);clearTimeout(fixTimer);fixTimer=setTimeout(()=>{if(list.includes(c))store(homeOf(c,f))},900)}
 // Small switches, all on until someone turns them off
 const flag=k=>{try{return localStorage.getItem('family-tv-'+k)!=='off'}catch(e){return true}}
@@ -757,4 +758,4 @@ function comeBack(b){if(b.menu||b.at>=list.length+scenes.length)return;const c=l
 let back=null;try{back=JSON.parse(sessionStorage.getItem(PLACE));sessionStorage.removeItem(PLACE)}catch{}
 // After a restart, go straight back to the saved channels
 count();remembered=(async()=>{for(let i=0;;i++)try{return await recall()}catch(e){if(i==3)throw e;await new Promise(r=>setTimeout(r,400*(i+1)))}})().then(l=>{if(l.length&&!list.length){let chosen=current();list=l;stored=true;count(', saved');if(back)comeBack(back);else if(s.hidden)begin();else if(chosen)at=list.length+scenes.indexOf(chosen)}}).catch(()=>{unread=true;nextSlot=Date.now();$('status').textContent='The saved albums could not be read just now. They are still kept. Close Family TV and open it again.'})
-</script><script src="remote/qrcode.js"></script><script src="remote/link.js"></script><script src="remote/albums-tv.js"></script><script src="remote/preview-tv.js"></script><script src="remote/demo-tv.js"></script><script src="remote/extras-tv.js"></script><script src="remote/big-tv.js"></script><script src="ui/credit.js"></script><script src="remote/match-tv.js"></script><script src="remote/tv.js"></script></html>
+</script><script src="remote/qrcode.js"></script><script src="remote/link.js"></script><script src="remote/albums-tv.js"></script><script src="remote/preview-tv.js"></script><script src="remote/demo-tv.js"></script><script src="remote/extras-tv.js"></script><script src="remote/big-tv.js"></script><script src="ui/credit.js"></script><script src="ui/cut.js"></script><script src="remote/match-tv.js"></script><script src="remote/tv.js"></script></html>
