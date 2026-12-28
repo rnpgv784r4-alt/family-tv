@@ -90,9 +90,16 @@ async function barsIn(f,el,times){ // black bars that are part of the file, when
  if(boxes.has(f))return boxes.get(f);const seen=[];for(const t of times)if(await toTime(el,t)){const c=document.createElement('canvas');c.width=240;c.height=136;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(el,0,0,240,136);const b=findBars(g.getImageData(0,0,240,136).data,240,136);if(b)seen.push(b)}
  if(seen.length>1&&seen.every(b=>sameBox(b,seen[0]))&&seen[0].w*seen[0].h<1){boxes.set(f,seen[0]);return seen[0]}return FULL
 }
+// While the Close-up page is open, the phone hears which moment of that video the TV is at
+const beats=new Map();function noBeat(line){clearInterval(beats.get(line));beats.delete(line)}
+function beat(f,line){
+ noBeat(line);if(!f||!movieFile(f))return;let was='';beats.set(line,setInterval(()=>{
+  if(!line.open)return noBeat(line);const c=list[at],on=!s.hidden&&powered&&!isScene()&&!v.hidden&&!!c&&(c.files?c.files[place.get(c)||0]:c)===f,now=on?Math.round(v.currentTime*10)/10:null
+  if(String(now)!==was){was=String(now);line.say({t:'film-at',f:idOf(f),at:now})}},250))
+}
 function spots(f,line){
  const turn=++wantSpots,stop=()=>turn!==wantSpots||!line.open,no=why=>line.say({t:'spots',f:f?idOf(f):0,why}),wide=innerWidth/innerHeight;if(!f)return no('gone')
- const movie=movieFile(f);let el,W,H,q=FULL,times=[0],shape,room,u
+ const movie=movieFile(f);let el,W,H,q=FULL,times=[0],shape,room,u,span=null
  const one=async i=>{
   if(stop())return;let box=null,big=null,full=false
   if(movie){const x=await openFilm(f);if(!x.good||stop())return;el=x.el;if(!await toTime(el,times[i])&&!await toTime(el,times[i]))return line.say({t:'spots',f:idOf(f),why:'slow'})}
@@ -107,16 +114,23 @@ function spots(f,line){
   try{
    if(movie){
     const x=await openFilm(f);if(!x.good)return no('bad');el=x.el;W=el.videoWidth;H=el.videoHeight
-    const from=f.cut?.from||0,to=Math.min(f.cut?.to??el.duration,el.duration),n=Math.max(3,Math.min(8,Math.round((to-from)/3)));times=Array.from({length:n},(_,i)=>from+(to-from)*(i+.5)/n);q=await barsIn(f,el,[times[0],times[n>>1],times[n-1]])
+    const from=f.cut?.from||0,to=Math.min(f.cut?.to??el.duration,el.duration),n=Math.max(3,Math.min(8,Math.round((to-from)/3)));times=Array.from({length:n},(_,i)=>from+(to-from)*(i+.5)/n);span=[from,to];
+    // Pictures added or moved by hand come back at their own moments
+    const own=(f.zoom||[]).map(p=>p.t).filter(t=>t>=from-.05&&t<=to+.05);if(own.length)times=own;q=await barsIn(f,el,[times[0],times[times.length>>1],times.at(-1)])
    }else{el=new Image();u=URL.createObjectURL(f);el.src=u;await el.decode();W=el.naturalWidth;H=el.naturalHeight}
   }catch(e){return no('bad')}finally{if(u)URL.revokeObjectURL(u)}
   if(stop())return;const main=W*q.w/(H*q.h);room=roomFor(main,wide);shape=room?wide-main:wide;used.set(f,q)
-  line.say({t:'spots',f:idOf(f),n:times.length,main,shape,wide,room,own:!!f.zoom,soft:!!f.soft,movie});for(let i=0;i<times.length;i++)queue(()=>one(i).catch(()=>{}))
+  line.say({t:'spots',f:idOf(f),n:times.length,main,shape,wide,room,own:!!f.zoom,soft:!!f.soft,movie,span});for(let i=0;i<times.length;i++)queue(()=>one(i).catch(()=>{}))
  })
+}
+// One more picture from a video, for a moment the phone asks for
+function spotAt(f,at,id,line){
+ const no=()=>line.say({t:'spot-pic',f:f?idOf(f):0,id});if(!f||!movieFile(f)||!Number.isFinite(at))return no()
+ queue(async()=>{if(!line.open)return;try{const x=await openFilm(f);if(!x.good)return no();const el=x.el,W=el.videoWidth,H=el.videoHeight;if(!await toTime(el,at)&&!await toTime(el,at))return no();line.say({t:'spot-pic',f:idOf(f),id,at,pic:cropped(el,W,H,used.get(f)||FULL,520).toDataURL('image/jpeg',.72)})}catch{no()}})
 }
 async function zoom(f,points,soft){
  const c=f&&owner(f);if(!c)return {ok:false,why:'gone'};const before=f.zoom,wasSoft=f.soft,q=used.get(f)||FULL,num=(x,a,b)=>Math.max(a,Math.min(b,+x||0));let l=null
- if(Array.isArray(points)&&points.length)l=points.slice(0,12).map(p=>({t:num(p.at,0,1e6),x:q.x+num(p.x,0,1)*q.w,y:q.y+num(p.y,0,1)*q.h,w:num(p.w,.02,1)*q.w,h:num(p.h,.02,1)*q.h,full:!!p.full})).sort((a,b)=>a.t-b.t)
+ if(Array.isArray(points)&&points.length)l=points.slice(0,40).map(p=>({t:num(p.at,0,1e6),x:q.x+num(p.x,0,1)*q.w,y:q.y+num(p.y,0,1)*q.h,w:num(p.w,.02,1)*q.w,h:num(p.h,.02,1)*q.h,full:!!p.full})).sort((a,b)=>a.t-b.t)
  setZoom(c,f,l,!!soft);await store(c);if(stored)return {ok:true,own:!!l};setZoom(c,f,before,wasSoft);return {ok:false,why:'full'}
 }
 let wantFrame=0,wantAlbum=0
@@ -170,9 +184,10 @@ window.albumTV={idOf,shift,async addSong(id,k,line){if(await tune(id,[...(channe
   if(o.t==='sound'){sound(o,find(o.f)).catch(()=>({ok:false})).then(r=>{if(o.keep){tell?.();line.say({t:'sounded',f:o.f,...r})}});return true}
   if(o.t==='songs'){line.say(songsOf(o.id));return true}
   if(o.t==='tune'){tune(o.id,o.pick).then(()=>{tell?.();line.say({...songsOf(o.id),saved:true})});return true}
-  if(o.t==='spots'){spots(find(o.f),line);return true}
-  if(o.t==='spots-done'){wantSpots++;queue(closeFilm);return true}
+  if(o.t==='spots'){beat(find(o.f),line);spots(find(o.f),line);return true}
+  if(o.t==='spots-done'){noBeat(line);wantSpots++;queue(closeFilm);return true}
   if(o.t==='erase'||o.t==='unerase'){(o.t==='erase'?erase([].concat(o.files||[])):unerase()).catch(()=>({ok:false})).then(r=>{tell?.();line.say({t:o.t==='erase'?'erased':'unerased',...r})});return true}
+  if(o.t==='spot-at'){spotAt(find(o.f),+o.at,o.id,line);return true}
   if(o.t==='zoom'){zoom(find(o.f),o.points,o.soft).catch(()=>({ok:false})).then(r=>line.say({t:'zoomed',f:o.f,...r}));return true}
   if(o.t==='shift'){shift({...o,files:[].concat(o.files||[])}).catch(()=>({ok:false})).then(r=>{tell?.();line.say({t:'shifted',...r})});return true}
   if(o.t==='cut'){cut(o).catch(()=>({ok:false})).then(r=>line.say({t:'cut',f:o.f,...r}));return true}

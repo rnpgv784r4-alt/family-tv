@@ -527,7 +527,7 @@ function filmClose(f){
  const paint=()=>{if(mine!==film||!c.isConnected&&c.shownOnce)return;const o=follow.get(f);if(!o)return;size();if(c.isConnected)c.shownOnce=true;if(!c.split&&!c.full)return next(paint)
   const q=o.cut,w=q.w*v.videoWidth,h=q.h*v.videoHeight,W=c.full?innerWidth:c.offsetWidth||innerWidth*parseFloat(c.style.width)/100,H=c.full?innerHeight:c.offsetHeight||innerHeight*parseFloat(c.style.height)/100,shape=W/H,soft=f.soft
   if(w&&h){if(f.zoom)o.box=zoomAt(f.zoom,v.currentTime,q,v.videoWidth,v.videoHeight,shape)
-  const n=o.now,b=o.box,k=c.jump?1:.05,to=(a,z)=>a+(z-a)*k;c.jump=false;Object.assign(n,boxAt(to(n.x+n.w/2,b.x+b.w/2),to(n.y+n.h/2,b.y+b.h/2),to(n.h,b.h),w/h,shape))
+  const n=o.now,b=o.box,k=c.jump?1:f.zoom?.4:.05,to=(a,z)=>a+(z-a)*k;c.jump=false;Object.assign(n,boxAt(to(n.x+n.w/2,b.x+b.w/2),to(n.y+n.h/2,b.y+b.h/2),to(n.h,b.h),w/h,shape))
   if(c.full){const box=viewBox({x:q.x+n.x*q.w,y:q.y+n.y*q.h,w:n.w*q.w,h:n.h*q.h});if(box!==put)v.style.objectViewBox=put=box;return next(paint)}
   const want=soft?SOFT:Math.round(Math.min(most,W)),wantH=Math.round(want/shape);if(Math.abs(c.width-want)>2||Math.abs(c.height-wantH)>2){c.width=want;c.height=wantH}
   try{const a=[(q.x*v.videoWidth)+n.x*w,(q.y*v.videoHeight)+n.y*h,n.w*w,n.h*h];soft?paintSoft(c,g,v,...a):g.drawImage(v,...a,0,0,c.width,c.height)}catch(e){}}

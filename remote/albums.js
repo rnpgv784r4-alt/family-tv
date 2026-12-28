@@ -133,8 +133,30 @@ const put=(e,b)=>{for(const [k,x] of [['left',b.x],['top',b.y],['width',b.w],['h
 function showZoom(){
  const p=zoom.spots[zoom.on];if(!p)return;const frame=$('zoomPic').parentNode,h=Math.min(frame.clientHeight,frame.clientWidth/zoom.main);$('zoomPic').style.width=h*zoom.main+'px';$('zoomPic').style.height=h+'px';const i=$('zoomPic').querySelector('img');if(i.src!==p.pic)i.src=p.pic
  put($('zoomMark'),p.box);$('zoomMark').hidden=plain(p);$('zoomSize').disabled=plain(p)||$('zoomSave').disabled;$('zoomSplit').setAttribute('aria-pressed',String(!p.full));$('zoomFull').setAttribute('aria-pressed',String(!!p.full));$('softRow').hidden=!zoom.room||p.full;soften();$('zoomSize').value=p.box.h/most(p)*100;$('zoomSize').style.setProperty('--fill',($('zoomSize').value-15)/85*100+'%')
- ;[...$('zoomStrip').children].forEach((b,n)=>{b.setAttribute('aria-pressed',String(n===zoom.on));const m=b.querySelector('i');m.hidden=plain(zoom.spots[n]);put(m,zoom.spots[n].box)})
+ moment();[...$('zoomStrip').querySelectorAll('.shot')].forEach((b,n)=>{b.setAttribute('aria-pressed',String(n===zoom.on));const m=b.querySelector('i');m.hidden=plain(zoom.spots[n]);put(m,zoom.spots[n].box)})
 }
+// The row of pictures. In a video there is a plus wherever another one fits
+const GAP=.3,fits=()=>zoom.movie&&!!zoom.span&&zoom.spots.length>=zoom.n&&zoom.n>0,said=time
+// Green: the picture whose moment the TV is playing now. The picked one stays yellow
+function playing(){const l=zoom?.spots||[],t=zoom?.now,n=t==null||l.length<2?-1:l.reduce((b,p,i)=>Math.abs(p.at-t)<Math.abs(l[b].at-t)?i:b,0);[...$('zoomStrip').querySelectorAll('.shot')].forEach((b,i)=>b.classList.toggle('live',i===n))}
+function strip(){
+ const row=[],plus=(from,to,at)=>{if(!fits()||zoom.spots.length>=40||to-from<2*GAP)return;const b=document.createElement('button');b.type='button';b.className='plus';b.innerHTML='<svg class="icon"><use href="#i-plus"/></svg>';b.setAttribute('aria-label','Add a picture between '+said(from)+' and '+said(to));b.disabled=$('zoomSave').disabled;b.onclick=()=>addSpot((from+to)/2,at);row.push(b)}
+ zoom.spots.forEach((p,n)=>{plus(n?zoom.spots[n-1].at:zoom.span?.[0]-GAP,p.at,n);const b=document.createElement('button'),i=new Image(),m=document.createElement('i');b.type='button';b.className='shot';b.style.width=76*Math.max(.45,zoom.main)+'px';b.setAttribute('aria-label','Picture '+(n+1)+(zoom.movie?', at '+said(p.at):''));i.src=p.pic||'';i.alt='';b.append(i,m);if(zoom.movie){const s=document.createElement('small');s.textContent=said(p.at);b.append(s)}b.onclick=()=>{zoom.on=n;showZoom()};row.push(b)})
+ if(zoom.spots.length)plus(zoom.spots.at(-1).at,zoom.span?.[1]+GAP,zoom.spots.length);const x=$('zoomStrip').scrollLeft;$('zoomStrip').replaceChildren(...row);$('zoomStrip').scrollLeft=x;playing()
+}
+let spotId=0;const askSpot=p=>{p.id=++spotId;link.send({t:'spot-at',f:zoom.f,at:p.at,id:p.id})}
+// A new picture starts with the box where the TV would be at that moment, so nothing changes until it is moved
+function addSpot(at,n){
+ at=Math.round(at*10)/10;const a=zoom.spots[n-1]||zoom.spots[n],b=zoom.spots[n]||a,from=Math.abs(at-a.at)<=Math.abs(b.at-at)?a:b,k=b.at>a.at?(at-a.at)/(b.at-a.at):0,mix=f=>f(a.box)+(f(b.box)-f(a.box))*k,p={...from,at,sure:true,mine:true}
+ if(!a.full===!b.full)p.box=boxOf(mix(q=>q.x+q.w/2),mix(q=>q.y+q.h/2),mix(q=>q.h),p);else p.box={...from.box}
+ zoom.spots.splice(n,0,p);zoom.on=n;strip();showZoom();$('zoomStrip').querySelectorAll('.shot')[n].scrollIntoView({block:'nearest',inline:'center'});askSpot(p);say('Picture added. Drag its box, or change its time.')
+}
+// When this picture happens. Closer together means a faster move
+function moment(){const p=zoom.spots[zoom.on],ok=fits();$('zoomWhen').hidden=!ok;if(!ok)return;const [lo,hi]=room_(zoom.on),off=$('zoomSave').disabled;$('zoomAt').textContent=said(p.at);$('zoomEarly').disabled=off||p.at-.05<=lo;$('zoomLate').disabled=off||p.at+.05>=hi;$('zoomDrop').disabled=off||zoom.spots.length<2}
+const room_=n=>[n?zoom.spots[n-1].at+GAP:zoom.span[0],n<zoom.spots.length-1?zoom.spots[n+1].at-GAP:zoom.span[1]-.1]
+let whenT;function shiftSpot(d){const p=zoom.spots[zoom.on],[lo,hi]=room_(zoom.on);p.at=Math.max(lo,Math.min(hi,Math.round((p.at+d)*10)/10));p.sure=true;strip();showZoom();clearTimeout(whenT);whenT=setTimeout(()=>zoom&&zoom.spots.includes(p)&&askSpot(p),250);say('Tap Save to keep it.')}
+$('zoomEarly').onclick=()=>shiftSpot(-.5);$('zoomLate').onclick=()=>shiftSpot(.5)
+$('zoomDrop').onclick=()=>{if(zoom.spots.length<2)return;zoom.spots.splice(zoom.on,1);zoom.n=zoom.spots.length;zoom.on=Math.min(zoom.on,zoom.n-1);strip();showZoom();say('Picture taken out. Tap Save to keep it.')}
 const move=(box,p=zoom.spots[zoom.on])=>{p.box=box;p.sure=p.mine=true;showZoom();say('Tap Save to keep it.')}
 let grab=null;const spotAt=e=>{const r=$('zoomPic').getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]}
 $('zoomPic').onpointerdown=e=>{const p=zoom?.spots[zoom.on];if(!p||plain(p)||$('zoomSize').disabled)return;e.preventDefault();$('zoomPic').setPointerCapture(e.pointerId);const [x,y]=spotAt(e),b=p.box,cx=b.x+b.w/2,cy=b.y+b.h/2,inside=x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;grab=inside?[cx-x,cy-y]:[0,0];if(!inside)move(boxOf(x,y,b.h,p))}
@@ -150,11 +172,13 @@ $('zoomSave').onclick=()=>{lock(true);say('Saving on the TV…');link.send({t:'z
 $('zoomAuto').onclick=()=>{lock(true);say('Saving on the TV…');link.send({t:'zoom',f:zoom.f,soft:$('zoomSoft').checked,points:null})}
 function heardZoom(o){
  if(!zoom||o.f&&o.f!==zoom.f)return
- if(o.t==='spots'){if(o.why){zoom.n=-1;say(o.why==='fits'?'This one fills most of the TV screen by itself, so there’s no room for a close-up beside it.':o.why==='gone'?WHY.gone:o.why==='slow'?'The TV is too busy right now. Close this and try again in a moment.':'The TV can’t open this one.');return}Object.assign(zoom,{n:o.n,main:o.main,shape:o.shape,own:o.own,wide:o.wide||o.shape,room:o.room!==false});$('zoomModes').hidden=!o.wide;$('zoomSplit').textContent=zoom.room?'Split screen':'No close-up';$('zoomSoft').checked=!!o.soft;soften();$('zoomHelp').textContent=zoom.movie?'Tap each picture to set that part of the video. The box is what the TV zooms in on, so drag it where you want.':'The box is what the TV zooms in on, so drag it where you want.';$('zoomAll').hidden=$('zoomStrip').hidden=o.n<2}
+ if(o.t==='spots'){if(o.why){zoom.n=-1;say(o.why==='fits'?'This one fills most of the TV screen by itself, so there’s no room for a close-up beside it.':o.why==='gone'?WHY.gone:o.why==='slow'?'The TV is too busy right now. Close this and try again in a moment.':'The TV can’t open this one.');return}Object.assign(zoom,{n:o.n,main:o.main,shape:o.shape,own:o.own,wide:o.wide||o.shape,room:o.room!==false,span:Array.isArray(o.span)?o.span:null});$('zoomModes').hidden=!o.wide;$('zoomSplit').textContent=zoom.room?'Split screen':'No close-up';$('zoomSoft').checked=!!o.soft;soften();$('zoomHelp').textContent=zoom.movie?'Tap a picture, then drag its box to what the TV should zoom in on.'+(zoom.span?' Tap + to add one in between. Closer in time means a faster move.':''):'The box is what the TV zooms in on, so drag it where you want.';$('zoomAll').hidden=$('zoomStrip').hidden=o.n<2}
+ if(o.t==='film-at'){zoom.now=o.at;playing();return}
+ if(o.t==='spot-pic'){const p=zoom.spots.find(p=>p.id===o.id);if(!p)return;if(o.pic){p.pic=o.pic;strip();showZoom()}else say('The TV couldn’t get that picture, but the time is right.');return}
  if(o.t==='spot'){
   if(o.i!==zoom.spots.length)return;const mine=o.full?o.big:o.box,p={at:o.at,pic:o.pic,full:!!o.full,small:o.box,big:o.big,sure:!!mine,mine:zoom.own},near=zoom.spots.findLast(z=>z.sure&&z.full===p.full)?.box;p.box=mine||(near?{...near}:boxOf(.5,.42,most(p)*(p.full?1:.6),p));if(mine&&!zoom.spots.some(z=>z.sure))for(const q of zoom.spots)if(q.full===p.full)q.box={...mine}
-  zoom.spots.push(p);const b=document.createElement('button'),i=new Image(),m=document.createElement('i'),n=o.i;b.type='button';b.style.width=76*Math.max(.45,zoom.main)+'px';b.setAttribute('aria-label','Picture '+(n+1)+(zoom.movie?', at '+time(o.at):''));i.src=o.pic;i.alt='';b.append(i,m);b.onclick=()=>{zoom.on=n;showZoom()};$('zoomStrip').append(b);showZoom()
-  if(zoom.spots.length<zoom.n)say('Getting pictures from the TV… '+zoom.spots.length+' of '+zoom.n);else{lock(false);showZoom();$('zoomAuto').disabled=!zoom.own;say(zoom.own?'You set this one. Automatic undoes that.':!zoom.room?'This one fills most of the screen, so it has no split. Tap Full screen to zoom in.':zoom.spots.some(q=>q.sure)?'These are the spots the TV picked.':'The TV didn’t find anyone here, so place the box yourself.')}
+  zoom.spots.push(p);strip();showZoom()
+  if(zoom.spots.length<zoom.n)say('Getting pictures from the TV… '+zoom.spots.length+' of '+zoom.n);else{lock(false);strip();showZoom();$('zoomAuto').disabled=!zoom.own;say(zoom.own?'You set this one. Automatic undoes that.':!zoom.room?'This one fills most of the screen, so it has no split. Tap Full screen to zoom in.':zoom.spots.some(q=>q.sure)?'These are the spots the TV picked.':'The TV didn’t find anyone here, so place the box yourself.')}
  }
  if(o.t==='zoomed'){if(!o.ok){lock(false);showZoom();say(WHY[o.why]||'That didn’t work. Try again.');return}const zoomedSplit=zoom.spots.some(p=>!p.full),after=zoom.after;closeZoom();const t=o.own?'Saved. '+($('zoomSoft').checked&&zoomedSplit?'The close-up is blurred.':'The TV zooms in where you put the box.'):'Saved. The TV decides by itself again.';if(after)after(t);else $('albumNote').textContent=t;link.send({t:'spots-done'})}
 }
@@ -164,7 +188,7 @@ window.phoneAlbums={zoom:openZoom,trim:openTrim,sounded(f,snd){const i=items.fin
   if(o.t==='songs')return heardSongs(o)
   if(o.t==='songlist'||o.t==='songbad')return heardSongList(o)
   if(o.t==='hushed')return heardHush(o)
-  if(['spots','spot','zoomed'].includes(o.t))return heardZoom(o)
+  if(['spots','spot','spot-pic','film-at','zoomed'].includes(o.t))return heardZoom(o)
   if(o.t==='album'){if(!open||o.id!==open.id||o.at!==items.length)return;total=o.total;items.push(...o.items);$('albumGrid').append(...o.items.map(tile));clearTimeout(waitT);asking=false;if(seek&&items.some(i=>i.f===seek)){const f=seek;seek=0;picked.add(f);requestAnimationFrame(()=>$('albumGrid').querySelector(`[data-f="${f}"]`)?.scrollIntoView({block:'center'}))}paint();if(back&&items.length>=Math.min(back.n,total)){body.scrollTop=back.y;back=null;$('albumNote').textContent=''}more()}
   if(o.t==='erased'||o.t==='unerased'){heardErase(o);return}
   if(o.t==='deepened'){heardDeep(o);return}
