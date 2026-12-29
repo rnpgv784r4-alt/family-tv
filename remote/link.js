@@ -31,36 +31,38 @@ function pipe(conn){ // one open line. Words are sent as JSON and file pieces as
 // The same pass is shown every time. After a crash the helper still knows the old TV for a minute, and with this pass it lets the new one in right away
 function pass(){try{let p=localStorage.getItem('family-tv-pass');if(!p)localStorage.setItem('family-tv-pass',p=secret(10));return p}catch{return secret(10)}}
 function listen(id,arrive,status){
- let peer,timer,stopped=false,wait=3000
+ let peer,timer,stopped=false,wait=3000,sure,slack=4000;const live=new Set(),up=()=>!!peer&&!peer.destroyed&&(peer.open||peer.fine)
  const again=()=>{if(stopped)return;clearTimeout(timer);timer=setTimeout(start,wait);wait=Math.min(15000,wait*1.6)}
  async function start(){
   if(stopped)return
   try{await library()}catch{status('offline');return again()}
   if(stopped)return
-  if(peer?.open)return
+  if(up())return
   if(peer&&!peer.destroyed&&peer.disconnected){try{peer.reconnect();return again()}catch{}} // keeps phones that are already connected
   peer?.destroy()
   const p=peer=new window.Peer(id,{...options(),token:pass()})
-  p.on('open',()=>{wait=3000;clearTimeout(timer);status('ready')})
-  p.on('connection',c=>c.on('open',()=>{if(met.has(c)){repeats++;return}met.add(c);arrive(pipe(c))}))
+  // When the helper still knew the old TV, it lets this one in without saying so. Then sign off and on once more, so both sides are sure. Not while a phone is on the line
+  clearTimeout(sure);sure=setTimeout(()=>{if(stopped||p!==peer||p.open||p.destroyed)return;if(live.size){p.fine=true;status('ready');return}slack=Math.min(20000,slack*2);p.destroy();clearTimeout(timer);timer=setTimeout(start,400)},slack)
+  p.on('open',()=>{slack=4000;clearTimeout(sure);wait=3000;clearTimeout(timer);status('ready')})
+  p.on('connection',c=>c.on('open',()=>{if(met.has(c)){repeats++;return}met.add(c);live.add(c);c.on('close',()=>live.delete(c));c.peerConnection?.addEventListener('connectionstatechange',()=>{if(['failed','closed'].includes(c.peerConnection?.connectionState))live.delete(c)});arrive(pipe(c))}))
   p.on('disconnected',()=>{if(p===peer){status('offline');again()}})
   p.on('error',e=>{if(p!==peer||['peer-unavailable','webrtc'].includes(e.type))return;status('offline');again()})
  }
  const fresh=()=>{if(stopped)return;wait=3000;if(peer?.open)peer.disconnect();clearTimeout(timer);timer=setTimeout(start,500)}
- const seen=()=>{if(!document.hidden&&!peer?.open&&!stopped){wait=3000;clearTimeout(timer);timer=setTimeout(start,500)}}
+ const seen=()=>{if(!document.hidden&&!up()&&!stopped){wait=3000;clearTimeout(timer);timer=setTimeout(start,500)}}
  addEventListener('online',fresh);document.addEventListener('visibilitychange',seen)
  start()
- return {stop(){stopped=true;removeEventListener('online',fresh);document.removeEventListener('visibilitychange',seen);clearTimeout(timer);peer?.destroy()}}
+ return {stop(){stopped=true;removeEventListener('online',fresh);document.removeEventListener('visibilitychange',seen);clearTimeout(timer);clearTimeout(sure);peer?.destroy()}}
 }
-// Phone side: ring one TV. Fails with 'offline' (the phone has no internet), 'tv-off' (the TV isn't there, or nobody picks up: after a crash the helper keeps the old TV's name for a while) or 'blocked' (the TV did pick up, but the two can't reach each other)
-async function call(id){
+// Phone side: ring one TV. Fails with 'offline' (the phone has no internet), 'tv-off' (the TV isn't there, or nobody picks up: after a crash the helper keeps the old TV's name for a while) or 'blocked' (the TV did pick up, but the two can't reach each other). patience: how long to let it ring. A busy TV can take a while
+async function call(id,patience=8000){
  try{await library()}catch{throw Error('offline')}
  return new Promise((ok,no)=>{
   const peer=new window.Peer(options());let found=false,joined=false
   const fail=why=>{if(joined)return;clearTimeout(t);clearTimeout(ring);peer.destroy();no(Error(why))}
-  let c,ring;const t=setTimeout(()=>fail(found?'blocked':'offline'),20000)
+  let c,ring;const t=setTimeout(()=>fail(found?'blocked':'offline'),patience+14000)
   peer.on('open',()=>{found=true
-   c=peer.connect(id,{serialization:'raw',reliable:true});ring=setTimeout(()=>{if(!c.peerConnection?.remoteDescription)fail('tv-off')},6000)
+   c=peer.connect(id,{serialization:'raw',reliable:true});ring=setTimeout(()=>{if(!c.peerConnection?.remoteDescription)fail('quiet')},patience)
    c.on('open',()=>{joined=true;clearTimeout(t);clearTimeout(ring);const line=pipe(c),end=line.end;line.end=()=>{end();peer.destroy()};ok(line)})
   })
   peer.on('error',e=>fail(e.type==='peer-unavailable'?'tv-off':e.type==='webrtc'?'blocked':'offline'))

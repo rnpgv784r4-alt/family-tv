@@ -59,7 +59,7 @@ function hear(o){
 }
 async function join(){
  clearTimeout(timer);if(!on||line)return;note='Looking for the big TV…'
- let l;try{l=await familyLink.call('family-tv-big-'+code)}catch(e){if(!on)return;note=e.message==='tv-off'?'The big TV isn’t answering. Is its Family TV page open, and is the code right?':e.message==='blocked'?'Found the big TV, but couldn’t make a direct link. Is it on the same Wi-Fi?':'No internet right now.';timer=setTimeout(join,wait);wait=Math.min(60000,wait*1.5);return}
+ let l;try{l=await familyLink.call('family-tv-big-'+code)}catch(e){if(!on)return;note=['tv-off','quiet'].includes(e.message)?'The big TV isn’t answering. Is its Family TV page open, and is the code right?':e.message==='blocked'?'Found the big TV, but couldn’t make a direct link. Is it on the same Wi-Fi?':'No internet right now.';timer=setTimeout(join,wait);wait=Math.min(60000,wait*1.5);return}
  if(!on){l.end();return}
  line=l;wait=2000;l.used=Date.now();shown=last=sung='';since=0;have=new Set();l.onwords=o=>{l.used=Date.now();hear(o)}
  const beat=setInterval(()=>{if(Date.now()-l.used>16000)return l.end();l.say({t:'ping'})},5000)
