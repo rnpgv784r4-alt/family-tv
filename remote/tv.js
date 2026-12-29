@@ -1,7 +1,7 @@
 // TV side of the phone app: shows the code, obeys the phone's buttons, and saves the photos it sends.
 // It uses the player's own functions, so a phone button does the same thing as a knob.
 (()=>{
-const BUILD='Dec 29, 12:33 pm'
+const BUILD='Dec 29, 1:00 pm'
 const KEY='family-tv-link',box=$('phone-code'),note=$('phone-note')
 let mine=null,ear=null,online='',lines=new Set()
 window.phoneBusy=()=>[...lines].some(l=>Date.now()-(l.used||0)<30e3)

@@ -42,7 +42,9 @@ async function cover(k,pic){
  return new Promise(ok=>{const t=db.transaction('covers','readwrite'),o=t.objectStore('covers');pic?o.put(pic,k):o.delete(k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)})
 }
 const artOf=f=>covers.get(musicTV.songKey(f))||learn(f).art||null
-// Lower left on the TV: the cover, under it the song, under that who made it. Nothing else: no box behind it, and a song without a cover shows just the words
+// Lower left on the TV: the cover, under it the song, under that who made it. No box behind it. A song without a cover gets a white note in a ring, see-through around it
+const NOTE='<circle cx="50" cy="50" r="44"/><path d="M40.5 38.2a2.6 2.6 0 0 1 2-2.5l24.3-6.3a2.6 2.6 0 0 1 3.2 2.5V62h-4V39.6L44.5 45.2V67h-4z"/><ellipse cx="34.8" cy="66.8" rx="9.7" ry="7.9"/><ellipse cx="61.2" cy="62" rx="8.8" ry="7.3"/>'
+function note(){const g=document.createElementNS('http://www.w3.org/2000/svg','svg');g.setAttribute('viewBox','0 0 100 100');g.setAttribute('class','note');g.setAttribute('aria-hidden','true');g.innerHTML='<g class="edge">'+NOTE+'</g><g>'+NOTE+'</g>';return g}
 let url='',turn=0
 async function paint(){
  const f=musicTV.file,on=f&&!s.hidden&&powered&&flag('credit')
@@ -50,7 +52,7 @@ async function paint(){
  if(on){learn(f);const k=musicTV.songKey(f);if(waitFor!==k){waitFor=k;since=Date.now();$('credit').classList.remove('on')}if(!done.has(k)&&Date.now()-since<1500)return}
  const o=on?of(f):null,art=on?artOf(f):null,t=on?[musicTV.songKey(f),o.title,o.by,!!art].join('|'):'';if(t===last)return;last=t;clearTimeout(hide);const mine=++turn,e=$('credit');if(!on){e.classList.remove('on');e.replaceChildren();return}
  const i=new Image();i.alt='';let made='';if(art){made=typeof art==='string'?'':URL.createObjectURL(art);i.src=made||art;try{await i.decode()}catch{if(made)URL.revokeObjectURL(made);made='';i.removeAttribute('src')}}if(mine!==turn){if(made)URL.revokeObjectURL(made);return}
- const a=document.createElement('strong'),b=document.createElement('span');a.textContent=o.title;b.textContent=o.by;b.hidden=!o.by;i.className='cover';e.replaceChildren(...(i.getAttribute('src')?[i]:[]),a,b);if(url)URL.revokeObjectURL(url);url=made
+ const a=document.createElement('strong'),b=document.createElement('span');a.textContent=o.title;b.textContent=o.by;b.hidden=!o.by;i.className='cover';e.replaceChildren(i.getAttribute('src')?i:note(),a,b);if(url)URL.revokeObjectURL(url);url=made
  e.classList.add('on');hide=setTimeout(()=>e.classList.remove('on'),8000)
 }
 setInterval(paint,400)
