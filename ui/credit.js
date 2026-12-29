@@ -42,7 +42,7 @@ async function cover(k,pic){
  return new Promise(ok=>{const t=db.transaction('covers','readwrite'),o=t.objectStore('covers');pic?o.put(pic,k):o.delete(k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)})
 }
 const artOf=f=>covers.get(musicTV.songKey(f))||learn(f).art||null
-// Lower left on the TV: the cover, under it the song, under that who made it. A song without a cover gets a record
+// Lower left on the TV: the cover, under it the song, under that who made it. Nothing else: no box behind it, and a song without a cover shows just the words
 let url='',turn=0
 async function paint(){
  const f=musicTV.file,on=f&&!s.hidden&&powered&&flag('credit')
@@ -50,7 +50,7 @@ async function paint(){
  if(on){learn(f);const k=musicTV.songKey(f);if(waitFor!==k){waitFor=k;since=Date.now();$('credit').classList.remove('on')}if(!done.has(k)&&Date.now()-since<1500)return}
  const o=on?of(f):null,art=on?artOf(f):null,t=on?[musicTV.songKey(f),o.title,o.by,!!art].join('|'):'';if(t===last)return;last=t;clearTimeout(hide);const mine=++turn,e=$('credit');if(!on){e.classList.remove('on');e.replaceChildren();return}
  const i=new Image();i.alt='';let made='';if(art){made=typeof art==='string'?'':URL.createObjectURL(art);i.src=made||art;try{await i.decode()}catch{if(made)URL.revokeObjectURL(made);made='';i.removeAttribute('src')}}if(mine!==turn){if(made)URL.revokeObjectURL(made);return}
- const a=document.createElement('strong'),b=document.createElement('span');a.textContent=o.title;b.textContent=o.by;b.hidden=!o.by;let c=i;if(!i.getAttribute('src')){c=document.createElement('i');c.className='record'}else i.className='cover';e.replaceChildren(c,a,b);if(url)URL.revokeObjectURL(url);url=made
+ const a=document.createElement('strong'),b=document.createElement('span');a.textContent=o.title;b.textContent=o.by;b.hidden=!o.by;i.className='cover';e.replaceChildren(...(i.getAttribute('src')?[i]:[]),a,b);if(url)URL.revokeObjectURL(url);url=made
  e.classList.add('on');hide=setTimeout(()=>e.classList.remove('on'),8000)
 }
 setInterval(paint,400)
