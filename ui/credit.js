@@ -1,25 +1,58 @@
-// Who made the song. Read from the song file itself, on this device; the file's name is used when there is nothing inside. A credit typed on the phone comes first
+// Who made the song, and its cover picture. Read from the song file itself, on this device; the file's name is used when there is nothing inside. A credit typed on the phone comes first
 (()=>{
 const KEY='family-tv-credits',OWN={Snowflake:'ValeryStarfell','Winter Jazz':'No-Copyright-Music-2026'};let mine={},read=new Map(),last='',hide=0,busy=Promise.resolve();try{mine=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
 const bytes=async(f,a,b)=>new Uint8Array(await f.slice(a,b).arrayBuffer()),text=(kind,b)=>{const s=kind===1?new TextDecoder(b[0]===254?'utf-16be':'utf-16le').decode(b[0]>=254?b.slice(2):b):new TextDecoder(kind===2?'utf-16be':kind===3?'utf-8':'windows-1252').decode(b);return s.split('\0')[0].trim().slice(0,120)}
 // MP3: the frames TIT2 and TPE1 at the start of the file
 async function mp3(f){
- const h=await bytes(f,0,10);if(h[0]!==73||h[1]!==68||h[2]!==51)return {};const v=h[3],size=(h[6]<<21|h[7]<<14|h[8]<<7|h[9]),o={};let at=10,end=Math.min(f.size,10+size)
+ const h=await bytes(f,0,10);if(h[0]!==73||h[1]!==68||h[2]!==51)return {};const v=h[3],loose=h[5]&128,size=(h[6]<<21|h[7]<<14|h[8]<<7|h[9]),o={};let at=10,end=Math.min(f.size,10+size)
  if(v<3)return o;if(h[5]&64){const x=await bytes(f,10,14),n=v===4?x[0]<<21|x[1]<<14|x[2]<<7|x[3]:4+(x[0]*16777216+(x[1]<<16|x[2]<<8|x[3]));at+=n}
  for(let i=0;i<80&&at+10<end;i++){const x=await bytes(f,at,at+10),id=String.fromCharCode(...x.slice(0,4));if(!/^[A-Z0-9]{4}$/.test(id))break;const n=v===4?x[4]<<21|x[5]<<14|x[6]<<7|x[7]:x[4]*16777216+(x[5]<<16|x[6]<<8|x[7]);if(n<=0)break
-  if((id==='TIT2'||id==='TPE1')&&n<4000){const d=await bytes(f,at+10,at+10+n),t=text(d[0],d.slice(1));if(t)o[id==='TIT2'?'title':'by']=t;if(o.title&&o.by)break}at+=10+n}
+  if(id==='APIC'&&n>200&&n<2e7&&!o.art)o.art=await picture(f,at+10,at+10+n,loose)
+  if((id==='TIT2'||id==='TPE1')&&n<4000){const d=await bytes(f,at+10,at+10+n),t=text(d[0],d.slice(1));if(t)o[id==='TIT2'?'title':'by']=t}at+=10+n}
  return o
 }
-// M4A: the same two inside the file's own list, near the start or the end
+// The picture frame of an MP3: kind of text, kind of picture, a few words, then the picture itself
+async function picture(f,a,z,loose){
+ const b=await bytes(f,a,Math.min(z,a+700));let i=1;while(i<b.length&&b[i])i++;i+=2;if(b[0]===1||b[0]===2){while(i+1<b.length&&(b[i]||b[i+1]))i+=2;i+=2}else{while(i<b.length&&b[i])i++;i++}
+ if(loose){const all=await bytes(f,a+i,z),out=[];for(let k=0;k<all.length;k++){out.push(all[k]);if(all[k]===255&&all[k+1]===0)k++}return new Blob([new Uint8Array(out)])}return f.slice(a+i,z)
+}
+// FLAC: a list of blocks, one with words and one with the picture
+async function flac(f){
+ const o={};let at=4;for(let i=0;i<40&&at+4<f.size;i++){const h=await bytes(f,at,at+4),kind=h[0]&127,n=h[1]<<16|h[2]<<8|h[3];at+=4
+  if(kind===4&&n<1e6){const b=await bytes(f,at,at+n),d=new DataView(b.buffer);let p=4+d.getUint32(0,true);const many=Math.min(200,d.getUint32(p,true));p+=4;for(let k=0;k<many&&p+4<=n;k++){const l=d.getUint32(p,true),t=new TextDecoder().decode(b.slice(p+4,p+4+Math.min(l,300)));p+=4+l;const m=/^(title|artist)=(.+)/is.exec(t);if(m)o[m[1].toLowerCase()==='title'?'title':'by']||=m[2].trim().slice(0,120)}}
+  if(kind===6&&!o.art&&n<2e7){const b=await bytes(f,at,at+Math.min(n,2000)),d=new DataView(b.buffer);let p=4;p+=4+d.getUint32(p);p+=4+d.getUint32(p);p+=20;o.art=f.slice(at+p,at+n)}
+  at+=n;if(h[0]&128)break}
+ return o
+}
+// M4A: the same inside the file's own list, near the start or the end
 async function m4a(f){
  const o={},find=(b,c)=>{for(let i=0;i<b.length-24;i++)if(b[i]===169&&b[i+1]===c[0]&&b[i+2]===c[1]&&b[i+3]===c[2]&&b[i+8]===100&&b[i+9]===97&&b[i+10]===116&&b[i+11]===97){const n=(b[i+5]<<16|b[i+6]<<8|b[i+7])-16;if(n>0&&n<1000)return new TextDecoder().decode(b.slice(i+20,i+20+n)).trim().slice(0,120)}}
- for(const [a,z] of [[0,1048576],[Math.max(0,f.size-1048576),f.size]]){const b=await bytes(f,a,z);o.title||=find(b,[110,97,109]);o.by||=find(b,[65,82,84]);if(o.title&&o.by)break}return o
+ for(const [a,z] of [[0,1048576],[Math.max(0,f.size-1048576),f.size]]){const b=await bytes(f,a,z);o.title||=find(b,[110,97,109]);o.by||=find(b,[65,82,84]);for(let i=4;!o.art&&i<b.length-24;i++)if(b[i]===99&&b[i+1]===111&&b[i+2]===118&&b[i+3]===114&&b[i+8]===100&&b[i+9]===97&&b[i+10]===116&&b[i+11]===97){const n=b[i+4]*16777216+(b[i+5]<<16|b[i+6]<<8|b[i+7]);if(n>200&&n<2e7)o.art=f.slice(a+i+20,a+i+4+n)}if(o.title&&o.by&&o.art)break}return o
 }
 const plain=n=>n.replace(/\.[^.]+$/,'').replace(/[-_ ]+\d{4,}$/,'').replace(/^\d{4,}[-_ ]+/,'').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim()
-const learn=f=>{const k=musicTV.songKey(f);if(!read.has(k)){read.set(k,{});if(f instanceof Blob)busy=Promise.all([busy,(/\.(m4a|mp4|aac)$/i.test(f.name)?m4a(f):mp3(f)).then(o=>{read.set(k,o);paint()}).catch(()=>{})])}return read.get(k)}
+const done=new Set();let waitFor='',since=0
+const learn=f=>{const k=musicTV.songKey(f);if(!read.has(k)){read.set(k,{});if(f instanceof Blob)busy=Promise.all([busy,(/\.(m4a|mp4|aac)$/i.test(f.name)?m4a(f):/\.flac$/i.test(f.name)?flac(f):mp3(f)).then(o=>read.set(k,o)).catch(()=>{}).then(()=>{done.add(k);paint()})]);else done.add(k)}return read.get(k)}
 const of=f=>{if(!f)return null;const o=learn(f);return {title:o.title||plain(f.name),by:mine[musicTV.songKey(f)]||o.by||(f.local?OWN[f.name]:'')||''}}
 const said=f=>{const o=of(f);return o?o.title+(o.by?' · '+o.by:''):''}
-function paint(){const f=musicTV.file,t=f&&!s.hidden&&powered&&flag('credit')?said(f):'';if(t===last)return;last=t;clearTimeout(hide);$('credit').textContent=t?'♫ '+t:'';$('credit').classList.toggle('on',!!t);if(t)hide=setTimeout(()=>$('credit').classList.remove('on'),6000)}
+// Covers picked on the phone are kept here on the TV, one small picture for each song. They come before the one inside the file
+const covers=new Map(),shelf=new Promise(ok=>{try{const q=indexedDB.open('family-tv-covers',1);q.onupgradeneeded=()=>q.result.createObjectStore('covers');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}})
+const loaded=shelf.then(db=>db&&new Promise(ok=>{const q=db.transaction('covers').objectStore('covers').openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return ok();covers.set(c.key,c.value);c.continue()};q.onerror=()=>ok()})).catch(()=>{})
+async function cover(k,pic){
+ if(pic!==null&&!(typeof pic==='string'&&pic.startsWith('data:image/jpeg;base64,')&&pic.length<3e5))return false;await loaded;if(pic)covers.set(k,pic);else covers.delete(k);const db=await shelf;last=null;paint();if(!db)return false
+ return new Promise(ok=>{const t=db.transaction('covers','readwrite'),o=t.objectStore('covers');pic?o.put(pic,k):o.delete(k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)})
+}
+const artOf=f=>covers.get(musicTV.songKey(f))||learn(f).art||null
+// Lower left on the TV: the cover, under it the song, under that who made it. A song without a cover gets a record
+let url='',turn=0
+async function paint(){
+ const f=musicTV.file,on=f&&!s.hidden&&powered&&flag('credit')
+ // A moment to read the file first, so the cover and the right name come up together
+ if(on){learn(f);const k=musicTV.songKey(f);if(waitFor!==k){waitFor=k;since=Date.now()}if(!done.has(k)&&Date.now()-since<1500)return}
+ const o=on?of(f):null,art=on?artOf(f):null,t=on?[musicTV.songKey(f),o.title,o.by,!!art].join('|'):'';if(t===last)return;last=t;clearTimeout(hide);const mine=++turn,e=$('credit');if(!on){e.classList.remove('on');e.replaceChildren();return}
+ const i=new Image();i.alt='';let made='';if(art){made=typeof art==='string'?'':URL.createObjectURL(art);i.src=made||art;try{await i.decode()}catch{if(made)URL.revokeObjectURL(made);made='';i.removeAttribute('src')}}if(mine!==turn){if(made)URL.revokeObjectURL(made);return}
+ const a=document.createElement('strong'),b=document.createElement('span');a.textContent=o.title;b.textContent=o.by;b.hidden=!o.by;let c=i;if(!i.getAttribute('src')){c=document.createElement('i');c.className='record'}else i.className='cover';e.replaceChildren(c,a,b);if(url)URL.revokeObjectURL(url);url=made
+ e.classList.add('on');hide=setTimeout(()=>e.classList.remove('on'),8000)
+}
 setInterval(paint,400)
-window.creditTV={of,said,ready(){for(const f of musicTV.songs)learn(f);return busy},set(k,t){t=String(t||'').trim().slice(0,80);if(t)mine[k]=t;else delete mine[k];try{localStorage.setItem(KEY,JSON.stringify(mine))}catch{}paint()}}
+window.creditTV={of,said,cover,art:f=>covers.has(musicTV.songKey(f))?'mine':learn(f).art?'file':'',ready(){for(const f of musicTV.songs)learn(f);return Promise.all([busy,loaded])},set(k,t){t=String(t||'').trim().slice(0,80);if(t)mine[k]=t;else delete mine[k];try{localStorage.setItem(KEY,JSON.stringify(mine))}catch{}paint()}}
 })()
