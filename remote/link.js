@@ -27,9 +27,10 @@ function pipe(conn){ // one open line. Words are sent as JSON and file pieces as
  return line
 }
 // TV side: wait for phones. Keeps trying by itself if the internet or the helper drops out.
+// The moment Wi-Fi comes back it signs in again, even if the old line still looks fine. Phones already connected stay connected.
 function listen(id,arrive,status){
  let peer,timer,stopped=false,wait=3000
- const again=()=>{if(stopped)return;clearTimeout(timer);timer=setTimeout(start,wait);wait=Math.min(60000,wait*1.6)}
+ const again=()=>{if(stopped)return;clearTimeout(timer);timer=setTimeout(start,wait);wait=Math.min(15000,wait*1.6)}
  async function start(){
   if(stopped)return
   try{await library()}catch{status('offline');return again()}
@@ -43,8 +44,11 @@ function listen(id,arrive,status){
   p.on('disconnected',()=>{if(p===peer){status('offline');again()}})
   p.on('error',e=>{if(p!==peer||['peer-unavailable','webrtc'].includes(e.type))return;status('offline');again()})
  }
+ const fresh=()=>{if(stopped)return;wait=3000;if(peer?.open)peer.disconnect();clearTimeout(timer);timer=setTimeout(start,500)}
+ const seen=()=>{if(!document.hidden&&!peer?.open&&!stopped){wait=3000;clearTimeout(timer);timer=setTimeout(start,500)}}
+ addEventListener('online',fresh);document.addEventListener('visibilitychange',seen)
  start()
- return {stop(){stopped=true;clearTimeout(timer);peer?.destroy()}}
+ return {stop(){stopped=true;removeEventListener('online',fresh);document.removeEventListener('visibilitychange',seen);clearTimeout(timer);peer?.destroy()}}
 }
 // Phone side: ring one TV. Fails with 'offline', 'tv-off' or 'blocked'.
 async function call(id){
