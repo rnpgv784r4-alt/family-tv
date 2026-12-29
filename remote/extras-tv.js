@@ -11,6 +11,13 @@ async function drop(f,from){
  const c=list.find(c=>c[from]),other=f&&list.find(x=>x!==c&&!x.recent&&!x.loops&&!x.demo&&x.files?.some(y=>key(y)===key(f)));if(!c||!c.files.includes(f))return {ok:false,why:'gone'};if(!other){const o=list.find(x=>x.files&&!x.recent&&!x.loops&&!x.demo&&x.name==='Other videos'),r=await albumTV.shift({from:id(c),to:o?id(o):0,name:'Other videos',files:[id(f)]});return {...r,put:r.name}}
  return albumTV.shift({from:id(c),to:id(other),files:[id(f)]})
 }
+// A slow pan or zoom for the photo that's on, or for its whole album
+async function glide(o){
+ const f=now(),c=list[at];if(!f||!photoFile(f))return {ok:false};const num=(x,a,b,d)=>Math.max(a,Math.min(b,Number.isFinite(+x)?+x:d)),g={kind:GLIDES.includes(o.kind)?o.kind:'none',far:num(o.far,1,100,40),secs:num(o.secs,6,30,12)}
+ if(o.all!==undefined&&c.files&&!c.recent){if(o.all){c.glide=g.kind==='none'?undefined:g;for(const x of c.files)delete x.glide}else{delete c.glide;f.glide=g}}else f.glide=g
+ if(powered)fillScreen(c,f,false,true);clearTimeout(glideT);await new Promise(r=>glideT=setTimeout(r,500));await store(o.all!==undefined&&!c.recent?c:homeOf(c,f));return {ok:stored}
+}
+let glideT
 async function deep(files,on){const l=files.map(find).filter(f=>f&&photoFile(f));for(const f of l)if(on)f.deep=true;else delete f.deep;if(l.includes(now())&&powered)load();await store([...new Set(l.map(f=>homeOf(null,f)))]);return {ok:stored&&l.length>0}}
 function recent(h){h=Math.max(1,Math.min(24*60,Math.round(h)||24));let c=list.find(c=>c.recent);if(c){if(c.recent!==h){c.recent=h;store(c)}}else{if(!list.some(c=>!c.files||c.files.length))return null;const scene=current();c=makeRecent({recent:h});list=[...list,c];if(scene)at=list.length+scenes.indexOf(scene);store(c)}return c}
 const demo=()=>({t:'demo',...demoTV.settings,parts:demoTV.parts,suggest:suggest()})
@@ -30,6 +37,7 @@ window.extrasTV={now,where,recent,
   const back=(p,x)=>{Promise.resolve(p).catch(()=>({ok:false})).then(r=>{tell();line.say({...x,...r})});return true}
   if(o.t==='add')return back(add(o.now?now():find(o.f),o.to==='demo'?'demo':'loops').then(async r=>{if(o.page)setTimeout(()=>line.say(demo()),0);return r}),{t:'added',to:o.to})
   if(o.t==='drop')return back(drop(list.find(c=>c[o.from])?.files.find(f=>id(f)===o.f),o.from==='demo'?'demo':'loops').then(r=>{if(o.page)setTimeout(()=>line.say(demo()),0);return r}),{t:'dropped',from:o.from})
+  if(o.t==='glide'){glide(o).then(r=>{tell();line.say({t:'glided',ok:!!r.ok})}).catch(()=>{});tell();return true}
   if(o.t==='deep')return back(deep(o.now?[id(now()||{})]:[].concat(o.files||[]),!!o.on),{t:'deepened',files:o.files||[],on:!!o.on})
   if(o.t==='mood'){const f=now();if(f&&(o.kind===''||moodTV.KINDS.includes(o.kind))){if(o.kind)f.mood=o.kind;else delete f.mood;moodAgain();store(homeOf(list[at],f))}tell();return true}
   if(o.t==='loop-set'){const c=list.find(c=>c.loops);if(c){if(o.files)setLoops(c,c.files.filter(f=>[].concat(o.files).includes(id(f))));if(o.play&&(s.hidden||!powered||list[at]!==c||demoTV.on)){if(!powered)power(true);place.delete(c);const i=list.indexOf(c);s.hidden?startChannel(i):show(i)}else if(o.play&&v.paused)play()}tell();return true}

@@ -80,6 +80,13 @@ $('deepOn').onchange=()=>{deepT=Date.now();jog.tick();link.send({t:'deep',now:tr
 for(const b of $('deepPower').children)b.onclick=()=>{jog.tick();link.do('deepPower',b.dataset.power)}
 const KIND={city:'City',nature:'Nature',kids:'Little kids',other:'Something else'};let moodT=0;$('moodKind').onchange=()=>{moodT=Date.now();link.send({t:'mood',kind:$('moodKind').value})}
 function moodPart(s){const m=s.mood;$('adjMood').hidden=!m;if(!m)return;$('sumMood').textContent=m.kind?KIND[m.kind]:'';if(Date.now()-moodT>1500&&document.activeElement!==$('moodKind'))$('moodKind').value=m.mine?m.kind:'';$('moodKind').options[0].textContent=!m.mine&&m.kind?KIND[m.kind]+' (picked by the TV)':'Let the TV decide';$('moodSaid').textContent=m.note||(!m.kind?'Still looking at it…':m.tag?'Plays songs tagged '+m.tag[0].toUpperCase()+m.tag.slice(1)+'.':'Any song can play.')}
+// Slow pan and zoom. Every change shows on the TV right away
+let glideAt=0,glideWait,glideNow={kind:'none',far:40,secs:12};const GLIDE={none:'Off',in:'Zoom in',out:'Zoom out',right:'Pan right',left:'Pan left',up:'Pan up',down:'Pan down'}
+function glideFace(){const g=glideNow;for(const b of $('glideKind').children)b.setAttribute('aria-pressed',String(b.dataset.glide===g.kind));$('glideBox').hidden=g.kind==='none';$('glideFar').value=g.far;$('glideSecs').value=g.secs;$('glideFarSaid').textContent=g.far<30?'a little':g.far<65?'some':'a lot';$('glideSecsSaid').textContent=g.secs+' seconds';for(const [k,a,z] of [['glideFar',5,100],['glideSecs',6,30]])$(k).style.setProperty('--fill',($(k).value-a)/(z-a)*100+'%');$('sumGlide').textContent=GLIDE[g.kind]}
+function glideSend(x,wait=0){glideAt=Date.now();glideNow={...glideNow,...x};glideFace();clearTimeout(glideWait);glideWait=setTimeout(()=>link.send({t:'glide',...glideNow,all:x.all??($('glideAll').checked||undefined)}),wait)}
+for(const b of $('glideKind').children)b.onclick=()=>{jog.tick();glideSend({kind:b.dataset.glide})}
+$('glideFar').oninput=()=>glideSend({far:+$('glideFar').value},220);$('glideSecs').oninput=()=>glideSend({secs:+$('glideSecs').value},220);$('glideAll').onchange=()=>{jog.tick();glideSend({all:$('glideAll').checked})}
+function glidePart(s){const g=s.glide;$('adjGlide').hidden=!g;if(!g)return;$('glideAllRow').hidden=!g.album;$('glideNote').textContent=s.deep?'This photo is in 3D, which has its own movement. Switch 3D off to use this.':'Watch the TV while you change it. The photo itself isn’t changed.';if(Date.now()-glideAt<1500)return;glideNow={kind:g.kind,far:g.far,secs:g.secs};$('glideAll').checked=g.all;glideFace()}
 $('zoomNow').onclick=()=>{jog.tick();const f=state.cur;phoneAlbums.zoom({f,movie:state.film},t=>{sayAdd(t);link.send({t:'show-file',f})})}
 $('trimNow').onclick=()=>{jog.tick();phoneAlbums.trim({f:state.cur},sayAdd)}
 // Delete asks once more, and can be undone for a minute
@@ -111,7 +118,7 @@ function nowPart(s){
  $('toLoops').textContent=s.inLoops?'See it in Loops':'Add to Loops';$('homeThis').hidden=!s.home;$('sumPlace').textContent=s.inLoops?'In Loops':''
  $('sumZoom').textContent=s.zoomed?'Set by you':'Automatic';$('sumTrim').textContent=s.cut?time(s.cut.to-s.cut.from)+' of it plays':'Whole video'
  $('sumDeep').textContent=s.deep||c?.look==='spatial'?'On':'Off';$('deepBox').hidden=film||!s.deepNote||!s.deepPower;for(const b of $('deepPower').children)b.setAttribute('aria-pressed',String(b.dataset.power===s.deepPower));if(Date.now()-deepT>1500)$('deepOn').checked=!!s.deep
- soundPart(s)
+ soundPart(s);glidePart(s)
 }
 function heardAdd(o){
  const w=o.to==='demo'?'Demo':'Loops',t=o.ok?(o.had?'It’s already in '+w+'.':'Added to '+w+'. You’ll find it under Channels.'):o.why==='full'?'The TV doesn’t have enough room.':o.why==='photo'?'Loops is for videos.':'That didn’t work. Try again.';sayAdd(t);$('demoNote').textContent=o.ok?'':t

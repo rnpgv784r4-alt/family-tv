@@ -226,7 +226,7 @@ const inOrder=l=>l.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:tr
 // Channel memory: a copy of every file is kept in this browser, so a restart doesn't lose them
 const box=()=>new Promise((ok,no)=>{const q=indexedDB.open('family-tv',1);q.onupgradeneeded=()=>q.result.createObjectStore('channels');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})
 // A channel is one file, or a folder: {name, files}. Adding a folder leaves the channels already saved untouched
-const pack=c=>c.recent?{name:c.name,look:c.look,recent:c.recent,songs:c.songs}:c.files?{name:c.name,look:c.look,loops:c.loops,demo:c.demo,from:c.from,songs:c.songs,files:c.files.map(pack)}:{name:c.name,type:c.type,data:c,fix:c.fix,cut:c.cut,zoom:c.zoom,soft:c.soft,hushed:c.hushed,snd:c.snd,deep:c.deep,mood:c.mood,light:c.light,lightRate:c.lightRate,added:c.added??=Date.now()}
+const pack=c=>c.recent?{name:c.name,look:c.look,recent:c.recent,songs:c.songs}:c.files?{name:c.name,look:c.look,glide:c.glide,loops:c.loops,demo:c.demo,from:c.from,songs:c.songs,files:c.files.map(pack)}:{name:c.name,type:c.type,data:c,fix:c.fix,cut:c.cut,zoom:c.zoom,glide:c.glide,soft:c.soft,hushed:c.hushed,snd:c.snd,deep:c.deep,mood:c.mood,light:c.light,lightRate:c.lightRate,added:c.added??=Date.now()}
 // Recents is a channel without files of its own: it shows what came in during the last so many hours, newest first
 const stampOf=f=>f.added||0
 function recentFiles(c){
@@ -237,7 +237,7 @@ function recentFiles(c){
 const makeRecent=r=>{const c={name:'Recents',look:r.look||'collage',recent:r.recent,...(Array.isArray(r.songs)?{songs:r.songs}:{})};for(const k of ['seen_','at_','l_','found_'])Object.defineProperty(c,k,{writable:true,enumerable:false});Object.defineProperty(c,'files',{enumerable:true,get(){return recentFiles(c)},set(){}});return c}
 // The album a file really lives in, for saving changes made while it plays in Recents
 const homeOf=(c,f)=>c&&!c.recent?c:list.find(x=>!x.recent&&(x.files?x.files.includes(f):x===f))
-const unpack=r=>r.recent?makeRecent(r):r.files?{name:r.name,look:r.look,from:r.from,...(Array.isArray(r.songs)?{songs:r.songs}:{}),...(r.loops?{loops:true}:{}),...(r.demo?{demo:true}:{}),files:r.files.map(unpack)}:Object.assign(new File([r.data],r.name,{type:r.type}),r.fix?{fix:r.fix}:{},r.cut?{cut:r.cut}:{},r.zoom?{zoom:r.zoom}:{},r.soft?{soft:true}:{},r.hushed?{hushed:true}:{},r.snd?{snd:r.snd}:{},r.deep?{deep:true}:{},r.mood?{mood:r.mood}:{},r.light?{light:r.light,lightRate:r.lightRate||0}:{},{added:r.added||r.data?.lastModified||1})
+const unpack=r=>r.recent?makeRecent(r):r.files?{name:r.name,look:r.look,from:r.from,...(r.glide?{glide:r.glide}:{}),...(Array.isArray(r.songs)?{songs:r.songs}:{}),...(r.loops?{loops:true}:{}),...(r.demo?{demo:true}:{}),files:r.files.map(unpack)}:Object.assign(new File([r.data],r.name,{type:r.type}),r.fix?{fix:r.fix}:{},r.cut?{cut:r.cut}:{},r.zoom?{zoom:r.zoom}:{},r.glide?{glide:r.glide}:{},r.soft?{soft:true}:{},r.hushed?{hushed:true}:{},r.snd?{snd:r.snd}:{},r.deep?{deep:true}:{},r.mood?{mood:r.mood}:{},r.light?{light:r.light,lightRate:r.lightRate||0}:{},{added:r.added||r.data?.lastModified||1})
 // Each saved channel keeps its own number, so changing or removing some leaves the rest alone. New ones go last
 const slots=new WeakMap();let nextSlot=0
 async function save(l,added,gone=[]){const db=await box();try{await new Promise((ok,no)=>{const t=db.transaction('channels','readwrite'),c=t.objectStore('channels');t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)
@@ -567,28 +567,35 @@ function watchBars(c,f){
   eyeTimer=setTimeout(look,wait)
  };guess=null;eyeTimer=setTimeout(look,120)
 }
+// A slow pan or zoom, set on the phone for one photo or for a whole album. A photo's own choice comes first, and 'none' keeps it still
+const glideOf=(c,f)=>{const g=f.glide||c?.glide;return g&&GLIDES.includes(g.kind)?g:null}
+// Moves the photo with the graphics chip. L: the bigger of the two parts, which the photo is laid out for
+function glideStart(e,[a,z],secs){
+ const L=a.w>=z.w?a:z,W=innerWidth,H=innerHeight,at=b=>`translate(${(L.x/L.w-b.x/b.w)*W}px,${(L.y/L.h-b.y/b.h)*H}px) scale(${L.w/b.w})`;for(const [k,x] of [['left',-L.x/L.w],['top',-L.y/L.h],['width',1/L.w],['height',1/L.h]])e.style[k]=x*100+'%';e.style.transformOrigin='0 0'
+ e.animate([{transform:at(a)},{transform:at(z)}],{id:'drift',duration:secs*1000,iterations:Infinity,direction:'alternate',easing:'cubic-bezier(.3,.05,.7,.95)'})
+}
 async function fillScreen(c,f,movie,fresh=false){
  const mine=++turn,deep=!movie&&(lookOf(c)==='spatial'||!!f.deep),look=deep||lookOf(c)==='spatial'?'single':lookOf(c),flat=deep||window.deepTV?.hide(),again=!fresh&&$('wall').childElementCount>0;let style=look==='mix'?MOVES[(again?mixed:++mixed)%4]:look;showLook();const done=doneOf(c),old_=[...done];done.add(f);const left_=deck(c).some(x=>!done.has(x))
  try{
   let main=await(movie?movieShape():shapeOf(f));if(mine!==turn)return;const cut=movie?trim(f):FULL;main*=cut.w/cut.h
   // The close-up comes first. When it shows nobody well, the photo is grouped with others as usual
-  const wide=innerWidth/innerHeight,lone=!movie&&!(c.files?.length>1),room=roomFor(main,wide),panel=!movie&&!deep&&f.zoom?.[0].pan||null,fullPhoto=!movie&&!panel&&!!f.zoom?.[0].full,overVideo=movie&&!room&&canTrim&&!!f.zoom?.some(p=>p.full),ownView=movie&&room&&main<.88&&!f.zoom&&!(window.placesTV?.of(f)&&look!=='single'&&deck(c).some(x=>x!==f&&!movieFile(x)&&placesTV.of(x)&&away(f,x)===0&&(!left_||!done.has(x)))),wantsClose=fullPhoto||!!panel||room&&(f.zoom||ownView||look==='closeup'||lone||look==='mix'&&(movie?follow.has(f)||again:Math.random()<.34))
+  const wide=innerWidth/innerHeight,lone=!movie&&!(c.files?.length>1),room=roomFor(main,wide),panel=!movie&&!deep&&f.zoom?.[0].pan||null,glide=!movie&&!deep&&!panel?glideOf(c,f):null,fullPhoto=!movie&&!panel&&!glide&&!!f.zoom?.[0].full,overVideo=movie&&!room&&canTrim&&!!f.zoom?.some(p=>p.full),ownView=movie&&room&&main<.88&&!f.zoom&&!(window.placesTV?.of(f)&&look!=='single'&&deck(c).some(x=>x!==f&&!movieFile(x)&&placesTV.of(x)&&away(f,x)===0&&(!left_||!done.has(x)))),wantsClose=!glide&&(fullPhoto||!!panel||room&&(f.zoom||ownView||look==='closeup'||lone||look==='mix'&&(movie?follow.has(f)||again:Math.random()<.34)))
   let box=null;if(wantsClose&&f.zoom){if(!movie)await img.decode().catch(()=>{});if(mine!==turn)return;box=zoomAt(f.zoom,movie?v.currentTime:0,cut,movie?v.videoWidth:img.naturalWidth,movie?v.videoHeight:img.naturalHeight,panel?panel.w*wide/panel.h:fullPhoto?wide:wide-main);if(movie)follow.set(f,{cut,box,now:{...box}})}
   else if(wantsClose&&movie){if(ownView&&watched!==f)watchPeople(c,f);const o=follow.get(f);box=o&&o.cut===cut?o.box:null;if(!box&&ownView){await firstFrame();if(mine!==turn)return;const q=follow.get(f);if(q&&q.cut===cut)box=q.box;else if(v.readyState>=2)try{box=sceneView(cut,wide-main);follow.set(f,{cut,box,now:{...box},scene:true})}catch{}}}
   else if(wantsClose){await img.decode().catch(()=>{});const people=await Promise.race([peopleTV.find(f),pause_(2500,[])]);if(mine!==turn)return;if(people.length)box=closeup(people,img.naturalWidth,img.naturalHeight,wide-main)}
   const files=deck(c),from=files.indexOf(f),rest=[...files.slice(from+1),...files.slice(0,from)].filter(x=>x!==f&&!movieFile(x)&&(!x.deep||look==='single'))
   // Ones that weren't shown yet always come first, nearby ones before the rest. Only when all were shown do some come back, the longest ago first
   const ago=new Map(old_.map((x,i)=>[x,i/old_.length])),score=x=>done.has(x)?3+away(f,x)*.3+(ago.get(x)??1):away(f,x);const ranked=[...rest].sort((a,b)=>score(a)-score(b)),line=ranked.slice(0,9)
-  const others=main&&look!=='single'&&!box?await Promise.all(line.map(async x=>({a:await shapeOf(x),used:done.has(x),met:timesMet(f,x),away:away(f,x)}))):[];if(mine!==turn)return
+  const others=main&&look!=='single'&&!box&&!glide?await Promise.all(line.map(async x=>({a:await shapeOf(x),used:done.has(x),met:timesMet(f,x),away:away(f,x)}))):[];if(mine!==turn)return
   // A tall photo wants a square one beside it, and the other way around. Look further down the album when none is close
   const isTall=a=>a<.88,isSquare=a=>a>=.88&&a<1.2,wants=!main||!others.length||main>=1.2?null:isTall(main)?isSquare:isTall
   if(wants&&!others.some(o=>wants(o.a)&&!o.used&&!o.met&&o.away<2)){let n=0;for(const x of ranked){if(line.includes(x)||done.has(x)||timesMet(f,x))continue;if(!known.has(x)&&++n>6)continue;const a=await shapeOf(x);if(mine!==turn)return;if(wants(a)){line.push(x);others.push({a,used:false,away:away(f,x)});break}}}
   if(!movie)await img.decode().catch(()=>{});if(mine!==turn)return
   const gap=wide-main,flip=files.indexOf(f)%2===1;let plan=null,side=0
-  const solo=!movie&&!box&&look!=='single'?soloPlan(main,wide):null;if(solo)plan={full:true,tiles:[{who:-1,x:0,y:0,w:100,h:100},...(solo.w>100.5||solo.h>100.5?[{who:-3,x:0,y:0,...solo}]:[])]}
-  if(fullPhoto)plan={full:true,tiles:[{who:-1,x:0,y:0,w:100,h:100},{who:-2,x:0,y:0,w:100,h:100}]};else if(panel&&box)plan={full:true,tiles:[{who:-1,x:0,y:0,w:100,h:100},{who:-2,x:panel.x*100,y:panel.y*100,w:panel.w*100,h:panel.h*100}]};else if(box){const w=main/wide*100;plan={full:true,tiles:[{who:-1,x:flip?100-w:0,y:0,w,h:100},{who:-2,x:flip?0:w,y:0,w:100-w,h:100}]}}
+  const solo=!movie&&!box&&!glide&&look!=='single'?soloPlan(main,wide):null;if(glide)plan={full:true,tiles:[{who:-1,x:0,y:0,w:100,h:100},{who:-3,x:0,y:0,w:100,h:100}]};else if(solo)plan={full:true,tiles:[{who:-1,x:0,y:0,w:100,h:100},...(solo.w>100.5||solo.h>100.5?[{who:-3,x:0,y:0,...solo}]:[])]}
+  if(glide);else if(fullPhoto)plan={full:true,tiles:[{who:-1,x:0,y:0,w:100,h:100},{who:-2,x:0,y:0,w:100,h:100}]};else if(panel&&box)plan={full:true,tiles:[{who:-1,x:0,y:0,w:100,h:100},{who:-2,x:panel.x*100,y:panel.y*100,w:panel.w*100,h:panel.h*100}]};else if(box){const w=main/wide*100;plan={full:true,tiles:[{who:-1,x:flip?100-w:0,y:0,w,h:100},{who:-2,x:flip?0:w,y:0,w:100-w,h:100}]}}
   // A video that leaves room sits against one side, with clock and weather tiles on the other. A tall one leaves room for photos too
-  if(!solo&&!box&&main&&wide>1.15&&gap>.3&&flag('beside')){
+  if(!solo&&!glide&&!box&&main&&wide>1.15&&gap>.3&&flag('beside')){
    if(movie&&gap>.9&&others.length){const p=wallPlan(main,others,wide-.5,true,true),k=(wide-.5)/wide;if(p.full&&p.tiles.length>1){side=.5/wide*100;plan={full:true,tiles:p.tiles.map(t=>({...t,x:t.x*k,w:t.w*k}))}}}
    if(!plan&&!movie){plan=wallPlan(main,others,wide);if(plan.full)side=0;else plan=null}
    if(!plan){side=gap/wide*100;plan={full:true,tiles:[{who:-1,x:0,y:0,w:100-side,h:100}]}}
@@ -600,10 +607,11 @@ async function fillScreen(c,f,movie,fresh=false){
    if(t.who===-3){e=new Image();e.alt='';e.src=url;e.className='drifter';company.push(e)}
    if(t.who===-2){if(movie)e=filmClose(f);else if(f.soft&&!fullPhoto)e=photoSoft(f,box);else{e=new Image();e.alt='';e.src=url;e.style.objectViewBox=viewBox(box)}e.className=panel?'close panel':'close';company.push(e)}
    e.style.left=t.x+'%';e.style.top=t.y+'%';e.style.width=t.w+'%';e.style.height=t.h+'%';if(t.who===-2)e.begin?.()
-   e.classList.remove(...MOVES);if(MOVES.includes(style)&&!(movie&&again&&e===el)){const n=moving.length,col=[...new Set(plan.tiles.map(t=>Math.round(t.x)))].sort((a,b)=>a-b).indexOf(Math.round(t.x)),odd=(col+(plan.tiles.length===1&&flip?1:0))%2
+   e.classList.remove(...MOVES);if(MOVES.includes(style)&&!glide&&!(movie&&again&&e===el)){const n=moving.length,col=[...new Set(plan.tiles.map(t=>Math.round(t.x)))].sort((a,b)=>a-b).indexOf(Math.round(t.x)),odd=(col+(plan.tiles.length===1&&flip?1:0))%2
     const set=(k,x)=>e.style.setProperty('--'+k,x);set('dx',(50-t.x-t.w/2)*innerWidth/100+'px');set('dy',(50-t.y-t.h/2)*innerHeight/100+'px');set('tilt',[-9,7,-4,11,-13][n%5]+'deg');set('from',(odd?1:-1)*innerHeight*1.05+'px');set('fold',odd?'rotateX(-92deg)':'rotateY(92deg)');set('hinge',odd?'50% 0':'0 50%');set('when',n*(style==='slide'?.16:.28)+'s');moving.push(e)}
   }
-  still(img);const drifter=company.find(e=>e.className==='drifter');if(drifter&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const down=solo.h>solo.w,n=100/(down?solo.h:solo.w),spot=t=>down?`0 -${t*100}%`:`-${t*100}% 0`,go=l=>drifter.animate({translate:!down&&files.indexOf(f)%2===0?l.map(spot).reverse():l.map(spot)},{id:'drift',duration:PHOTO,fill:'both',easing:'ease-in-out'})
+  still(img);const drifter=company.find(e=>e.className==='drifter');if(drifter&&glide){const l=await Promise.race([peopleTV.find(f).catch(()=>[]),pause_(1500,[])]);if(mine!==turn)return;glideStart(drifter,glidePath(glide,l,img.naturalWidth,img.naturalHeight,wide,f.zoom?.[0].full?zoomAt(f.zoom,0,FULL,img.naturalWidth,img.naturalHeight,wide):null),glide.secs)}
+  else if(drifter&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const down=solo.h>solo.w,n=100/(down?solo.h:solo.w),spot=t=>down?`0 -${t*100}%`:`-${t*100}% 0`,go=l=>drifter.animate({translate:!down&&files.indexOf(f)%2===0?l.map(spot).reverse():l.map(spot)},{id:'drift',duration:PHOTO,fill:'both',easing:'ease-in-out'})
    // Nobody's head is cut off. When the people are found a moment later, the photo glides there from where it is
    let started=false;const aim=l=>{if(mine!==turn)return;const r=keepHeads(l,img.naturalWidth,img.naturalHeight,n,down);if(!started){started=true;go(r);return}if(!l.length)return;const was=getComputedStyle(drifter).translate;for(const a of drifter.getAnimations())if(a.id==='drift')a.cancel();drifter.animate([{translate:was},{translate:spot(r[0]),offset:.15},{translate:spot(r[1])}],{id:'drift',duration:PHOTO,fill:'both',easing:'ease-in-out'})}
    const looked=peopleTV.find(f).catch(()=>[]);looked.then(aim);await Promise.race([looked,pause_(120)]);if(mine!==turn)return;if(!started)aim([])}
@@ -612,7 +620,7 @@ async function fillScreen(c,f,movie,fresh=false){
   keepSeen(c);meet([f,...plan.tiles.filter(t=>t.who>=0).map(t=>line[t.who])])
   s.classList.toggle('filled',plan.full);s.classList.toggle('pair',company.length>0&&!drifter);let over=null;if(overVideo){const b=zoomAt(f.zoom,v.currentTime,cut,v.videoWidth,v.videoHeight,wide);follow.set(f,{cut,box:b,now:{...b}});over=filmClose(f);over.className='close';for(const [k,x] of [['left','0'],['top','0'],['width','100%'],['height','100%']])over.style[k]=x}
   s.classList.toggle('fullclose',fullPhoto);$('wall').replaceChildren(...company,...(over?[over]:[]));const film_=over||company.find(e=>e.begin&&movie);if(film_?.full)s.classList.add('fullclose');over?.begin(false);if(movie&&!film_)undirect(f);clearURLs(old);if(moving.length||movie||deep||solo)lift();if(moving.length)void s.offsetWidth;for(const e of moving)e.classList.add(style);const info=$('info');info.hidden=!side;if(side){info.style.left=flip?'0':100-side+'%';info.style.width=side+'%';info.classList.toggle('slim',side*innerWidth/100<340);infoTV.draw();infoTV.look()}$('haze').hidden=true;if((!plan.full||moving.length||side)&&main)haze(el,mine,cut)
-  if(company.length&&!movie&&!drifter)later(PHOTO*1.5)
+  if(company.length&&!movie&&!drifter)later(PHOTO*1.5);if(glide)later(glide.secs*1000)
   if(deep){later(PHOTO*1.4);deepTV.show(f,img,()=>hold||!powered||document.hidden);for(const x of rest.slice(0,2))deepTV.map(x)}
   if(c.files&&look!=='single')measureAhead(files);if(!movie&&look!=='single')lookAhead(files,f,!['closeup','mix'].includes(look))
   if(company.length&&movie&&!box&&rest.length>company.length){const swap=()=>{if(mine!==turn)return;if(hold||!powered||v.paused){mates=setTimeout(swap,2000);return}fillScreen(c,f,movie)};mates=setTimeout(swap,PHOTO*1.5)}
@@ -629,7 +637,7 @@ function placed(e){
 }
 // Paints it now. Answers false when these photos can't be on a sheet
 function sheet(mine){
- const l=photosOn();if(mine!==turn||!l.length||s.hidden||isScene()||deepTV.on||list[at]&&lookOf(list[at])==='spatial'||l.some(e=>!e.complete||!e.naturalWidth||e.className==='drifter'))return false
+ const l=photosOn();if(mine!==turn||!l.length||s.hidden||isScene()||deepTV.on||list[at]&&lookOf(list[at])==='spatial'||l.some(e=>!e.complete||!e.naturalWidth||e.classList.contains('drifter')))return false
  const c=$('flat'),k=Math.min(2,devicePixelRatio||1),was=s.classList.contains('flat');try{
   s.classList.add('flat');const W=Math.round(innerWidth*k),H=Math.round(innerHeight*k),b=document.createElement('canvas');b.width=W;b.height=H;const g=b.getContext('2d');g.scale(k,k);g.imageSmoothingQuality='high'
   for(const e of l){const p=placed(e);if(e.classList.contains('panel')){g.save();g.shadowColor='#000c';g.shadowBlur=22*k;g.shadowOffsetY=5*k;g.fillStyle='#f4ead6';g.beginPath();g.roundRect(p.x-4,p.y-4,p.w+8,p.h+8,6);g.fill();g.restore()}g.save();g.beginPath();g.rect(p.x,p.y,p.w,p.h);g.clip();g.filter=p.filter;const fine=e.className.includes('close')?crispPart(e,...p.from,p.to[2]*k,p.to[3]*k):null;if(fine)g.drawImage(fine,...p.to);else g.drawImage(e,...p.from,...p.to);g.restore()}

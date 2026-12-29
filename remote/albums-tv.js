@@ -33,7 +33,7 @@ async function thumb(f){
 const picDB=()=>new Promise((ok,no)=>{const q=indexedDB.open('family-tv-thumbs',1);q.onupgradeneeded=()=>q.result.createObjectStore('pics');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})
 async function kept(k){try{const d=await picDB();try{return await new Promise(ok=>{const q=d.transaction('pics').objectStore('pics').get(k);q.onsuccess=()=>ok(q.result||'');q.onerror=()=>ok('')})}finally{d.close()}}catch{return ''}}
 async function keepPic(k,x){try{const d=await picDB();const t=d.transaction('pics','readwrite');t.objectStore('pics').put(x,k);t.oncomplete=t.onabort=()=>d.close()}catch{}}
-const copyOf=f=>{const c=new File([f],f.name,{type:f.type});if(f.fix)c.fix={...f.fix};if(f.cut)c.cut={...f.cut};if(f.zoom)c.zoom=f.zoom.map(p=>({...p}));if(f.soft)c.soft=true;if(f.hushed)c.hushed=true;if(f.snd)c.snd={...f.snd};if(f.deep)c.deep=true;if(f.mood)c.mood=f.mood;if(f.light){c.light=f.light;c.lightRate=f.lightRate}c.added=f.added;return c}
+const copyOf=f=>{const c=new File([f],f.name,{type:f.type});if(f.fix)c.fix={...f.fix};if(f.cut)c.cut={...f.cut};if(f.zoom)c.zoom=f.zoom.map(p=>({...p}));if(f.glide)c.glide={...f.glide};if(f.soft)c.soft=true;if(f.hushed)c.hushed=true;if(f.snd)c.snd={...f.snd};if(f.deep)c.deep=true;if(f.mood)c.mood=f.mood;if(f.light){c.light=f.light;c.lightRate=f.lightRate}c.added=f.added;return c}
 // Puts the picture and the counters right after files came or went
 function settle(scene,playing,cur,file){
  if(scene)at=list.length+scenes.indexOf(scene);else{const i=list.indexOf(cur);at=i>=0?i:Math.min(at,list.length+scenes.length-1)}

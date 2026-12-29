@@ -63,5 +63,20 @@ function keepHeads(people,pw,ph,n,down){
  for(const room of [.035,.015,0]){const lo=fit(b+room-n),hi=fit(a-room);if(lo<=hi)return [lo,hi]}
  return [fit(a),fit(b-n)]
 }
-root.keepHeads=keepHeads;root.seenPart=seenPart;root.closeup=closeup;root.sceneBox=sceneBox;root.zoomAt=zoomAt;root.boxAt=boxAt;root.fullAt=fullAt
+// A slow pan or zoom over a photo. Answers the part shown at the start and at the end, both in the shape of the screen and always inside the photo.
+// o: {kind:'in','out','right','left','down','up', far:1..100}. base: the part placed by hand, if any. Zooming never cuts off a head when they all fit
+const GLIDES=['in','out','right','left','down','up']
+function glidePath(o,people,pw,ph,wide,base){
+ const main=pw/ph,most=Math.min(1,main/wide),far=Math.max(1,Math.min(100,o.far||40))/100,sure=people.length?Math.max(...people.map(p=>p.s??1)):0,real=people.filter(p=>p.body||(p.s??1)>=sure-.18),top=Math.max(0,...real.map(p=>p.h)),l=real.filter(p=>p.h>=top*.35),clip=x=>Math.max(0,Math.min(1,x))
+ const heads=l.length?[clip(Math.min(...l.map(p=>p.x-p.w*.25))),clip(Math.min(...l.map(p=>p.y-p.h*.5))),clip(Math.max(...l.map(p=>p.x+p.w*1.25))),clip(Math.max(...l.map(p=>p.y+p.h*1.2)))]:null,cx=heads?(heads[0]+heads[2])/2:base?base.x+base.w/2:.5,cy=heads?(heads[1]+heads[3])/2:base?base.y+base.h/2:.5
+ if(o.kind==='in'||o.kind==='out'){
+  const big=base?boxAt(base.x+base.w/2,base.y+base.h/2,base.h,main,wide):boxAt(cx,cy,most,main,wide),fits=!!heads&&heads[0]>=big.x-.01&&heads[1]>=big.y-.01&&heads[2]<=big.x+big.w+.01&&heads[3]<=big.y+big.h+.01
+  let h=big.h/(1+far*1.2);if(fits)h=Math.min(big.h*.96,Math.max(h,(heads[3]-heads[1])*1.06,(heads[2]-heads[0])*1.06*main/wide))
+  const mx=fits||!base?cx:base.x+base.w/2,my=fits||!base?cy:base.y+base.h/2,small=boxAt(mx,my,h,main,wide);small.x=Math.max(big.x,Math.min(big.x+big.w-small.w,small.x));small.y=Math.max(big.y,Math.min(big.y+big.h-small.h,small.y));return o.kind==='in'?[big,small]:[small,big]
+ }
+ // A pan needs room to travel, so a photo that just fits is brought a little closer
+ const side=o.kind==='left'||o.kind==='right',go=.06+far*.5;let h=base?Math.min(base.h,most):most;const w=h*wide/main;if((side?w:h)>1-go)h*=(1-go)/(side?w:h)
+ const b=boxAt(cx,cy,h,main,wide),k=side?'x':'y',e=side?b.w:b.h,from=Math.max(0,Math.min(1-e-go,(side?cx:cy)-e/2-go/2)),a={...b,[k]:from},z={...b,[k]:Math.min(1-e,from+go)};return o.kind==='right'||o.kind==='down'?[a,z]:[z,a]
+}
+root.glidePath=glidePath;root.GLIDES=GLIDES;root.keepHeads=keepHeads;root.seenPart=seenPart;root.closeup=closeup;root.sceneBox=sceneBox;root.zoomAt=zoomAt;root.boxAt=boxAt;root.fullAt=fullAt
 })(typeof module==='object'&&module.exports?module.exports:window)
