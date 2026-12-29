@@ -98,15 +98,18 @@ paddles:{name:'Paddle Duel',how:'First to 7 points against the TV',pad:'Slide up
  draw(){g.fillStyle='#ffffff30';for(let y=10;y<H;y+=40)g.fillRect(W/2-3,y,6,22);text(this.me,W/2-80,60,56);text(this.tv,W/2+80,60,56);box(38,this.y-55,16,110,8,GOLD);box(W-54,this.o-55,16,110,8,'#6fb2e8');disc(this.q.x,this.q.y,11,INK)}}
 }
 const held_ball=()=>OWN.bricks.stuck
+// The newer games are in games-more.js. They get the same tools
+Object.assign(OWN,window.moreGames({rand,pick,clamp,mix,text,box,disc,beep,tune,over,tell:()=>tell(),get g(){return g},get W(){return W},get held(){return held},get score(){return score},set score(x){score=x}}))
+for(const [k,s] of Object.entries({bricks:['#33306e','#171a42'],train:['#5d9a63','#3a6a48'],match:['#6a4430','#3a2419'],slide:['#33405e','#18203a'],rocks:['#0d1236','#2b1c52'],paddles:['#1f6468','#123c47']}))OWN[k].sky=s
 for(const k in OWN)OWN[k].id=k
 const SNOW={id:'snow',name:'Snowball Crush',how:'Roll downhill, grow huge and smash everything'}
-const all=[SNOW,...['match','slide','bricks','train','rocks','paddles'].map(k=>OWN[k])]
+const all=[SNOW,...['burger','cops','rover','garden','duck','jelly','lander','match','slide','bricks','train','rocks','paddles'].map(k=>OWN[k])]
 
 function paint(){
- g.setTransform(cv.height/H,0,0,cv.height/H,0,0);const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#1c2f52');sky.addColorStop(1,SKY);g.fillStyle=sky;g.fillRect(0,0,W,H)
+ g.setTransform(cv.height/H,0,0,cv.height/H,0,0);const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,game.sky?.[0]||'#1c2f52');sky.addColorStop(1,game.sky?.[1]||SKY);g.fillStyle=sky;g.fillRect(0,0,W,H)
  if(phase==='load')return text('Getting ready…',W/2,H/2,34)
- if(phase==='title'){text(game.name,W/2,205,76);text(game.how,W/2,285,28,'#cfd8e8');if(best[game.id]!==undefined)text('Best: '+best[game.id]+(game.unit?' '+game.unit:''),W/2,340,26,GOLD);text('Press A on your phone to start',W/2,430,30,GOLD);return}
- game.draw();if(phase==='play'&&game.id!=='paddles'&&game.id!=='slide')text((game.unit?'Tries ':'Score ')+score,20,26,24,INK,'left')
+ if(phase==='title'){game.draw();const v=g.createLinearGradient(0,0,0,H);v.addColorStop(0,'#0c1020a0');v.addColorStop(.5,'#0c1020e0');v.addColorStop(1,'#0c1020a0');g.fillStyle=v;g.fillRect(0,0,W,H);text(game.name,W/2,205,76);text(game.how,W/2,285,28,'#cfd8e8');if(best[game.id]!==undefined)text('Best: '+best[game.id]+(game.unit?' '+game.unit:''),W/2,340,26,GOLD);text('Press A on your phone to start',W/2,430,30,GOLD);return}
+ game.draw();if(phase==='play'&&game.id!=='paddles'&&game.id!=='slide'){const s=(game.unit?'Tries ':'Score ')+score,y=game.hudY||26;g.font='700 22px "DM Sans",sans-serif';box(10,y-17,g.measureText(s).width+24,34,17,'#0c1020b0');text(s,22,y+1,22,INK,'left')}
  if(paused||phase==='over'){g.fillStyle=phase==='over'&&game.id==='slide'?'#0d122088':'#0d1220c8';g.fillRect(0,0,W,H);const l=paused?['Paused']:lines.split('|');text(l[0],W/2,215,52);if(l[1])text(l[1],W/2,285,34,GOLD);else if(!paused&&best[game.id]!==undefined)text((game.low?'':'Score '+score+'   ')+'Best '+best[game.id],W/2,285,30,'#cfd8e8');text(paused?'A to carry on     B to quit':'A to play again     B to quit',W/2,390,30,GOLD)}
 }
 function size(){if(!cv)return;const k=Math.min(1.5,devicePixelRatio||1);cv.width=Math.round(innerWidth*k);cv.height=Math.round(innerHeight*k);W=H*innerWidth/innerHeight;if(phase!=='load')paint()}
@@ -114,7 +117,7 @@ addEventListener('resize',size)
 function loop(t){raf=requestAnimationFrame(loop);const d=Math.min(.05,(t-last)/1000);last=t;if(phase==='play'&&!paused)game.step(d);if(phase!=='')paint()}
 async function openOwn(o){
  cv=document.createElement('canvas');g=cv.getContext('2d',{alpha:false});stage.replaceChildren(cv);game=o;phase='load';size();paint();const mine=o;if(o.load)await o.load();if(game!==mine||!cv)return
- phase='title';last=performance.now();raf=requestAnimationFrame(loop);tell()
+ score=0;game.start();phase='title';last=performance.now();raf=requestAnimationFrame(loop);tell()
 }
 function begin(){score=0;held={};paused=false;phase='play';game.start();tune(523,784);tell()}
 
@@ -190,11 +193,11 @@ function pad(o){
  used=Date.now();const n=x=>clamp(Number(x)||0,-2,2),x=n(o.x),y=n(o.y),hx=n(o.hx),hy=n(o.hy);if(!game)return
  if(game===SNOW){const st=snowNow(),can=snowKeys();if(!st||st.state==='home')return;for(const [k,hit] of [['left',hx<-.09],['right',hx>.09],['up',hy<-.09],['down',hy>.09]])if(can[k]||!hit)snowKey(k,!o.up&&hit&&!!can[k]);return}
  if(phase!=='play'||paused)return
- if(o.up){ax=ay=0;return}if(game.flow==='slide')return game.slide(x*700,y*700)
+ if(game.flow==='stick')return game.stick(o.up?0:hx);if(o.up){ax=ay=0;return}if(game.flow==='slide')return game.slide(x*700,y*700)
  ax+=x;ay+=y;const q=.11;if(Math.max(Math.abs(ax),Math.abs(ay))>q){game.press(Math.abs(ax)>Math.abs(ay)?ax>0?'right':'left':ay>0?'down':'up');ax=ay=0}
 }
 // All fingers off, also when a phone drops out. The game waits instead of running on by itself
-function let_(gone){held={};lift();if(gone&&game){if(game===SNOW)w_()?.tvPause?.();else if(phase==='play')paused=true;tell()}}
+function let_(gone){held={};if(game?.stick)game.stick(0);lift();if(gone&&game){if(game===SNOW)w_()?.tvPause?.();else if(phase==='play')paused=true;tell()}}
 // The top knob works too: turning it goes left and right, pressing it is A
 addEventListener('keydown',e=>{
  if(!game)return;const k={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',' ':'a',Enter:'a',b:'b',Escape:'quit'}[e.key];if(!k)return;e.preventDefault();e.stopImmediatePropagation();if(k==='quit')return close();if(!e.repeat){key(k,true);clearTimeout(knob[k]);if(game&&game.flow==='slide'&&phase==='play'&&!paused)game.slide(k==='left'?-26:k==='right'?26:0,k==='left'&&game.id==='paddles'?-26:k==='right'&&game.id==='paddles'?26:0)}
