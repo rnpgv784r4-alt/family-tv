@@ -11,9 +11,15 @@ const secret=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toStri
 const ECHO='family-tv-echo',me=secret(4),heard=new Set(),met=new WeakSet();let sent=0,repeats=0
 const again_=n=>{if(typeof n!=='string')return false;if(heard.has(n)){repeats++;return true}heard.add(n);if(heard.size>2000)heard.delete(heard.values().next().value);return false}
 function pipe(conn){ // one open line. Words are sent as JSON and file pieces as raw bytes
- const line={open:true,onwords:null,onbytes:null,onclose:null,
-  say(o){if(line.open)try{conn.send(JSON.stringify({...o,msg:me+'-'+(++sent)}))}catch{line.end()}},
+ // Over the internet line only these words may go, so no picture, song or file can slip through
+ const FAR=['hello','welcome','no','state','do','pad'];let px=0,py=0,pl=null,pT=0
+ const line={open:true,far:!!conn.relay,onwords:null,onbytes:null,onclose:null,
+  say(o){if(conn.relay&&!FAR.includes(o.t))return
+   // A sliding finger makes sixty notes a second; over the internet they are added up to seven
+   if(conn.relay&&o.t==='pad'&&'x' in o){px+=o.x;py+=o.y;pl=o;pT||=setTimeout(()=>{pT=0;const q=pl;pl=null;const x=px,y=py;px=py=0;if(q&&line.open)conn.send(JSON.stringify({...q,x,y,msg:me+'-'+(++sent)}))},140);return}
+   if(line.open)try{conn.send(JSON.stringify({...o,msg:me+'-'+(++sent)}))}catch{line.end()}},
   async bytes(b){
+   if(conn.relay)throw Error('far')
    const ch=conn.dataChannel
    while(line.open&&ch.bufferedAmount>1e6)await new Promise(r=>setTimeout(r,15))
    if(!line.open||ch.readyState!=='open')throw Error('closed')
@@ -78,28 +84,30 @@ function listen(id,arrive,status_,stuck,secret){
 }
 // Phone side: ring one TV, over both introducers at once; the first that gets through wins and the other hangs up. secret: the TV's code, for the second one.
 // Fails with 'offline' (neither service can be reached), 'tv-off' (the TV isn't there), 'quiet' (nobody picks up: after a crash the helper keeps the old TV's name for a while) or 'blocked' (the TV did pick up, but the two can't reach each other). patience: how long to let it ring. A busy TV can take a while
-function call(id,patience=8000,secret){
+function call(id,patience=8000,secret,soon=9000){
  return new Promise((ok,no)=>{
-  const two=!!secret&&!!window.familySecond?.on,why={one:'',two:two?'':'none'};let over=false,peer,c,met2=false,back,t,early,gone
+  const two=!!secret&&!!window.familySecond?.on,why={one:'',two:two?'':'none'};let over=false,peer,c,met2=false,met3=false,back,t,early,gone
+  // It has picked up. On one network the straight line is there within a second or two, so don't wait long
+  const hurry=()=>{if(over||met3)return;met3=true;clearTimeout(t);clearTimeout(early);t=setTimeout(lose,soon)}
   const stop=()=>{over=true;clearTimeout(t);clearTimeout(early);clearTimeout(gone)}
   const win=(conn,other)=>{if(over){conn.close();return}stop();other();const line=pipe(conn);if(conn!==c)ok(line);else{const end=line.end;line.end=()=>{end();peer.destroy()};ok(line)}}
   // What to tell the person: the best news from either side
   const lose=()=>{if(over)return;stop();back?.stop();peer?.destroy();const w=[why.one,why.two];no(Error(['blocked','quiet','tv-off'].find(x=>w.includes(x))||'offline'))}
   const mark=(k,x)=>{if(over)return;why[k]=x;if(why.one&&why.two&&![why.one,why.two].some(x=>x==='blocked'||x==='quiet'||x==='wait'))lose()}
-  if(two)back=familySecond.call(id,secret,conn=>win(conn,()=>peer?.destroy()),x=>{if(x==='reached'){met2=true;clearTimeout(gone);gone=setTimeout(()=>{if(!why.two)mark('two','tv-off')},5000)}if(x==='none')mark('two','none');if(x==='here')why.two='quiet';if(x==='answer')why.two='blocked'})
+  if(two)back=familySecond.call(id,secret,conn=>win(conn,()=>peer?.destroy()),x=>{if(x==='reached'){met2=true;clearTimeout(gone);gone=setTimeout(()=>{if(!why.two)mark('two','tv-off')},5000)}if(x==='none')mark('two','none');if(x==='here')why.two='quiet';if(x==='answer'){why.two='blocked';hurry()}})
   library().then(()=>{
    if(over)return;peer=new window.Peer(options())
    peer.on('open',()=>{if(over)return;c=peer.connect(id,{serialization:'raw',reliable:true});why.one='quiet';c.on('open',()=>win(c,()=>back?.stop()))
-    c.peerConnection?.addEventListener('signalingstatechange',()=>{if(c.peerConnection?.remoteDescription)why.one='blocked'})})
+    c.peerConnection?.addEventListener('signalingstatechange',()=>{if(c.peerConnection?.remoteDescription){why.one='blocked';hurry()}})})
    peer.on('error',e=>{if(over)return;why.one='';mark('one',e.type==='peer-unavailable'?'tv-off':e.type==='webrtc'?'blocked':'offline')})
   }).catch(()=>mark('one','offline'))
   // Neither service reached in 6 seconds: say so now instead of waiting. The next tries wait longer, for a slow line
   early=setTimeout(()=>{if(!c&&!met2&&why.one!=='tv-off')lose()},patience*.75)
   t=setTimeout(()=>{
    if(met2&&!why.two)why.two='tv-off'
-   // It has picked up: give the straight line a little longer
-   if([why.one,why.two].includes('blocked'))t=setTimeout(lose,8000);else lose()},patience)
+   lose()},patience)
  })
 }
-window.familyLink={listen,call,secret,get repeats(){return repeats},get ways(){return listen.ways||0},get misses(){return listen.misses||0}}
+const longWay=async(id,key)=>pipe(await familySecond.longWay(id,key))
+window.familyLink={listen,call,longWay,secret,get repeats(){return repeats},get ways(){return listen.ways||0},get misses(){return listen.misses||0}}
 })()

@@ -1,7 +1,7 @@
 // TV side of the phone app: shows the code, obeys the phone's buttons, and saves the photos it sends.
 // It uses the player's own functions, so a phone button does the same thing as a knob.
 (()=>{
-const BUILD='Dec 29, 3:54 pm'
+const BUILD='Dec 29, 5:28 pm'
 const KEY='family-tv-link',box=$('phone-code'),note=$('phone-note')
 const tells=new Set();tvGames.onchange=()=>{for(const f of [...tells])f()}
 let mine=null,ear=null,online='',lines=new Set()
@@ -91,7 +91,7 @@ const works=f=>new Promise(done=>{
 function arrive(line){
  lines.add(line);let file=null,parts=[],small=[],size=0,held=0,album=null,holding=false,busy=Promise.resolve(),shown=''
  const knock=setTimeout(()=>{if(!line.ok)line.end()},10000)
- const tell=()=>{const x=JSON.stringify(state());if(x!==shown){shown=x;line.say(JSON.parse(x))}}
+ const tell=()=>{const y=state();/* Over the internet line, no figures that change all the time */if(line.far){delete y.musicFacts;delete y.sought;delete y.room}const x=JSON.stringify(y);if(x!==shown){shown=x;line.say(JSON.parse(x))}}
  const timer=setInterval(()=>line.ok&&tell(),500);const now=()=>line.ok&&line.open!==false&&tell();tells.add(now)
  const saved=async a=>{const good=await commit(a);line.say({t:'saved',album:a.id,ids:[...a.saved],full:!good});tell()}
  const letGo=all=>{if(all===true&&parkT)park(false);stayUntil=0;if(holding){holding=false;hold=false;later()}}

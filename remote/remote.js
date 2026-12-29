@@ -10,16 +10,17 @@ const HELP={
  quiet:['The TV isn’t picking up yet','Look at the TV. If you see the tablet’s own icons, touch Family TV on its screen. If your pictures are showing, leave it: it mends itself, usually within a few minutes.'],
  'tv-off':['The TV isn’t answering','Look at the TV. If you see the tablet’s own icons, touch Family TV on its screen. If your pictures are showing, its Wi-Fi may be off. This phone keeps trying by itself.'],
  offline:['This phone can’t reach the internet','Neither of the two services that find your TV answers this phone. Check its Wi-Fi. It keeps trying by itself. The knobs on the TV work without it.'],
- blocked:['The TV answered but can’t be reached','Put the phone and the TV on the same home Wi-Fi. Guest Wi-Fi and VPNs often block this.'],
+ blocked:['The TV is on a different network','It’s on and it answers, but this phone is probably on another router or guest Wi-Fi. Switch this phone to the TV’s Wi-Fi, or use the internet line. It’s for the buttons only: they go through Supabase, locked with your TV’s code. Photos and videos never do.'],
  no:['This code is out of date','Scan the code on the TV again.']}
 // A real iPhone switch inside each main button gives the little tick, so those are labels. This turns either kind off and on
 const block=(e,x)=>{const i=e.tagName==='LABEL'?e.querySelector('input'):e;i.disabled=x;e.classList.toggle('off',x)},label=(e,t)=>e.querySelector('input').setAttribute('aria-label',t),onTap=(e,f)=>{if(e.tagName==='LABEL')e.querySelector('input').onchange=f;else e.onclick=f}
-function help(why){$('help').hidden=!why;$('isTV').hidden=why!=='none';document.body.classList.toggle('unpaired',why==='none');if(why){[$('helpTitle').textContent,$('helpText').textContent]=HELP[why];$('retry').hidden=why==='none'||why==='no'||why==='finding'}}
+function help(why){$('help').hidden=!why;$('isTV').hidden=why!=='none';document.body.classList.toggle('unpaired',why==='none');if(why){[$('helpTitle').textContent,$('helpText').textContent]=HELP[why];$('farGo').hidden=why!=='blocked'||!window.familySecond?.on;$('farOn').checked=farOK();$('retry').hidden=why==='none'||why==='no'||why==='finding'}}
 function paint(){
- const on=!!line?.ok;$('statusText').textContent=on?'Connected':trying?'Connecting to the TV…':'Not connected';$('status').classList.toggle('demo',on)
+ const on=!!line?.ok;document.body.classList.toggle('far',!!(on&&line.far));$('farNote').hidden=!(on&&line.far);$('statusText').textContent=on?'Connected':trying?'Connecting to the TV…':'Not connected';$('status').classList.toggle('demo',on)
  document.body.classList.toggle('live',on);for(const b of document.querySelectorAll('#power,[data-do],[data-nap]'))block(b,!on)
  window.phoneGames?.paint(state,on)
  if(!state){window.shell?.paint(null,on);return}
+ setTimeout(()=>block($('pictureIt'),!line?.ok||!!line.far))
  $('tvName').textContent=state.tv;const c=state.channels[state.at]
  $('ch').textContent=c?String(state.at+1).padStart(2,'0'):'--';$('now').textContent=state.game?'Playing '+state.game.name:!c?'The TV is on its menu':!state.powered?'Picture off':c.name
  $('power').setAttribute('aria-pressed',String(state.powered&&!!c))
@@ -95,17 +96,33 @@ function lookPicker(box,pick){
 window.lookPicker=lookPicker;lookPicker($('askLook'),x=>askLook=x);lookPicker($('nowLook'),x=>say('look',x));$('askLook').mark(askLook)
 const say=(d,value)=>line?.ok&&line.say({t:'do',do:d,value})
 jog.turn=(k,n)=>state?.steer?say('steer',{turn:n}):say(k,n);jog.side=d=>{if(!state?.steer)return false;say('steer',{go:d<0?'left':'right'});return true}
-window.phoneLink={do:say,files:n=>files(n),page,closeAdjust:()=>{$('adjLight').open=false},songsFor(id){songsFor=id;choosing=Date.now();$('songs').click()},send:o=>line?.ok&&line.say(o),drop:()=>line?.end(),get state(){return state},get ok(){return !!line?.ok}}
+window.phoneLink={do:say,files:n=>files(n),page,closeAdjust:()=>{$('adjLight').open=false},songsFor(id){songsFor=id;choosing=Date.now();$('songs').click()},send:o=>line?.ok&&line.say(o),drop:()=>line?.end(),get state(){return state},get ok(){return !!line?.ok},get far(){return !!line?.far}}
 // It keeps ringing by itself. Only after a minute and a half without the TV does it ask for help
 const SO={'tv-off':'Right now Family TV isn’t open on the TV, or its Wi-Fi is off.',quiet:'The TV is there, but hasn’t picked up yet.',blocked:'The TV answered. Still working on the connection.'};let lostAt=0,rings=0;const PATIENCE=window.FAMILY_TV_PATIENCE??20e3
+// The internet line: only after a yes, which is remembered. While it's in use the phone looks for the direct line now and then, and moves over by itself
+const FARKEY='family-tv-far',farOK=()=>{try{return localStorage.getItem(FARKEY)==='yes'&&!!window.familySecond?.on}catch{return false}},setFar=x=>{try{x?localStorage.setItem(FARKEY,'yes'):localStorage.removeItem(FARKEY)}catch{}}
+let farT=0
+async function goFar(){
+ trying=true;paint();try{const l=await familyLink.longWay(tv.id,tv.key);if(line){l.end();return}adopt(l);clearTimeout(farT);farT=setTimeout(nearer,30000)}catch{trying=false;help('blocked');paint();if(!document.hidden)retryTimer=setTimeout(connect,4000)}
+}
+async function nearer(){
+ const old=line;if(!old?.far||document.hidden){if(old?.far)farT=setTimeout(nearer,30000);return}
+ let l;try{l=await familyLink.call(tv.id,8000,tv.key,4000)}catch{if(line===old)farT=setTimeout(nearer,60000);return}
+ if(line!==old&&line){l.end();return}line=null;adopt(l);old.end()
+}
+$('farGo').onclick=()=>{setFar(true);clearTimeout(retryTimer);if(!line&&!trying)goFar();else if(!line)help('finding')}
+$('farOn').checked=farOK();$('farOn').onchange=()=>{setFar($('farOn').checked);if(!$('farOn').checked&&line?.far)line.end()}
 async function connect(){
  clearTimeout(retryTimer)
  if(line||trying)return
  tv=read();if(!tv){help('none');paint();return}
  trying=true;if(lostAt&&$('help').hidden)help('finding');else if(!lostAt)help();paint();let l
- try{l=await familyLink.call(tv.id,8000+Math.min(2,rings++%3)*6000,tv.key)}catch(e){trying=false;lostAt||=Date.now();const why=HELP[e.message]?e.message:'offline';help(why!=='offline'&&Date.now()-lostAt<(why==='tv-off'?PATIENCE/2:PATIENCE)?'finding':why);if(!$('help').hidden&&$('helpTitle').textContent===HELP.finding[0]&&SO[why])$('helpText').textContent='It connects by itself. '+SO[why];paint();if(!document.hidden)retryTimer=setTimeout(connect,1500);return}
+ try{l=await familyLink.call(tv.id,8000+Math.min(2,rings++%3)*6000,tv.key,farOK()?4000:9000)}catch(e){trying=false;lostAt||=Date.now();const why=HELP[e.message]?e.message:'offline';if(why==='blocked'){if(farOK())return goFar();help(why);paint();if(!document.hidden)retryTimer=setTimeout(connect,6000);return}help(why!=='offline'&&Date.now()-lostAt<(why==='tv-off'?PATIENCE/2:PATIENCE)?'finding':why);if(!$('help').hidden&&$('helpTitle').textContent===HELP.finding[0]&&SO[why])$('helpText').textContent='It connects by itself. '+SO[why];paint();if(!document.hidden)retryTimer=setTimeout(connect,1500);return}
+ adopt(l)
+}
+function adopt(l){
  line=l;const answer=setTimeout(()=>{if(!l.ok)l.end()},9000)
- l.onclose=()=>{clearTimeout(answer);const was=l.ok;line=null;trying=false;$('adjLight').open=false;fixing=null;for(const f of waits.values())f({t:'gone'});waits.clear();paint();window.phoneAlbums?.lost();window.shell?.lost();window.phoneSave?.lost();draw();if(l.refused)help('no');else if(!document.hidden){lostAt||=Date.now();help('finding');retryTimer=setTimeout(connect,was?800:3000)}}
+ l.onclose=()=>{clearTimeout(answer);const was=l.ok;if(line!==l)return;line=null;trying=false;$('adjLight').open=false;fixing=null;for(const f of waits.values())f({t:'gone'});waits.clear();paint();window.phoneAlbums?.lost();window.shell?.lost();window.phoneSave?.lost();draw();if(l.refused)help('no');else if(!document.hidden){lostAt||=Date.now();help('finding');retryTimer=setTimeout(connect,was?800:3000)}}
  l.onbytes=b=>window.phoneSave?.bytes(b)
  l.onwords=o=>{
   if(o.t==='no'){l.refused=true;l.end();return}
@@ -141,7 +158,7 @@ async function sendOne(b,item){
  return o.t==='got'?'got':o.why||'gone'
 }
 async function pump(){
- if(pumping)return
+ if(pumping||line?.far)return
  pumping=true;try{lock=await navigator.wakeLock?.request('screen')}catch{}
  try{
   for(const b of batches){

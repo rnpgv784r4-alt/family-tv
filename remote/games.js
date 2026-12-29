@@ -18,11 +18,11 @@ const ctl=$('pad5');ctl.innerHTML='<header><button type="button" id="padQuit" cl
 let game=null,shown=false,turned=false,wide=false,put=false,asked=0
 const send=o=>link.send({t:'pad',...o})
 
-// The feel. Android buzzes on command. An iPhone ticks only while a finger works a real switch, so an invisible one lies under the finger
+// The feel, without any sound: the owner wants the tick in the finger but no click from the controller. Android buzzes on command. An iPhone ticks only while a finger works a real switch, so an invisible one lies under the finger
 // and hops to its other side at each click (see jog.js)
 function Feel(el){const e=el.querySelector('.feel');let side=1,shift=0
  const hop=x=>{const r=e.getBoundingClientRect(),along=wide&&turned?r.top+r.height/2:r.left+r.width/2;shift+=x-side*70-along;e.style.transform='translateX('+shift+'px)'}
- return {down(x){e.checked=false;side=-1;hop(x);jog.tick();navigator.vibrate?.(14)},move:hop,click(){side=-side;jog.tick();navigator.vibrate?.(9)},up(){setTimeout(()=>{e.checked=false},60)}}}
+ return {down(x){e.checked=false;side=-1;hop(x);navigator.vibrate?.(14)},move:hop,click(){side=-side;navigator.vibrate?.(9)},up(){setTimeout(()=>{e.checked=false},60)}}}
 // Where a finger is, as the controller sees it: sideways, the phone's down is the controller's right
 const spot=(e,el)=>{const r=el.getBoundingClientRect();return turned?{x:e.clientY-r.top,y:r.right-e.clientX,w:r.height,h:r.width,along:e.clientY}:{x:e.clientX-r.left,y:e.clientY-r.top,w:r.width,h:r.height,along:e.clientX}}
 const lit=k=>!!game?.keys?.[k],face=k=>ctl.querySelector('[data-k='+k+']')
@@ -51,7 +51,7 @@ for(const n of ['touchmove','contextmenu','gesturestart','dblclick'])ctl.addEven
 // Upright or sideways. It follows the phone, and Turn works when the phone's own rotation is locked
 function fit(){const land=innerWidth>innerHeight;if(land)turned=false;wide=land||turned;ctl.classList.toggle('wide',wide);ctl.classList.toggle('turned',turned);$('padTurn').hidden=land;$('padTurn').setAttribute('aria-label',turned?'Turn the controller upright':'Turn the controller sideways')}
 addEventListener('resize',()=>{send({off:1});fit()});$('padTurn').onclick=()=>{send({off:1});turned=!turned;fit()}
-$('padQuit').onclick=()=>{put=true;link.do('gameQuit');ctl.hidden=true;shown=false;jog.tick()};$('padPause').onclick=()=>{jog.tick();send({k:'pause',d:1})}
+$('padQuit').onclick=()=>{put=true;link.do('gameQuit');ctl.hidden=true;shown=false};$('padPause').onclick=()=>{send({k:'pause',d:1})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&shown)send({off:1});else awake()})
 let lock=null;async function awake(){try{if(shown&&!lock&&!document.hidden){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}}catch{lock=null}}
 function show(yes){if(yes===shown)return;shown=yes;ctl.hidden=!yes;if(yes){fit();document.activeElement?.blur?.();awake()}else{lock?.release().catch(()=>{});lock=null}}

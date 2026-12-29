@@ -43,12 +43,32 @@ function dress(pc,ch){
  pc.addEventListener('connectionstatechange',()=>{if(['failed','closed'].includes(pc.connectionState))conn.close()})
  return conn
 }
+// The internet line, for when the two can't reach each other directly, for example on two different routers. It is a line like the others, made of locked notes.
+// Only words go over it (buttons, and what's on in names and numbers), never a photo, video or song. link.js holds back everything else.
+// Notes can get lost or arrive in the wrong order, so each has a number, is sent again until the other side has it, and is handed on in order
+function far(n,tell,mine){
+ const on={data:[],close:[],error:[],open:[]};let shut=false,out=0,want=1,heard=Date.now(),ack=0;const wait=new Map(),early=new Map(),bits=[],BIT=40000
+ const say=(k,x)=>{for(const f of [...on[k]])f(x)},put=(i,w)=>tell({t:'far',n,me:mine,i,d:w.d,more:w.more,got:want-1})
+ const again=setInterval(()=>{const now=Date.now();for(const [i,w] of wait)if(now-w.at>1500){w.at=now;put(i,w)}},500)
+ const alive=setInterval(()=>{if(Date.now()-heard>45000)return conn.close();tell({t:'far',n,me:mine,ping:1,got:want-1})},12000)
+ const conn={relay:true,on:(k,f)=>on[k]?.push(f),
+  send(d){if(typeof d!=='string'||shut)return;for(let a=0;a<d.length||!a;a+=BIT){const w={d:d.slice(a,a+BIT),more:a+BIT<d.length,at:Date.now()};wait.set(++out,w);put(out,w)}},
+  hear(o){if(shut||o.me===mine)return;heard=Date.now();if(o.bye)return conn.close(true);if(Number.isInteger(o.got))for(const i of [...wait.keys()])if(i<=o.got)wait.delete(i)
+   if(!Number.isInteger(o.i))return;if(o.i>=want&&early.size<400)early.set(o.i,o);let took=false
+   while(early.has(want)){const x=early.get(want);early.delete(want);want++;took=true;bits.push(x.d);if(!x.more)say('data',bits.splice(0).join(''))}
+   clearTimeout(ack);ack=setTimeout(()=>{if(!shut)tell({t:'far',n,me:mine,got:want-1})},took?250:20)},
+  close(told){if(shut)return;shut=true;clearInterval(again);clearInterval(alive);clearTimeout(ack);if(!told)tell({t:'far',n,me:mine,bye:1});say('close')},open:()=>say('open')}
+ return conn
+}
 // All the addresses are gathered first and sent in one note
 const whole=pc=>new Promise(r=>{const end=()=>{clearTimeout(t);r(pc.localDescription.sdp)},t=setTimeout(end,1500);if(pc.iceGatheringState==='complete')return end();pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete')end()})})
 function listen(id,secret,arrive,status){
- const calls=new Map();let r=null,stopped=false,up=false
+ const calls=new Map(),fars=new Map();let r=null,stopped=false,up=false
  const hear=async o=>{
-  if(o.t!=='offer'||typeof o.n!=='string'||stopped)return
+  if(typeof o.n!=='string'||stopped)return
+  if(o.t==='far'&&o.me!=='tv'){fars.get(o.n)?.hear(o);return}
+  if(o.t==='far?'){if(!fars.has(o.n)){const c=far(o.n,x=>r?.tell(x),'tv');fars.set(o.n,c);c.on('close',()=>setTimeout(()=>fars.delete(o.n),60000));arrive(c)}r.tell({t:'far!',n:o.n});return}
+  if(o.t!=='offer')return
   const was=calls.get(o.n);if(was){r.tell({t:'here',n:o.n});if(was.sdp)r.tell({t:'answer',n:o.n,sdp:was.sdp});return}
   const c={sdp:''};calls.set(o.n,c);if(calls.size>40)calls.delete(calls.keys().next().value);r.tell({t:'here',n:o.n})
   const pc=new RTCPeerConnection(ICE);const late=setTimeout(()=>{if(pc.connectionState!=='connected')pc.close()},30000)
@@ -69,5 +89,12 @@ function call(id,secret,won,tell){
  }).then(x=>{r=x;if(!x)tell('none');if(done)r?.stop()}).catch(()=>tell('none'))
  return {stop}
 }
-window.familySecond={listen,call,get on(){return !!PLACE()}}
+// Phone side of the internet line. Only opened after a yes on the phone
+function longWay(id,secret,ms=9000){
+ return new Promise((ok,no)=>{
+  const n=hex(crypto.getRandomValues(new Uint8Array(8)));let r=null,c=null,rep;const end=()=>{clearInterval(rep);clearTimeout(t)},t=setTimeout(()=>{if(c)return;end();r?.stop();no(Error('offline'))},ms)
+  room(id,secret,o=>{if(o.n!==n)return;if(o.t==='far!'&&!c){end();c=far(n,x=>r?.tell(x),'phone');c.on('close',()=>setTimeout(()=>r?.stop(),400));ok(c)}else if(o.t==='far'&&o.me!=='phone')c?.hear(o)},x=>{if(!x||c)return;const ask=()=>r?.tell({t:'far?',n});ask();clearInterval(rep);rep=setInterval(ask,1500)}).then(x=>{r=x;if(!x){end();no(Error('offline'))}}).catch(()=>{end();no(Error('offline'))})
+ })
+}
+window.familySecond={listen,call,longWay,get on(){return !!PLACE()}}
 })()

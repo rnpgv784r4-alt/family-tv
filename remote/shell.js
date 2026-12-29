@@ -212,7 +212,7 @@ function sums(){
 $('clickOn').checked=jog.clicky;$('clickOn').onchange=()=>jog.clicky=$('clickOn').checked
 $('uploadInfo').onclick=()=>{const h=$('uploadHelp');h.hidden=!h.hidden;$('uploadInfo').setAttribute('aria-expanded',String(!h.hidden))}
 window.shell={match,covers,volume,adjust,
- paint(s,x){state=s;on=x;if(!s||!x){$('shotEmpty').textContent=x?'':'Not connected';if(!x){$('shotEmpty').hidden=false;$('shot').hidden=true;$('shotKind').hidden=true}}
+ paint(s,x){state=s;on=x;if(!s||!x||link.far){$('shotEmpty').textContent=x?'':'Not connected';if(!x||link.far){if(x)$('shotEmpty').textContent='Buttons work here. Pictures need the TV’s Wi-Fi';$('shotEmpty').hidden=false;$('shot').hidden=true;$('shotKind').hidden=true}}
   const gone=!on||!s||s.at<0||!s.powered;{const x=!on||!s||s.at<0&&!s.steer;$('homeKey').querySelector('input').disabled=x;$('homeKey').classList.toggle('off',x)}for(const k of ['sleepIt','pictureIt']){$(k).querySelector('input').disabled=gone;$(k).classList.toggle('off',gone)}
   {const q=x&&s?.steer;$('steerShow').hidden=!q;if(q){$('steerWhere').textContent=q.where+' on the TV';$('steerOn').textContent=q.on;quiet()}$('preview').setAttribute('aria-label',q?'Slide to move on the TV’s menu, tap to choose':'What’s on the TV. Opens the channel guide')}if(s){if(lastAt!==null&&s.at!==lastAt&&s.at>=0&&lastAt>=0&&!hiss)fuzz();lastAt=s.at;if(on&&!s.canShow){$('shotEmpty').textContent='Update the TV to see its picture here';$('shotEmpty').hidden=false}}
   guide();if(s){sums();bigPart(s);musicPart(s);nowPart(s);smooth(s)}watch();covers()},
