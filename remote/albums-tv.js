@@ -101,14 +101,16 @@ function spots(f,line){
  const turn=++wantSpots,stop=()=>turn!==wantSpots||!line.open,no=why=>line.say({t:'spots',f:f?idOf(f):0,why}),wide=innerWidth/innerHeight;if(!f)return no('gone')
  const movie=movieFile(f);let el,W,H,q=FULL,times=[0],shape,room,u,span=null
  const one=async i=>{
-  if(stop())return;let box=null,big=null,full=false,pan=null
+  if(stop())return;let box=null,big=null,full=false,pan=null,hold=null
   if(movie){const x=await openFilm(f);if(!x.good||stop())return;el=x.el;if(!await toTime(el,times[i])&&!await toTime(el,times[i]))return line.say({t:'spots',f:idOf(f),why:'slow'})}
   // The people are looked for in the very same picture that is sent
   const shot=movie?cropped(el,W,H,q,800):null,pic=cropped(shot||el,shot?shot.width:W,shot?shot.height:H,shot?FULL:q,520).toDataURL('image/jpeg',.72)
   if(!movie&&f.zoom?.[0].pan){pan=f.zoom[0].pan;big=zoomAt(f.zoom,0,q,W,H,pan.w*wide/pan.h)}
   else if(f.zoom){full=fullAt(f.zoom,times[i]);const b=zoomAt(f.zoom,times[i],q,W,H,full||!room?wide:shape);full?big=b:room&&(box=b)}
   else{const pw=W*q.w,ph=H*q.h,l=movie?await peopleTV.look(shot,[0,0,shot.width,shot.height]):await peopleTV.find(f);if(stop())return;const most=movie?{least:Math.min(200,ph*.3)}:{};if(l.length){box=room?closeup(l,pw,ph,shape,most):null;big=closeup(l,pw,ph,wide,{...most,most:1})}}
-  line.say({t:'spot',f:idOf(f),i,at:times[i],pic,box,big,full,pan})
+  // What the whole screen shows of a photo that is bigger than it, the way the TV would hold it
+  if(!movie&&!room&&!f.zoom){const a=W/H,p=soloPlan(a,wide);if(p){const down=p.h>p.w,n=100/(down?p.h:p.w),r=keepHeads(await peopleTV.find(f),W,H,n,down),m=(r[0]+r[1])/2;if(stop())return;hold=down?{x:0,y:m,w:1,h:n}:{x:m,y:0,w:n,h:1}}}
+  line.say({t:'spot',f:idOf(f),i,at:times[i],pic,box,big,full,pan,hold})
  }
  queue(async()=>{
   if(stop())return

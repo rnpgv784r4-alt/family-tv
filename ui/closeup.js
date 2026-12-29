@@ -55,5 +55,13 @@ function sceneBox(d,W,H,main,shape){
 }
 // Which part of a photo the screen shows when the photo fills it. It moves just enough to keep box b in view
 function seenPart(main,wide,b){const w=Math.min(1,wide/main),h=Math.min(1,main/wide),at=(s,a,n)=>{let p=(1-s)/2;if(n<=s){p=Math.min(p,a);p=Math.max(p,a+n-s)}else p=a+n/2-s/2;return Math.max(0,Math.min(1-s,p))};return {x:at(w,b.x,b.w),y:at(h,b.y,b.h),w,h}}
-root.seenPart=seenPart;root.closeup=closeup;root.sceneBox=sceneBox;root.zoomAt=zoomAt;root.boxAt=boxAt;root.fullAt=fullAt
+// A photo bigger than the screen drifts. This says how far it may go, so that no head is ever cut: [start, end] of the shown part, as fractions of the photo.
+// n: how much of the photo the screen shows in that direction. When the heads can't all fit at once, it goes from the first to the last
+function keepHeads(people,pw,ph,n,down){
+ const free=Math.max(0,1-n),l=people.map(p=>({size:Math.max(p.w*pw,p.h*ph),s:p.s??1,body:!!p.body,a:down?p.y-p.h*.45:p.x-p.w*.22,b:down?p.y+p.h*1.15:p.x+p.w*1.22}));if(!l.length)return [0,free]
+ const sure=Math.max(...l.map(q=>q.s)),real=l.filter(q=>q.body||q.s>=sure-.18),top=Math.max(...real.map(q=>q.size)),main=real.filter(q=>q.size>=top*.35),a=Math.max(0,Math.min(...main.map(q=>q.a))),b=Math.min(1,Math.max(...main.map(q=>q.b))),fit=x=>Math.max(0,Math.min(free,x))
+ for(const room of [.035,.015,0]){const lo=fit(b+room-n),hi=fit(a-room);if(lo<=hi)return [lo,hi]}
+ return [fit(a),fit(b-n)]
+}
+root.keepHeads=keepHeads;root.seenPart=seenPart;root.closeup=closeup;root.sceneBox=sceneBox;root.zoomAt=zoomAt;root.boxAt=boxAt;root.fullAt=fullAt
 })(typeof module==='object'&&module.exports?module.exports:window)
