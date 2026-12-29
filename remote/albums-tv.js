@@ -159,7 +159,7 @@ function endSample(){if(!sampling)return;sampling=null;musicTV.leave();if(s.hidd
 async function hush(o){const l=[].concat(o.files||[]);let n=0,ok=true;for(const c of list){const m=(c.files||[c]).filter(f=>l.includes(idOf(f))&&movieFile(f));if(m.length){n+=m.length;ok=await setHushed(c,m,!!o.on)&&ok}}return {t:'hushed',files:l,on:!!o.on,ok:ok&&n>0,n,songs:musicTV.any}}
 // The sound of one video, set by hand. Heard at once; saved when the phone is done
 async function sound(o,f){
- if(!f||!movieFile(f))return {ok:false};const g=Math.max(-15,Math.min(15,Math.round(+o.g||0))),clean=Math.max(0,Math.min(3,Math.round(+o.clean||0)));if(g||clean)f.snd={g,clean};else delete f.snd
+ if(!f||!movieFile(f))return {ok:false};const g=Math.max(-15,Math.min(15,Math.round(+o.g||0))),clean=Math.max(0,Math.min(4,Math.round(+o.clean||0)));if(g||clean)f.snd={g,clean};else delete f.snd
  levelTV.refresh();stayUntil=o.keep?0:Date.now()+45e3;if(o.keep){await store(owner(f));return {ok:stored,snd:f.snd||null}}return {ok:true,snd:f.snd||null}
 }
 window.albumTV={idOf,shift,async addSong(id,k,line){if(await tune(id,[...(channel(id)?.songs||[]),k]))line.say(songsOf(id))},

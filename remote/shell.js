@@ -172,17 +172,19 @@ for(const id of ['shelf','chanBox'])$(id).addEventListener('click',e=>{if(e.targ
 $('sleepIt').querySelector('input').onchange=()=>shelf('sleepPart','Sleep timer');$('pictureIt').querySelector('input').onchange=()=>adjust();$('preview').onclick=()=>{if(Date.now()-slidT<=400)return;if(on&&state?.steer){jog.tick();link.do('choose')}else link.page('channels')}
 // --- Sound of one video. Heard on the TV at once, saved on Done
 let snd=null,sndT,saveT
-const words=g=>g===0?'normal':(g>0?'louder':'softer')+' by '+Math.abs(g),CLEAN=['Left in','Light','Medium','Strong']
-function paintSound(){$('soundGain').value=snd.g;$('soundGain').style.setProperty('--fill',(snd.g+12)/24*100+'%');$('soundSaid').textContent=words(snd.g);$('noiseSaid').textContent=CLEAN[snd.clean];$('sumLoud').textContent=[snd.g?words(snd.g):'',snd.clean?'noise out':''].filter(Boolean).join(', ')||'Normal';for(const b of $('soundClean').children)b.setAttribute('aria-pressed',String(+b.dataset.clean===snd.clean))}
+const words=g=>g===0?'normal':(g>0?'louder':'softer')+' by '+Math.abs(g),CLEAN=['Left in','Light','Medium','Strong','Insects or buzzing']
+function paintSound(){$('soundGain').value=snd.g;$('soundGain').style.setProperty('--fill',(snd.g+12)/24*100+'%');$('soundSaid').textContent=words(snd.g);$('noiseSaid').textContent=CLEAN[snd.clean];$('buzzIt').setAttribute('aria-pressed',String(snd.clean===4));$('buzzIt').className=(snd.clean===4?'brass':'brown')+' full';$('sumLoud').textContent=[snd.g?words(snd.g):'',snd.clean?'noise out':''].filter(Boolean).join(', ')||'Normal';for(const b of $('soundClean').children)b.setAttribute('aria-pressed',String(+b.dataset.clean===snd.clean))}
 const sendSound=keep=>link.send({t:'sound',f:snd.f,g:snd.g,clean:snd.clean,keep})
 function keepSound(){clearTimeout(sndT);clearTimeout(saveT);if(snd?.dirty){snd.dirty=false;sendSound(true)}}
 function soundPart(s){
  if(!s.film){if(snd){keepSound();snd=null}return}
+ $('buzzIt').hidden=!s.canBuzz;$('soundHeld').hidden=!s.soundHeld
  if(snd?.f!==s.cur){keepSound();snd={f:s.cur,g:0,clean:0,dirty:false,at:0}}
  if(!snd.dirty&&Date.now()-snd.at>2000){snd.g=s.snd?.g||0;snd.clean=s.snd?.clean||0;paintSound()}
 }
 function turned(){snd.dirty=true;snd.at=Date.now();paintSound();clearTimeout(sndT);sndT=setTimeout(()=>snd&&sendSound(false),70);clearTimeout(saveT);saveT=setTimeout(keepSound,1500)}
 $('soundGain').oninput=()=>{if(!snd)return;let g=+$('soundGain').value;if(Math.abs(g)<1)g=0;snd.g=g;turned()}
+$('buzzIt').onclick=()=>{if(!snd)return;jog.tick();snd.clean=snd.clean===4?0:4;turned()}
 for(const b of $('soundClean').children)b.onclick=()=>{if(!snd)return;jog.tick();snd.clean=+b.dataset.clean;turned()}
 // --- Matching songs and videos by ear. Big steps first, and smaller ones once the answer flips
 let mv=100,mstep=0,mdir=0

@@ -39,7 +39,7 @@ const KEY='family-tv-level-4',key=f=>f.name+'|'+f.size,movieOrSong=f=>f instance
 let known=new Map();try{known=new Map(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch{}
 const keep=(f,r)=>{known.delete(key(f));known.set(key(f),r);while(known.size>3000)known.delete(known.keys().next().value);try{localStorage.setItem(KEY,JSON.stringify([...known]))}catch{}}
 const on=()=>{try{return localStorage.getItem('family-tv-even')!=='off'}catch{return true}},rest=ms=>new Promise(r=>setTimeout(r,ms))
-// snd: what someone set by hand for one video. g is louder or softer in dB, clean how much background noise to take out (0 to 3)
+// snd: what someone set by hand for one video. g is louder or softer in dB, clean how much background noise to take out (0 to 3, 4: insects and buzzing)
 const gain=f=>(on()&&f?10**(change(known.get(key(f)))/20):1)*10**((f?.snd?.g||0)/20)
 const length=f=>new Promise(r=>{const e=document.createElement('video'),u=URL.createObjectURL(f),end=x=>{clearTimeout(t);e.removeAttribute('src');e.load();URL.revokeObjectURL(u);r(x)},t=setTimeout(()=>end(0),8000);e.preload='metadata';e.muted=true;e.onloadedmetadata=()=>end(e.duration);e.onerror=()=>end(0);e.src=u})
 // Too long to unpack at once on a small tablet: those are measured while they play instead
