@@ -18,9 +18,10 @@ function help(why){$('help').hidden=!why;$('isTV').hidden=why!=='none';document.
 function paint(){
  const on=!!line?.ok;$('statusText').textContent=on?'Connected':trying?'Connecting to the TV…':'Not connected';$('status').classList.toggle('demo',on)
  document.body.classList.toggle('live',on);for(const b of document.querySelectorAll('#power,[data-do],[data-nap]'))block(b,!on)
+ window.phoneGames?.paint(state,on)
  if(!state){window.shell?.paint(null,on);return}
  $('tvName').textContent=state.tv;const c=state.channels[state.at]
- $('ch').textContent=c?String(state.at+1).padStart(2,'0'):'--';$('now').textContent=!c?'The TV is on its menu':!state.powered?'Picture off':c.name
+ $('ch').textContent=c?String(state.at+1).padStart(2,'0'):'--';$('now').textContent=state.game?'Playing '+state.game.name:!c?'The TV is on its menu':!state.powered?'Picture off':c.name
  $('power').setAttribute('aria-pressed',String(state.powered&&!!c))
  const off=!on||!c||!state.powered
  block($('pause'),off);$('menu').disabled=off;$('turn').disabled=off||!state.scene
@@ -276,7 +277,7 @@ function queue(name,list,into,tune){
  else batches.unshift({id:familyLink.secret(8),name,into,look:askLook,skipped:list.length-items.length,items})
  draw();if(line?.ok)pump();else connect()
 }
-function page(p){pages=p;for(const n of ['remote','channels','photos','settings'])$(n+'Page').hidden=n!==p;document.querySelector('main').dataset.pageNow=p;$('pageName').hidden=p==='remote';$('tvName').hidden=p!=='remote';$('pageName').textContent={channels:'Channels',photos:'Library',settings:'Settings'}[p]||'';window.shell?.page(p);for(const b of document.querySelectorAll('[data-page]'))b.dataset.page===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0)}
+function page(p){pages=p;for(const n of ['remote','channels','games','photos','settings'])$(n+'Page').hidden=n!==p;document.querySelector('main').dataset.pageNow=p;$('pageName').hidden=p==='remote';$('tvName').hidden=p!=='remote';$('pageName').textContent={channels:'Channels',games:'Games',photos:'Library',settings:'Settings'}[p]||'';window.shell?.page(p);for(const b of document.querySelectorAll('[data-page]'))b.dataset.page===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0)}
 for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>page(b.dataset.page)
 for(const b of document.querySelectorAll('[data-do]'))onTap(b,()=>{const x=state?.steer&&{next:['steer',{go:'up'}],previous:['steer',{go:'down'}],pause:['choose']}[b.dataset.do];if(x){jog.tick();return say(...x)}window.shell?.pressed(b.dataset.do);say(b.dataset.do)})
 $('dailyClear').onclick=()=>setTimes({wakeAt:'',sleepAt:''})

@@ -6,7 +6,7 @@ let state=null,on=false,page='remote',lastAt=null,watching=false
 // --- The little TV. The picture is a still from the TV, renewed when it changes, so it says so for a video
 function shot(o){
  const pic=$('shot'),say=t=>{$('shotEmpty').textContent=t;$('shotEmpty').hidden=!t;pic.hidden=!!t}
- if(o.kind==='menu')say('TV menu');else if(o.kind==='off')say('Picture off');else{say('');const src=o.kind==='scene'?art(o.scene):o.pic;if(pic.getAttribute('src')!==src)pic.src=src}
+ if(o.kind==='menu')say(link.state?.game?'A game is on':'TV menu');else if(o.kind==='off')say('Picture off');else{say('');const src=o.kind==='scene'?art(o.scene):o.pic;if(pic.getAttribute('src')!==src)pic.src=src}
  if(state)musicPart(state);if(!hiss)return;clearTimeout(hiss);hiss=setTimeout(quiet,140)
 }
 const snow=$('static'),g=snow.getContext('2d');let hiss=0,raf=0
