@@ -9,7 +9,7 @@ const HELP={
  finding:['Finding the TV…','It connects by itself, so you don’t have to do anything. Family TV has to be open on the TV.'],
  quiet:['The TV isn’t picking up yet','Look at the TV. If you see the tablet’s own icons, touch Family TV on its screen. If your pictures are showing, leave it: it mends itself, usually within a few minutes.'],
  'tv-off':['The TV isn’t answering','Look at the TV. If you see the tablet’s own icons, touch Family TV on its screen. If your pictures are showing, its Wi-Fi may be off. This phone keeps trying by itself.'],
- offline:['No connection','Check that this phone is on the internet, then try again.'],
+ offline:['This phone can’t reach the internet','Neither of the two services that find your TV answers this phone. Check its Wi-Fi. It keeps trying by itself. The knobs on the TV work without it.'],
  blocked:['The TV answered but can’t be reached','Put the phone and the TV on the same home Wi-Fi. Guest Wi-Fi and VPNs often block this.'],
  no:['This code is out of date','Scan the code on the TV again.']}
 // A real iPhone switch inside each main button gives the little tick, so those are labels. This turns either kind off and on
@@ -97,13 +97,13 @@ const say=(d,value)=>line?.ok&&line.say({t:'do',do:d,value})
 jog.turn=(k,n)=>state?.steer?say('steer',{turn:n}):say(k,n);jog.side=d=>{if(!state?.steer)return false;say('steer',{go:d<0?'left':'right'});return true}
 window.phoneLink={do:say,files:n=>files(n),page,closeAdjust:()=>{$('adjLight').open=false},songsFor(id){songsFor=id;choosing=Date.now();$('songs').click()},send:o=>line?.ok&&line.say(o),drop:()=>line?.end(),get state(){return state},get ok(){return !!line?.ok}}
 // It keeps ringing by itself. Only after a minute and a half without the TV does it ask for help
-const SO={'tv-off':'Right now Family TV isn’t open on the TV, or its Wi-Fi is off.',quiet:'The TV is there, but hasn’t picked up yet.',blocked:'The TV answered. Still working on the connection.'};let lostAt=0,rings=0;const PATIENCE=window.FAMILY_TV_PATIENCE??90e3
+const SO={'tv-off':'Right now Family TV isn’t open on the TV, or its Wi-Fi is off.',quiet:'The TV is there, but hasn’t picked up yet.',blocked:'The TV answered. Still working on the connection.'};let lostAt=0,rings=0;const PATIENCE=window.FAMILY_TV_PATIENCE??20e3
 async function connect(){
  clearTimeout(retryTimer)
  if(line||trying)return
  tv=read();if(!tv){help('none');paint();return}
  trying=true;if(lostAt&&$('help').hidden)help('finding');else if(!lostAt)help();paint();let l
- try{l=await familyLink.call(tv.id,8000+Math.min(2,rings++%3)*6000)}catch(e){trying=false;lostAt||=Date.now();const why=HELP[e.message]?e.message:'offline';help(why!=='offline'&&Date.now()-lostAt<PATIENCE?'finding':why);if(!$('help').hidden&&$('helpTitle').textContent===HELP.finding[0]&&SO[why])$('helpText').textContent='It connects by itself. '+SO[why];paint();if(!document.hidden)retryTimer=setTimeout(connect,1500);return}
+ try{l=await familyLink.call(tv.id,8000+Math.min(2,rings++%3)*6000,tv.key)}catch(e){trying=false;lostAt||=Date.now();const why=HELP[e.message]?e.message:'offline';help(why!=='offline'&&Date.now()-lostAt<(why==='tv-off'?PATIENCE/2:PATIENCE)?'finding':why);if(!$('help').hidden&&$('helpTitle').textContent===HELP.finding[0]&&SO[why])$('helpText').textContent='It connects by itself. '+SO[why];paint();if(!document.hidden)retryTimer=setTimeout(connect,1500);return}
  line=l;const answer=setTimeout(()=>{if(!l.ok)l.end()},9000)
  l.onclose=()=>{clearTimeout(answer);const was=l.ok;line=null;trying=false;$('adjLight').open=false;fixing=null;for(const f of waits.values())f({t:'gone'});waits.clear();paint();window.phoneAlbums?.lost();window.shell?.lost();window.phoneSave?.lost();draw();if(l.refused)help('no');else if(!document.hidden){lostAt||=Date.now();help('finding');retryTimer=setTimeout(connect,was?800:3000)}}
  l.onbytes=b=>window.phoneSave?.bytes(b)
