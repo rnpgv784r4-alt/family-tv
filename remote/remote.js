@@ -7,8 +7,8 @@ const read=()=>{const p=new URLSearchParams(location.hash.slice(1)),id=p.get('tv
 const HELP={
  none:['No TV yet','On the TV, open Family TV and tap Remote. Then point your phone’s camera at the code and tap the link.'],
  finding:['Finding the TV…','It connects by itself, so you don’t have to do anything. Family TV has to be open on the TV.'],
- quiet:['The TV isn’t picking up','Close Family TV on the TV and open it again. This phone keeps trying by itself.'],
- 'tv-off':['The TV isn’t answering','Make sure Family TV is open on the TV and its Wi-Fi is on. This phone keeps trying by itself. If it still won’t connect, scan the code on the TV again.'],
+ quiet:['The TV isn’t picking up yet','Look at the TV. If you see the tablet’s own icons, touch Family TV on its screen. If your pictures are showing, leave it: it mends itself, usually within a few minutes.'],
+ 'tv-off':['The TV isn’t answering','Look at the TV. If you see the tablet’s own icons, touch Family TV on its screen. If your pictures are showing, its Wi-Fi may be off. This phone keeps trying by itself.'],
  offline:['No connection','Check that this phone is on the internet, then try again.'],
  blocked:['The TV answered but can’t be reached','Put the phone and the TV on the same home Wi-Fi. Guest Wi-Fi and VPNs often block this.'],
  no:['This code is out of date','Scan the code on the TV again.']}

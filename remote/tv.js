@@ -1,7 +1,7 @@
 // TV side of the phone app: shows the code, obeys the phone's buttons, and saves the photos it sends.
 // It uses the player's own functions, so a phone button does the same thing as a knob.
 (()=>{
-const BUILD='Dec 29, 2:32 pm'
+const BUILD='Dec 29, 3:10 pm'
 const KEY='family-tv-link',box=$('phone-code'),note=$('phone-note')
 const tells=new Set();tvGames.onchange=()=>{for(const f of [...tells])f()}
 let mine=null,ear=null,online='',lines=new Set()
@@ -21,7 +21,7 @@ function draw(){
  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))g.fillRect((x+4)*k,(y+4)*k,k,k)
  c.setAttribute('role','img');c.setAttribute('aria-label','Code for your phone');c.dataset.link=address();box.replaceChildren(c)
 }
-function start(){if(!ear)ear=familyLink.listen(mine.id,arrive,x=>{online=x;paint()})}
+function start(){if(!ear)ear=familyLink.listen(mine.id,arrive,x=>{online=x;paint()},()=>window.restartTV?.())}
 function openCode(){if(!mine){mine=fresh();keep()}draw();start();paint()}
 $('tile-remote').addEventListener('click',openCode)
 $('phone-forget').onclick=()=>{for(const l of lines)l.end();ear?.stop();ear=null;online='';mine=fresh();keep();draw();start();paint()}

@@ -202,6 +202,7 @@ input[type=range]{accent-color:var(--brass);max-width:100%}
    <label for="songs-every" class="small">Change the song</label><br><select id="songs-every"><option value="1">With every picture</option><option value="3">After 3 picture sets</option><option value="5">After 5 picture sets</option><option value="-1">Only after a video</option><option value="0">When the song ends</option></select>
    <label class="check"><input type="checkbox" id="credit-on"> Show the song</label><p class="small">For a few seconds when a song starts: its cover, its name and who made it.</p>
   <h3>Privacy &amp; offline</h3><p class="small">Photos, videos, music and camera pictures remain on this device. If you set a place for the weather, only that place is sent to open-meteo.com. Camera tracking is off until you tap Track me. Install the app to use offline after setup is ready.</p>
+   <h3>If something seems stuck</h3><button type="button" id="restart-app">Restart Family TV</button><p class="small">Nothing is deleted. It comes back in a few seconds.</p>
   </section>
   <section id="panel-remote" hidden>
    <div class="phone-pair"><div id="phone-code"></div><div><h3>Connect a phone</h3><p>Open your phone’s camera, point it at this code, and tap the link.</p><p id="phone-note" role="status"></p><p class="small">Then your phone can change channels and send photos and videos here. They go straight from the phone to this TV, and no website keeps a copy. Keep Family TV open while they arrive.</p><button type="button" id="phone-forget" class="plain">Make a new code and disconnect all phones</button></div></div>
@@ -835,6 +836,9 @@ const PLACE='family-tv-back',calm=20e3
 function canRestart(now=Date.now()){if(newer&&hurry&&(!list.length||stored))return true;if(window.smoothTV?.busy)return false;return newer&&now-used>calm&&now-started>calm&&!hold&&!document.querySelector('dialog[open]')&&(!list.length||stored)&&!(typeof phoneBusy==='function'&&phoneBusy())&&(s.hidden||!powered||isScene()||v.hidden||!inFolder()&&now-used>9*calm)}
 function restart(){newer=false;try{const c=current();sessionStorage.setItem(PLACE,JSON.stringify({menu:s.hidden,at:demo()?demoTV.home:at,n:isScene()?0:place.get(c)||0,off:!powered,quiet:v.muted,nap}))}catch{return}location.reload()}
 setInterval(()=>{if(canRestart())restart()},1000)
+// Asked for by the phone link when this page has stopped answering. At most twice an hour, and never in the middle of something
+window.restartTV=()=>{let last=0;try{last=+localStorage.getItem('family-tv-restarted')||0}catch{}if(Date.now()-last<18e5||!(!list.length||stored)||window.smoothTV?.busy||tvGames.on||document.querySelector('dialog[open]')||!s.hidden&&powered&&!isScene()&&!v.hidden)return;try{localStorage.setItem('family-tv-restarted',Date.now())}catch{}restart()}
+$('restart-app').onclick=()=>restart()
 // Notes where the TV is. If the app goes away while it was still on the screen, that was a crash: next time it goes back to the same place, and the phone's Adjust says how often it happened
 // Kept in a small database of its own that writes to disk right away. Ordinary settings can still be on their way to disk when the app goes down
 let crashes={n:0,last:0,what:''},fell=null,traced='',tracedAt=0
