@@ -6,13 +6,14 @@ let tv=null,line=null,state=null,trying=false,pages='remote',picked=[],batches=[
 const read=()=>{const p=new URLSearchParams(location.hash.slice(1)),id=p.get('tv'),key=p.get('key');if(/^familytv-[0-9a-f]{24}$/.test(id||'')&&/^[0-9a-f]{32}$/.test(key||''))return {id,key};try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}}
 const HELP={
  none:['No TV yet','On the TV, open Family TV and tap Remote. Then point your phone’s camera at the code and tap the link.'],
- 'tv-off':['The TV isn’t answering','Make sure Family TV is open on the tablet and the tablet is online. If it still won’t connect, scan the code on the TV again.'],
+ finding:['Finding the TV…','It connects by itself, so you don’t have to do anything. Family TV has to be open on the TV.'],
+ 'tv-off':['The TV isn’t answering','Make sure Family TV is open on the TV and its Wi-Fi is on. This phone keeps trying by itself. If it still won’t connect, scan the code on the TV again.'],
  offline:['No connection','Check that this phone is on the internet, then try again.'],
- blocked:['The phone found the TV but couldn’t reach it','Put the phone and the TV on the same home Wi-Fi. Guest Wi-Fi and VPNs often block this.'],
+ blocked:['The TV answered but can’t be reached','Put the phone and the TV on the same home Wi-Fi. Guest Wi-Fi and VPNs often block this.'],
  no:['This code is out of date','Scan the code on the TV again.']}
 // A real iPhone switch inside each main button gives the little tick, so those are labels. This turns either kind off and on
 const block=(e,x)=>{const i=e.tagName==='LABEL'?e.querySelector('input'):e;i.disabled=x;e.classList.toggle('off',x)},label=(e,t)=>e.querySelector('input').setAttribute('aria-label',t),onTap=(e,f)=>{if(e.tagName==='LABEL')e.querySelector('input').onchange=f;else e.onclick=f}
-function help(why){$('help').hidden=!why;$('isTV').hidden=why!=='none';document.body.classList.toggle('unpaired',why==='none');if(why){[$('helpTitle').textContent,$('helpText').textContent]=HELP[why];$('retry').hidden=why==='none'||why==='no'}}
+function help(why){$('help').hidden=!why;$('isTV').hidden=why!=='none';document.body.classList.toggle('unpaired',why==='none');if(why){[$('helpTitle').textContent,$('helpText').textContent]=HELP[why];$('retry').hidden=why==='none'||why==='no'||why==='finding'}}
 function paint(){
  const on=!!line?.ok;$('statusText').textContent=on?'Connected':trying?'Connecting to the TV…':'Not connected';$('status').classList.toggle('demo',on)
  document.body.classList.toggle('live',on);for(const b of document.querySelectorAll('#power,[data-do],[data-nap]'))block(b,!on)
@@ -93,18 +94,20 @@ window.lookPicker=lookPicker;lookPicker($('askLook'),x=>askLook=x);lookPicker($(
 const say=(d,value)=>line?.ok&&line.say({t:'do',do:d,value})
 jog.turn=(k,n)=>state?.steer?say('steer',{turn:n}):say(k,n);jog.side=d=>{if(!state?.steer)return false;say('steer',{go:d<0?'left':'right'});return true}
 window.phoneLink={do:say,files:n=>files(n),page,closeAdjust:()=>{$('adjLight').open=false},songsFor(id){songsFor=id;choosing=Date.now();$('songs').click()},send:o=>line?.ok&&line.say(o),drop:()=>line?.end(),get state(){return state},get ok(){return !!line?.ok}}
+// It keeps ringing by itself. Only after a minute and a half without the TV does it ask for help
+let lostAt=0;const PATIENCE=window.FAMILY_TV_PATIENCE??90e3
 async function connect(){
  clearTimeout(retryTimer)
  if(line||trying)return
  tv=read();if(!tv){help('none');paint();return}
- trying=true;help();paint();let l
- try{l=await familyLink.call(tv.id)}catch(e){trying=false;help(HELP[e.message]?e.message:'offline');paint();if(!document.hidden)retryTimer=setTimeout(connect,8000);return}
+ trying=true;if(lostAt&&$('help').hidden)help('finding');else if(!lostAt)help();paint();let l
+ try{l=await familyLink.call(tv.id)}catch(e){trying=false;lostAt||=Date.now();const why=HELP[e.message]?e.message:'offline';help(why!=='offline'&&Date.now()-lostAt<PATIENCE?'finding':why);paint();if(!document.hidden)retryTimer=setTimeout(connect,1500);return}
  line=l
- l.onclose=()=>{const was=l.ok;line=null;trying=false;$('adjLight').open=false;fixing=null;for(const f of waits.values())f({t:'gone'});waits.clear();paint();window.phoneAlbums?.lost();window.shell?.lost();window.phoneSave?.lost();draw();if(l.refused)help('no');else if(!document.hidden)retryTimer=setTimeout(connect,was?800:8000)}
+ l.onclose=()=>{const was=l.ok;line=null;trying=false;$('adjLight').open=false;fixing=null;for(const f of waits.values())f({t:'gone'});waits.clear();paint();window.phoneAlbums?.lost();window.shell?.lost();window.phoneSave?.lost();draw();if(l.refused)help('no');else if(!document.hidden){lostAt||=Date.now();help('finding');retryTimer=setTimeout(connect,was?800:3000)}}
  l.onbytes=b=>window.phoneSave?.bytes(b)
  l.onwords=o=>{
   if(o.t==='no'){l.refused=true;l.end();return}
-  if(o.t==='welcome'){l.ok=true;trying=false;try{localStorage.setItem(KEY,JSON.stringify(tv))}catch{}help();paint();pump()}
+  if(o.t==='welcome'){l.ok=true;trying=false;lostAt=0;try{localStorage.setItem(KEY,JSON.stringify(tv))}catch{}help();paint();pump()}
   if(o.t==='state'){state=o;paint();window.phoneAlbums?.paint()}else if(!window.shell?.match(o)&&!window.phoneSave?.hear(o)&&!window.shell?.hear(o))window.phoneAlbums?.hear(o)
   if(o.t==='folk')heardCut(o)
   if(o.t==='placed'){const f=waits.get(o.id);waits.delete(o.id);f?.(o)}
@@ -279,7 +282,7 @@ $('dailyClear').onclick=()=>setTimes({wakeAt:'',sleepAt:''})
 $('tvUpdate').onclick=()=>{if(batches.some(b=>!b.stop&&b.items.some(i=>!i.done||i.done==='got')))return $('tvUpdateNote').textContent='Wait until your photos have been sent.';asked=Date.now();$('tvUpdateNote').textContent='Looking for an update…';say('update');setTimeout(()=>{paint()},26e3);setTimeout(()=>asked=0,60e3)}
 for(const b of $('naps').children)b.onclick=()=>say('sleep',Number(b.dataset.nap))
 onTap($('power'),()=>say('power'));jog.press=()=>say(state?.steer?'choose':'pause');$('retry').onclick=connect
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)connect()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!line)lostAt=lostAt?Date.now():0;connect()}})
 addEventListener('online',connect);addEventListener('hashchange',()=>{line?.end();connect()})
 addEventListener('beforeunload',e=>{if(batches.some(b=>!b.stop&&b.items.some(i=>!i.done||i.done==='got')))e.preventDefault()})
 // Looks for a newer version when the app opens or comes back, and switches to it unless something is being sent

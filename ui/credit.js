@@ -47,7 +47,7 @@ let url='',turn=0
 async function paint(){
  const f=musicTV.file,on=f&&!s.hidden&&powered&&flag('credit')
  // A moment to read the file first, so the cover and the right name come up together
- if(on){learn(f);const k=musicTV.songKey(f);if(waitFor!==k){waitFor=k;since=Date.now()}if(!done.has(k)&&Date.now()-since<1500)return}
+ if(on){learn(f);const k=musicTV.songKey(f);if(waitFor!==k){waitFor=k;since=Date.now();$('credit').classList.remove('on')}if(!done.has(k)&&Date.now()-since<1500)return}
  const o=on?of(f):null,art=on?artOf(f):null,t=on?[musicTV.songKey(f),o.title,o.by,!!art].join('|'):'';if(t===last)return;last=t;clearTimeout(hide);const mine=++turn,e=$('credit');if(!on){e.classList.remove('on');e.replaceChildren();return}
  const i=new Image();i.alt='';let made='';if(art){made=typeof art==='string'?'':URL.createObjectURL(art);i.src=made||art;try{await i.decode()}catch{if(made)URL.revokeObjectURL(made);made='';i.removeAttribute('src')}}if(mine!==turn){if(made)URL.revokeObjectURL(made);return}
  const a=document.createElement('strong'),b=document.createElement('span');a.textContent=o.title;b.textContent=o.by;b.hidden=!o.by;let c=i;if(!i.getAttribute('src')){c=document.createElement('i');c.className='record'}else i.className='cover';e.replaceChildren(c,a,b);if(url)URL.revokeObjectURL(url);url=made
