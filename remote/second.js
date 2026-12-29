@@ -1,4 +1,4 @@
-// The second way for a phone and a TV to find each other, so the remote doesn't hang on one free service. Lee said yes to it on Dec 29, 2026.
+// The second way for a phone and a TV to find each other, so the remote doesn't hang on one free service. Approved by the owner on Dec 29, 2026.
 // Supabase Realtime only passes notes between the two. The notes are locked with the code the phone scanned from the TV, so Supabase can't read them,
 // and nothing is stored there. It does see the home's internet address. Photos, songs and buttons never go through it: they go straight from phone to TV.
 (()=>{
