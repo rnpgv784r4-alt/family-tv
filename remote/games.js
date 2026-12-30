@@ -9,7 +9,7 @@ const GO={up:'m12 4 8 14H4z',down:'M12 20 4 6h16z',left:'M4 12 18 4v16z',right:'
 const ctl=$('pad5');ctl.innerHTML='<header><button type="button" id="padQuit" class="brown">Quit</button><strong id="padName"></strong><button type="button" id="padPause" class="brown">Pause</button><button type="button" id="padTurn" class="brown" aria-label="Turn the controller sideways">Turn</button><button type="button" id="padLine" class="brown" aria-label="Line up the buttons with the frame" hidden>Line up</button></header>'+
  '<div id="padCross" class="cross">'+Object.keys(GO).map(k=>'<div class="arm '+k+'" data-k="'+k+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+GO[k]+'"/></svg><span></span></div>').join('')+'<b class="plus"></b><b class="plus tall"></b><input type="checkbox" switch class="feel" tabindex="-1" aria-hidden="true"></div><div id="crossSay" aria-hidden="true"></div>'+
  '<div id="padTrack"><svg class="sight" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 1v12M20 27v12M1 20h12M27 20h12"/></svg><span></span><i id="padDot" hidden></i><input type="checkbox" switch class="feel" tabindex="-1" aria-hidden="true"></div>'+
- '<div id="padAB">'+['b','a'].map(k=>'<div class="round" data-k="'+k+'"><b>'+k.toUpperCase()+'</b><span></span><input type="checkbox" switch class="feel" tabindex="-1" aria-hidden="true"></div>').join('')+'</div><p id="padSay" role="status"></p><p id="padLock" hidden>Lock your phone’s rotation to use the frame. Then hold it sideways and tap Turn.</p>'
+ '<div id="padAB">'+['b','a'].map(k=>'<div class="round" data-k="'+k+'"><b>'+k.toUpperCase()+'</b><span></span><input type="checkbox" switch class="feel" tabindex="-1" aria-hidden="true"></div>').join('')+'</div><p id="padSay" role="status"></p>'
 let game=null,shown=false,turned=false,wide=false,put=false,asked=0
 const send=o=>link.send({t:'pad',...o})
 
@@ -50,14 +50,18 @@ const frame={on:true,by:0,bx:0};try{Object.assign(frame,JSON.parse(localStorage.
 const fitsFrame=()=>Math.min(screen.width,screen.height)===402&&Math.max(screen.width,screen.height)===874
 const keepFrame=()=>{try{localStorage.setItem('family-tv-frame',JSON.stringify(frame))}catch{}fit()}
 const nudge=document.createElement('div');nudge.id='padNudge';nudge.hidden=true;nudge.innerHTML='<p>Move the buttons until they sit in the openings.</p>'+[['up',0,-2],['down',0,2],['left',-2,0],['right',2,0]].map(([n,x,y])=>'<button type="button" class="brown" data-x="'+x+'" data-y="'+y+'" aria-label="Move the buttons '+n+'">'+n[0].toUpperCase()+n.slice(1)+'</button>').join('')+'<button type="button" class="brown" id="nudgeOff">No frame</button><button type="button" class="brass" id="nudgeDone">Done</button>';ctl.append(nudge)
-for(const b of nudge.querySelectorAll('[data-x]'))b.onclick=()=>{const lim=(n,m)=>Math.max(-m,Math.min(m,n)),x=+b.dataset.x,y=+b.dataset.y,[a,c]=turned?[-y,x]:[x,y];frame.bx=lim(frame.bx+a,14);frame.by=lim(frame.by+c,90);keepFrame()}
+for(const b of nudge.querySelectorAll('[data-x]'))b.onclick=()=>{const lim=(n,m)=>Math.max(-m,Math.min(m,n)),x=+b.dataset.x,y=+b.dataset.y,[a,c]=ctl.classList.contains('flip')?[y,-x]:wide?[-y,x]:[x,y];frame.bx=lim(frame.bx+a,14);frame.by=lim(frame.by+c,90);keepFrame()}
 $('nudgeDone').onclick=()=>{nudge.hidden=true};$('nudgeOff').onclick=()=>{frame.on=$('frameOn').checked=false;keepFrame()}
 $('frameRow').hidden=!fitsFrame();$('frameOn').checked=frame.on;$('frameOn').onchange=()=>{frame.on=$('frameOn').checked;keepFrame()}
-function fit(){const land=innerWidth>innerHeight,mine=frame.on&&fitsFrame(),framed=mine&&!land;if(land)turned=false;if(!framed)nudge.hidden=true
- ctl.classList.toggle('framed',framed);ctl.classList.toggle('side',framed&&turned)
- // Added to the Home Screen, the page starts at the top of the glass. In the browser it starts under the clock, 62 points down
- if(framed){const top=parseFloat(getComputedStyle(ctl).getPropertyValue('--glass'))||0;ctl.style.setProperty('--along',(frame.bx||0)+'px');ctl.style.setProperty('--lift',(frame.by-(top>0||innerHeight>=874?0:62))+'px')}
- wide=land||turned;ctl.classList.toggle('wide',wide&&!framed);ctl.classList.toggle('turned',turned&&!framed);$('padLine').hidden=!framed;$('padLock').hidden=!(mine&&land);$('padTurn').hidden=land;$('padTurn').setAttribute('aria-label',turned?'Turn the controller upright':'Turn the controller sideways')}
+// In the frame the openings stay where they are on the glass. Turn the phone, and every button is drawn at the same spot of the glass again, now the right way up:
+// slide the arrows up first, and they are under the left thumb with A and B under the right. Nothing to tap or to lock
+const topLeft=()=>typeof orientation==='number'?orientation!==-90:screen.orientation?.type!=='landscape-secondary'
+function fit(){const land=innerWidth>innerHeight,framed=frame.on&&fitsFrame();if(land)turned=false;if(!framed)nudge.hidden=true
+ for(const [n,on] of [['framed',framed],['side',framed&&turned],['land',framed&&land],['flip',framed&&land&&!topLeft()]])ctl.classList.toggle(n,on)
+ // Added to the Home Screen, the page starts at the top of the glass. In the browser it starts under the clock, 62 points down, or lying down under the browser's bar
+ if(framed){const top=parseFloat(getComputedStyle(ctl).getPropertyValue('--glass'))||0,s=(n,x)=>ctl.style.setProperty(n,x+'px');s('--along',land?0:frame.bx||0);s('--lift',land?0:frame.by-(top>0||innerHeight>=874?0:62));const d=ctl.classList.contains('flip')?-1:1;s('--over',land?frame.by*d:0);s('--drop',land?-(frame.bx||0)*d-Math.max(0,402-innerHeight):0)}
+ wide=land||turned;ctl.classList.toggle('wide',wide&&!framed);ctl.classList.toggle('turned',turned&&!framed);$('padLine').hidden=!framed;$('padTurn').hidden=land;$('padTurn').setAttribute('aria-label',turned?'Turn the controller upright':'Turn the controller sideways')}
+addEventListener('orientationchange',()=>setTimeout(fit,60))
 $('padLine').onclick=()=>{send({off:1});nudge.hidden=!nudge.hidden}
 addEventListener('resize',()=>{send({off:1});fit()});$('padTurn').onclick=()=>{send({off:1});turned=!turned;fit()}
 $('padQuit').onclick=()=>{put=true;link.do('gameQuit');ctl.hidden=true;shown=false};$('padPause').onclick=()=>{send({k:'pause',d:1})}

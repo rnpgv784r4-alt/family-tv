@@ -193,5 +193,15 @@ details.inner{border:1px solid #6e573766;border-radius:10px;background:#1c1a18;p
 #padNudge{z-index:4;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:12px;background:#171615;padding:14px}
 #padNudge p{width:100%;margin:0 0 4px;text-align:center;font-size:16px}
 #padNudge button{min-height:50px;padding:0 20px}
-#padLock{position:absolute;inset:0;z-index:5;margin:0;display:grid;place-items:center;padding:30px;text-align:center;font-size:20px;font-weight:700;background:#171615}
+.land header{position:absolute;left:0;top:0;width:122px;height:100%;padding:12px 6px 12px 64px;flex-direction:column;border-bottom:0;border-right:3px solid #d5a13f}
+.land header button{width:100%;min-height:0;padding:0;font-size:12.500px}
+.land .cross{left:calc(186px + var(--over));top:calc(204px + var(--drop))}
+.land #padAB{left:calc(484px + var(--over));top:calc(15px + var(--drop));width:182px;height:161px}
+.land .round[data-k=a]{left:0;right:auto;top:0}.land .round[data-k=b]{left:auto;right:0;bottom:0}
+.land #padTrack,.land #padNudge{left:calc(180px + var(--over));top:calc(16px + var(--drop));width:288px;height:164px;min-height:0}
+.flip header{left:auto;right:0;padding:12px 64px 12px 6px;border-right:0;border-left:3px solid #d5a13f}
+.flip .cross{left:calc(508px + var(--over));top:calc(18px + var(--drop))}
+.flip #padAB{left:calc(208px + var(--over));top:calc(226px + var(--drop))}
+.flip .round[data-k=a]{left:auto;right:0;top:auto;bottom:0}.flip .round[data-k=b]{left:0;right:auto;top:0;bottom:auto}
+.flip #padTrack,.flip #padNudge{left:calc(406px + var(--over));top:calc(222px + var(--drop))}
 .cartBox{margin-top:6px}#gameList .cartBox button{border-radius:12px;min-height:48px;text-align:center;font-weight:800}#gameList .cartBox .brass{background:linear-gradient(#e8ce93,#c6a064);color:#241a10}#gameList .cartBox .brown{background:linear-gradient(#3b3330,#231e1c);color:#fbe3b8}
