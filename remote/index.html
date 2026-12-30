@@ -47,6 +47,7 @@
   <label class="key" id="kick" hidden><input type="checkbox" switch role="button" aria-label="Play on the big TV"><svg class="icon"><use href="#i-kick"/></svg></label><label class="key " id="power" ><input type="checkbox" switch role="button" aria-label="Picture on or off"><svg class="icon"><use href="#i-power"/></svg></label></header>
  <div class="pair-banner" id="help" hidden><div><strong id="helpTitle"></strong><p id="helpText"></p></div><span class="helpKeys"><button type="button" class="brass" id="farGo" hidden>Use the internet line</button><button type="button" class="brass" id="retry">Try again</button></span></div>
  <p id="farNote" class="farNote" role="status" hidden>Internet line: buttons only. No little picture, photos or Adjust until this phone is on the TV’s Wi-Fi.</p>
+ <button type="button" class="brass full" id="soloPlay">Play games on this phone</button>
  <a class="brown full back" id="isTV" href="../" hidden>This is the TV. Go back to Family TV</a>
 
  <section id="remotePage" class="plate" aria-label="Remote">
@@ -72,7 +73,7 @@
  </section>
 
  <section id="gamesPage" class="page" aria-label="Games" hidden>
-  <p class="help">Pick a game to play on the TV.</p><p class="help" id="gameNote" role="status"></p><p class="help" id="gameOld" hidden>The TV needs its update first. Tap Settings, About and updates, then Update the TV now.</p><button type="button" class="brass full" id="gameBack" hidden>Back to the controller</button><div id="gameList"></div><label class="switch" id="tuneRow" hidden><input type="checkbox" id="tuneOn"><span>Music in the games</span></label><label class="switch" id="frameRow" hidden><input type="checkbox" id="frameOn"><span>My phone is in the printed game frame</span></label>
+  <button type="button" class="brown full" id="soloBack">Connect to a TV instead</button><div class="two" id="playOn" role="group" aria-label="Where to play"><button type="button" class="brown" data-on="tv">On the TV</button><button type="button" class="brown" data-on="phone">On this phone</button></div><p class="help" id="gameHelp">Pick a game to play on the TV.</p><p class="help" id="gameNote" role="status"></p><p class="help" id="gameOld" hidden>The TV needs its update first. Tap Settings, About and updates, then Update the TV now.</p><button type="button" class="brass full" id="gameBack" hidden>Back to the controller</button><div id="gameList"></div><label class="switch" id="tuneRow" hidden><input type="checkbox" id="tuneOn"><span>Music in the games</span></label><label class="switch" id="frameRow" hidden><input type="checkbox" id="frameOn"><span>My phone is in the printed game frame</span></label>
  </section>
 
  <section id="photosPage" class="page" aria-label="Library" hidden>

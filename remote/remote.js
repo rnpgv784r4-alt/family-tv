@@ -295,7 +295,7 @@ function queue(name,list,into,tune){
  else batches.unshift({id:familyLink.secret(8),name,into,look:askLook,skipped:list.length-items.length,items})
  draw();if(line?.ok)pump();else connect()
 }
-function page(p){pages=p;for(const n of ['remote','channels','games','photos','settings'])$(n+'Page').hidden=n!==p;document.querySelector('main').dataset.pageNow=p;$('pageName').hidden=p==='remote';$('tvName').hidden=p!=='remote';$('pageName').textContent={channels:'Channels',games:'Games',photos:'Library',settings:'Settings'}[p]||'';window.shell?.page(p);for(const b of document.querySelectorAll('[data-page]'))b.dataset.page===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0)}
+function page(p){pages=p;for(const n of ['remote','channels','games','photos','settings'])$(n+'Page').hidden=n!==p;document.querySelector('main').dataset.pageNow=p;$('pageName').hidden=p==='remote';$('tvName').hidden=p!=='remote';$('pageName').textContent={channels:'Channels',games:'Games',photos:'Library',settings:'Settings'}[p]||'';window.shell?.page(p);if(p==='games')window.phoneGames?.paint(state,!!line?.ok);for(const b of document.querySelectorAll('[data-page]'))b.dataset.page===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0)}
 for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>page(b.dataset.page)
 for(const b of document.querySelectorAll('[data-do]'))onTap(b,()=>{const x=state?.steer&&{next:['steer',{go:'up'}],previous:['steer',{go:'down'}],pause:['choose']}[b.dataset.do];if(x){jog.tick();return say(...x)}window.shell?.pressed(b.dataset.do);say(b.dataset.do)})
 $('dailyClear').onclick=()=>setTimes({wakeAt:'',sleepAt:''})

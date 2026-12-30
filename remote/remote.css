@@ -212,3 +212,20 @@ details.inner{border:1px solid #6e573766;border-radius:10px;background:#1c1a18;p
 .song .turn{display:flex;align-items:center;gap:10px;min-height:48px;font-size:16px;font-weight:700;padding:0 6px}.song .turn[hidden]{display:none}.song .turn input{width:26px;height:26px;margin:0;flex:none;accent-color:#d5a13f}.song>.turn{grid-column:1/-1}.song.resting>strong,.song.resting .by,.song.resting select{opacity:.5}
 
 .song .thumb{width:60px;height:60px;padding:0;border:1px solid #6b5636;border-radius:8px;background:#16130f center/cover;color:#b99a62;display:grid;place-items:center;align-self:center}.song .thumb .icon{width:26px;height:26px}.song .thumb.has .icon{display:none}.song .title{display:flex;align-items:center;gap:2px;min-width:0}.song .title strong{min-width:0}.song .pen{flex:none;width:44px;height:44px;padding:11px;border:0;background:none;color:#d5a13f}.song .pen svg{width:22px;height:22px;display:block}.song .name{width:100%;min-height:48px;font-size:17px;font-weight:700}.song.resting .title strong,.song.resting .thumb{opacity:.5}
+
+/* Games on the phone itself: the picture stands where the track pad is, and sliding on it steers */
+#playOn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}#playOn button{min-height:48px}#playOn [aria-pressed=true]{box-shadow:0 0 0 2px #ffb344,0 3px 6px #000a;color:#ffd58a}
+#padView{grid-area:track;place-self:center;position:relative;z-index:1;overflow:hidden;pointer-events:none;border-radius:10px;background:#0d1220;box-shadow:0 0 0 2px #15110f,0 0 0 3px #57422a}#padView[hidden]{display:none}#padView iframe{position:absolute;left:0;top:0;width:1024px;height:600px;border:0;transform-origin:0 0;transform:scale(var(--k,.3))}
+.mine:not(.framed) #padTrack .sight,.mine:not(.framed) #padTrack>span{visibility:hidden}
+/* The frame held upright. Arrows in the big opening for the TV; A and B in their own round ones */
+.framed:not(.side):not(.land) .cross{left:calc(18px + var(--along));top:calc(500px + var(--lift))}
+.framed:not(.side):not(.land) #padAB{left:calc(226px + var(--along));top:calc(578px + var(--lift));width:161px;height:193px}
+.framed:not(.side):not(.land) .round[data-k=a]{left:auto;right:0;top:auto;bottom:0}.framed:not(.side):not(.land) .round[data-k=b]{left:0;right:auto;top:0;bottom:auto}
+.framed:not(.side):not(.land) #padTrack{left:calc(236px + var(--along));top:calc(180px + var(--lift));width:150px;height:288px;border-radius:36px}
+/* With the picture in the big opening, the arrows move up to the arrow opening */
+.framed.mine:not(.side):not(.land) .cross{top:calc(186px + var(--lift))}
+.framed #padView{position:absolute;margin:0;border-radius:4px;box-shadow:none}
+.framed:not(.side):not(.land) #padView{left:calc(15px + var(--along));top:calc(471px + var(--lift))}
+.side #padView{left:0;top:0;transform-origin:0 0;transform:translate(calc(184px + var(--along)),calc(446px + var(--lift))) rotate(90deg)}
+.land #padView{left:calc(446px + var(--over));top:calc(218px + var(--drop))}.flip #padView{left:calc(138px + var(--over));top:calc(14px + var(--drop))}
+#soloPlay,#soloBack{display:none}.unpaired:not(.solo) #soloPlay{display:block;margin-top:14px}.unpaired.solo #soloBack{display:block;margin-bottom:14px}.unpaired.solo #gamesPage:not([hidden]){display:block}.unpaired.solo #help,.unpaired.solo #isTV,.unpaired.solo #playOn{display:none}

@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><!-- The games, on the phone itself. The controller page (remote/games.js) opens this inside itself. It contacts nothing outside --><meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Family TV games</title>
+<style>@font-face{font-family:"DM Sans";src:url("ui/DMSans_400Regular.ttf") format("truetype");font-weight:400}@font-face{font-family:"DM Sans";src:url("ui/DMSans_700Bold.ttf") format("truetype");font-weight:700}html,body{margin:0;height:100%;overflow:hidden;background:#0d1220;font-family:"DM Sans",sans-serif}</style></head><body>
+<script>
+// What the games expect around them on the TV. Here there are no photos and no channels, just the games
+var v={muted:false},loud=100,list=[],s={hidden:true},at=0,nap=0;function $(id){return document.getElementById(id)}function message(){}function startChannel(){}
+</script>
+<script src="ui/games-music.js"></script><script src="ui/games-more.js"></script><script src="ui/games-carts.js"></script><script src="ui/games-look.js"></script><script src="ui/games.js"></script></body></html>

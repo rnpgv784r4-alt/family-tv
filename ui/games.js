@@ -219,7 +219,7 @@ addEventListener('keyup',e=>{const k={ArrowLeft:'left',ArrowRight:'right',ArrowU
 let leaveT;const showLeave=()=>{used=Date.now();leave.hidden=false;clearTimeout(leaveT);leaveT=setTimeout(()=>leave.hidden=true,5000)}
 room.addEventListener('pointerdown',showLeave,true);leave.onclick=e=>{e.stopPropagation();close()}
 let ear=()=>{};let told='';function tell(){const x=JSON.stringify(api.state);if(x!==told){told=x;ear()}}
-const api={band,get on(){return on()},get note(){return trouble},get level(){return level()},get sound(){const w=game===SNOW?w_():null;return w?.tvAudio?{ctx:w.tvAudio,node:w.tvRaw}:game&&!w&&ac?{ctx:ac,node:raw}:null},open,close,key,pad,free:let_,set onchange(f){ear=f},
+const api={band,get on(){return on()},get note(){return trouble},get level(){return level()},get sound(){const w=game===SNOW?w_():null;return w?.tvAudio?{ctx:w.tvAudio,node:w.tvRaw}:game&&!w&&ac?{ctx:ac,node:raw}:null},open,close,key,pad,wake(){audio();try{w_()?.tvAudio?.resume()}catch{}},free:let_,set onchange(f){ear=f},
  carts,get list(){return every().map(x=>({id:x.id,name:x.name,how:x.how,best:best[x.id],unit:x.unit,...(x.own?{own:1}:{})}))},
  get state(){return game?{id:game.id,name:game.name,busy:phase==='load',keys:keys(),pad:padNow(),cross:game.cross||(game===SNOW?'Steer':''),pause:canPause(),paused:game===SNOW?snowNow()?.state==='pause':paused}:null},
  // For the tests

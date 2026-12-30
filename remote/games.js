@@ -11,7 +11,14 @@ const ctl=$('pad5');ctl.innerHTML='<header><button type="button" id="padQuit" cl
  '<div id="padTrack"><svg class="sight" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 1v12M20 27v12M1 20h12M27 20h12"/></svg><span></span><i id="padDot" hidden></i><input type="checkbox" switch class="feel" tabindex="-1" aria-hidden="true"></div>'+
  '<div id="padAB">'+['b','a'].map(k=>'<div class="round" data-k="'+k+'"><b>'+k.toUpperCase()+'</b><span></span><input type="checkbox" switch class="feel" tabindex="-1" aria-hidden="true"></div>').join('')+'</div><p id="padSay" role="status"></p>'
 let game=null,shown=false,turned=false,wide=false,put=false,asked=0
-const send=o=>link.send({t:'pad',...o})
+// Where the games run: on the TV, or on this phone all by itself. On the phone they need no TV and no Wi-Fi line, and the picture stands in the middle of the controller
+const PLAY='family-tv-play';let mine=false;try{mine=localStorage.getItem(PLAY)==='phone'}catch{}
+const box5=document.createElement('div');box5.id='padView';box5.hidden=true;ctl.append(box5);let pocket=null,last5=[null,false];const own=()=>{try{return mine&&pocket?.contentWindow?.tvGames||null}catch{return null}}
+function ready5(){if(pocket||!mine)return;pocket=document.createElement('iframe');pocket.title='The game';pocket.allow='autoplay';pocket.tabIndex=-1;pocket.src='../pocket.html';pocket.onload=()=>{const g=pocket.contentWindow.tvGames;if(g){g.onchange=()=>paint(...last5);paint(...last5)}};box5.append(pocket)}
+const send=o=>{const g=own();if(!mine)return link.send({t:'pad',...o});if(!g)return;if(typeof o.k==='string')g.key(o.k,!!o.d);else if(o.off)g.free(document.hidden);else g.pad(o)}
+const tell5=(d,x)=>{const g=own();if(!mine)return link.do(d,x);if(!g)return;if(d==='game'){show(true);g.wake();g.open(x)}else if(d==='gameQuit')g.close();else if(d==='gameMusic')g.band.wanted=!!x;paint(...last5)}
+// An iPhone only lets sound start while a finger is lifted from the glass
+for(const n of ['touchend','click'])ctl.addEventListener(n,()=>{if(mine&&own()?.on)own().wake()},{capture:true,passive:true})
 
 // The feel, without any sound: the owner wants the tick in the finger but no click from the controller. Android buzzes on command. An iPhone ticks only while a finger works a real switch, so an invisible one lies under the finger
 // and hops to its other side at each click (see jog.js)
@@ -70,14 +77,17 @@ if(frame.on&&frame.side&&fitsFrame())turned=true;$('frameRow').hidden=!fitsFrame
 // the frame is made for lying down, camera end to the left: arrows under the left thumb, A and B under the right. With the phone's rotation locked, Turn does the same, and stays that way
 const topLeft=()=>typeof orientation==='number'?orientation!==-90:screen.orientation?.type!=='landscape-secondary'
 function fit(){const land=innerWidth>innerHeight,framed=frame.on&&fitsFrame();turned=!land&&(turned||framed&&!!frame.side);if(!framed)nudge.hidden=true
- for(const [n,on] of [['framed',framed],['side',framed&&turned],['land',framed&&land],['flip',framed&&land&&!topLeft()]])ctl.classList.toggle(n,on)
+ for(const [n,on] of [['framed',framed],['side',framed&&turned],['land',framed&&land],['flip',framed&&land&&!topLeft()],['mine',mine]])ctl.classList.toggle(n,on)
  // Added to the Home Screen, the page starts at the top of the glass. In the browser it starts under the clock, 62 points down, or lying down under the browser's bar
  if(framed){const top=parseFloat(getComputedStyle(ctl).getPropertyValue('--glass'))||0,s=(n,x)=>ctl.style.setProperty(n,x+'px');s('--along',land?0:frame.bx||0);s('--lift',land?0:frame.by-(top>0||innerHeight>=874?0:62));const d=ctl.classList.contains('flip')?-1:1;s('--over',land?frame.by*d:0);s('--drop',land?-(frame.bx||0)*d-Math.max(0,402-innerHeight):0)}
- wide=land||turned;ctl.classList.toggle('wide',wide&&!framed);ctl.classList.toggle('turned',turned&&!framed);$('padLine').hidden=!framed;$('padTurn').hidden=land;$('padTurn').setAttribute('aria-label',turned?'Turn the controller upright':'Turn the controller sideways')}
+ wide=land||turned;ctl.classList.toggle('wide',wide&&!framed);ctl.classList.toggle('turned',turned&&!framed);$('padLine').hidden=!framed;$('padTurn').hidden=land;$('padTurn').setAttribute('aria-label',turned?'Turn the controller upright':'Turn the controller sideways');view5()}
+// The game's own screen is always 1024 by 600, made smaller to fit. In the frame it stands in the big opening
+function view5(){box5.hidden=!mine;if(!mine)return;const framed=ctl.classList.contains('framed'),t=$('padTrack'),w=framed?ctl.classList.contains('land')||ctl.classList.contains('side')?290:212:Math.min(t.clientWidth,t.clientHeight*1024/600);if(!w)return;box5.style.width=w+'px';box5.style.height=w*600/1024+'px';box5.style.setProperty('--k',w/1024)}
+new ResizeObserver(()=>view5()).observe($('padTrack'))
 addEventListener('orientationchange',()=>setTimeout(fit,60))
 $('padLine').onclick=()=>{send({off:1});nudge.hidden=!nudge.hidden}
 addEventListener('resize',()=>{send({off:1});fit()});$('padTurn').onclick=()=>{send({off:1});turned=!turned;frame.side=turned;keepFrame()}
-$('padQuit').onclick=()=>{put=true;link.do('gameQuit');show(false)};$('padPause').onclick=()=>{send({k:'pause',d:1})}
+$('padQuit').onclick=()=>{put=true;tell5('gameQuit');show(false)};$('padPause').onclick=()=>{send({k:'pause',d:1})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&shown){fingers=0;letGoAll();send({off:1})}else awake()})
 let lock=null;async function awake(){try{if(shown&&!lock&&!document.hidden){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}}catch{lock=null}}
 // When a press ends the game, the controller goes away under the finger. Lifting it must not press a button of the page below
@@ -90,8 +100,8 @@ let cartDone=null;const cartPick=document.createElement('input');cartPick.type='
 let cartNews='';const cartSay=t=>{cartNews=t;const e=$('cartNote');if(e)e.textContent=t}
 function cartBox(own){
  const d=document.createElement('details');d.className='inner cartBox';d.innerHTML='<summary>Add Atari 2600 games</summary><div class="in"><p class="help">Atari 2600 game files end in .bin or .a26. Unzip them first. Only add games you’re allowed to use. In a game, B is Start; hold B for Select. Games made for the twist knob controller won’t work.</p><button type="button" class="brass full" id="addCart">Add a game file</button><p class="help" id="cartNote" role="status"></p><div></div></div>'
- d.querySelector('#cartNote').textContent=cartNews;d.open=cartBox.open||false;d.ontoggle=()=>cartBox.open=d.open;d.querySelector('#addCart').onclick=()=>{if(link.far)return cartSay('The phone needs the direct line to the TV for this. Join the same Wi-Fi as the TV, then try again.');if(link.ok)cartPick.click()}
- const box=d.querySelector('.in>div');for(const g of own){const p=document.createElement('div');p.className='rule-row';const n=document.createElement('strong'),b=document.createElement('button');n.textContent=g.name;b.type='button';b.className='brown';b.textContent='Remove';b.setAttribute('aria-label','Remove '+g.name);b.onclick=()=>{if(b.dataset.sure){link.send({t:'cart',off:g.id});return}b.dataset.sure=1;b.textContent='Sure?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Remove'},4000)};p.append(n,b);box.append(p)}
+ d.querySelector('#cartNote').textContent=cartNews;d.open=cartBox.open||false;d.ontoggle=()=>cartBox.open=d.open;d.querySelector('#addCart').onclick=()=>{if(mine){cartPick.click();return}if(link.far)return cartSay('The phone needs the direct line to the TV for this. Join the same Wi-Fi as the TV, then try again.');if(link.ok)cartPick.click()}
+ const box=d.querySelector('.in>div');for(const g of own){const p=document.createElement('div');p.className='rule-row';const n=document.createElement('strong'),b=document.createElement('button');n.textContent=g.name;b.type='button';b.className='brown';b.textContent='Remove';b.setAttribute('aria-label','Remove '+g.name);b.onclick=()=>{if(b.dataset.sure){if(mine)own()?.carts.remove(g.id).then(()=>paint(...last5));else link.send({t:'cart',off:g.id});return}b.dataset.sure=1;b.textContent='Sure?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Remove'},4000)};p.append(n,b);box.append(p)}
  return d
 }
 cartPick.onchange=async()=>{
@@ -99,6 +109,7 @@ cartPick.onchange=async()=>{
  for(const f of files){
   if(f.size>65536||f.size<2048){bad=f.name+' isn’t an Atari 2600 game file. They end in .bin or .a26 and are 2 to 64 KB.';continue}
   cartSay('Sending '+f.name+'…');const u=new Uint8Array(await f.arrayBuffer());let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));s=btoa(s)
+  if(mine){const no=await own()?.carts.add(f.name,s);no?bad=no:good++;paint(...last5);continue}
   const back=new Promise(r=>{const t=setTimeout(()=>r({bad:'The TV didn’t answer. Try again.'}),12000);cartDone=o=>{clearTimeout(t);r(o)}})
   for(let i=0;i*24000<s.length;i++)link.send({t:'cart',name:f.name,i,b:s.slice(i*24000,(i+1)*24000),last:(i+1)*24000>=s.length})
   const o=await back;cartDone=null;o.bad?bad=o.bad:good++
@@ -108,21 +119,26 @@ cartPick.onchange=async()=>{
 
 let drew='',lights=''
 function paint(state,ok){
- const list=state?.games;$('gameOld').hidden=!ok||!!list;$('gameNote').textContent=!ok?'Connect to the TV to play.':state?.gameNote||(asked&&Date.now()-asked<6000&&!state?.game?'Starting…':'');$('gameList').classList.toggle('dim',!ok)
- const x=JSON.stringify(list||[]);if(list&&x!==drew){drew=x;const card=g=>{const b=document.createElement('button');b.type='button';b.dataset.game=g.id;b.className='game';b.innerHTML='<img alt="" loading="lazy" decoding="async" src="../games/art/c-'+(g.own?'cart-own':g.id)+'.webp"><strong></strong><small></small>';b.children[1].textContent=g.name;b.setAttribute('aria-label',g.name+'. '+g.how);if(g.best!==undefined){b.children[2].innerHTML=TROPHY;b.children[2].append('Best '+Number(g.best).toLocaleString()+(g.unit?' '+g.unit:''))}b.onclick=()=>{if(!link.ok)return;asked=Date.now();put=false;jog.tick();link.do('game',g.id);$('gameNote').textContent='Starting…'};return b}
+ last5=[state,ok];for(const b of $('playOn').children)b.setAttribute('aria-pressed',String((b.dataset.on==='phone')===mine));$('gameHelp').textContent=mine?'Pick a game. It plays right here on this phone, without the TV.':'Pick a game to play on the TV.'
+ if(mine){if(!$('gamesPage').hidden)ready5();const g=own();state=g?{games:g.list,game:g.state,gameMusic:g.band.wanted,gameNote:g.note}:null;ok=!!g}
+ const list=state?.games;$('gameOld').hidden=!ok||!!list;$('gameNote').textContent=!ok?mine?'Getting the games…':'Connect to the TV to play, or play on this phone.':state?.gameNote||(asked&&Date.now()-asked<6000&&!state?.game?'Starting…':'');$('gameList').classList.toggle('dim',!ok)
+ const x=JSON.stringify(list||[]);if(list&&x!==drew){drew=x;const card=g=>{const b=document.createElement('button');b.type='button';b.dataset.game=g.id;b.className='game';b.innerHTML='<img alt="" loading="lazy" decoding="async" src="../games/art/c-'+(g.own?'cart-own':g.id)+'.webp"><strong></strong><small></small>';b.children[1].textContent=g.name;b.setAttribute('aria-label',g.name+'. '+g.how);if(g.best!==undefined){b.children[2].innerHTML=TROPHY;b.children[2].append('Best '+Number(g.best).toLocaleString()+(g.unit?' '+g.unit:''))}b.onclick=()=>{if(mine?!own():!link.ok)return;asked=Date.now();put=false;jog.tick();tell5('game',g.id);$('gameNote').textContent='Starting…'};return b}
   const top=list.find(g=>g.id==='snow'),rest=list.filter(g=>g!==top),named=Object.values(SHELF).flat(),shelves=[['Arcade',rest.filter(g=>!named.includes(g.id)&&!g.id.startsWith('cart-'))],...Object.entries(SHELF).map(([n,l])=>[n,rest.filter(g=>n==='Cartridges'?g.id.startsWith('cart-'):l.includes(g.id))])].filter(([,l])=>l.length)
   const out=[];if(top){const b=card(top);b.classList.add('first');b.children[2].remove();const p=document.createElement('span');p.className='play';p.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500 20 12 6 20.500z"/></svg>Play';b.append(p);out.push(b)}
   for(const [n,l] of shelves){const s=document.createElement('section');s.className='shelf'+(l.length<3?' two':'');const h=document.createElement('button');h.type='button';h.className='shelfName';h.innerHTML='<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';h.firstChild.textContent=n;const r=document.createElement('div');r.className='row';r.append(...l.map(card));h.onclick=()=>r.scrollTo({left:r.scrollLeft+r.clientWidth>=r.scrollWidth-8?0:r.scrollLeft+r.clientWidth*.9,behavior:'smooth'});if(l.length<4)h.classList.add('short');s.append(h,r);if(n==='Cartridges')s.append(cartBox(l.filter(g=>g.own)));out.push(s)}
   $('gameList').replaceChildren(...out)}
  $('tuneRow').hidden=!ok||state?.gameMusic===undefined;if(state?.gameMusic!==undefined)$('tuneOn').checked=state.gameMusic
- const was=game;game=ok?state?.game||null:shown?{...game,keys:{},pad:'',pause:false,lost:true}:null
+ const was=game;game=ok?state?.game||null:shown&&!mine?{...game,keys:{},pad:'',pause:false,lost:true}:null
  if(!game)put=false;$('gameBack').hidden=!game||shown||!put;show(!!game&&!put);if(!game)return
  const y=JSON.stringify(game);if(y===lights)return;lights=y;$('padName').textContent=game.name;$('padPause').disabled=!game.pause;$('padPause').textContent=game.paused?'Go on':'Pause'
  for(const e of ctl.querySelectorAll('[data-k]')){const t=game.keys?.[e.dataset.k];e.classList.toggle('lit',!!t);e.setAttribute('aria-disabled',String(!t));e.querySelector('span').textContent=t||''}
  $('padTrack').classList.toggle('lit',!!game.pad);$('padTrack').querySelector('span').textContent=game.pad||'';const K=game.keys||{},W=[K.left,K.right,K.up,K.down].filter(x=>x&&!['Left','Right','Up','Down'].includes(x));$('crossSay').textContent=W.length?W.join('  ·  '):K.left||K.up?game.cross||'Move':''
- $('padSay').textContent=game.lost?'Finding the TV again…':game.busy?'Getting ready on the TV…':''
+ $('padSay').textContent=game.lost?'Finding the TV again…':game.busy&&!mine?'Getting ready on the TV…':''
 }
-$('tuneOn').onchange=()=>link.do('gameMusic',$('tuneOn').checked)
+$('tuneOn').onchange=()=>tell5('gameMusic',$('tuneOn').checked)
+for(const b of $('playOn').children)b.onclick=()=>{const to=b.dataset.on==='phone';if(to===mine)return;if(mine)own()?.close();else if(link.state?.game)link.do('gameQuit');mine=to;asked=0;try{localStorage.setItem(PLAY,mine?'phone':'tv')}catch{}drew=lights='';paint(...last5);fit()}
+// A phone that never met a TV can still play
+$('soloPlay').onclick=()=>{document.body.classList.add('solo');mine=true;try{localStorage.setItem(PLAY,'phone')}catch{}link.page('games')};$('soloBack').onclick=()=>{own()?.close();document.body.classList.remove('solo');link.page('remote')}
 $('gameBack').onclick=()=>{put=false;paint(link.state,link.ok)}
 window.phoneGames={paint,heard:o=>cartDone?.(o)}
 fit()
