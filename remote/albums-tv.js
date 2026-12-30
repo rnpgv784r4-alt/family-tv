@@ -147,7 +147,7 @@ async function tune(id,pick){
 }
 // The list of all songs: which album each belongs to, and whether it can play
 let sampling=null
-const songList=()=>({t:'songlist',now:sampling,rules:moodTV.rules,on:moodTV.on,list:musicTV.songs.map(f=>{const k=musicTV.songKey(f);return {k,name:f.name.replace(/\.[^.]+$/,''),fixed:!!f.local,tag:musicTV.tagOf(f),by:creditTV.of(f).by,art:creditTV.art(f),albums:list.filter(c=>c.songs?.includes(k)).map(c=>idOf(c))}})})
+const songList=()=>({t:'songlist',now:sampling,rules:moodTV.rules,on:moodTV.on,list:musicTV.songs.map(f=>{const k=musicTV.songKey(f);return {k,name:f.name.replace(/\.[^.]+$/,''),fixed:!!f.local,tag:musicTV.tagOf(f),turn:!musicTV.resting(k),by:creditTV.of(f).by,art:creditTV.art(f),albums:list.filter(c=>c.songs?.includes(k)).map(c=>idOf(c))}})})
 async function sendSongs(line){await creditTV.ready();const o=songList();line.say(o);const bad=[];for(const f of [...musicTV.songs])if(await musicTV.test(f))bad.push(musicTV.songKey(f));if(bad.length)line.say({t:'songbad',bad})}
 const retune=()=>{if(s.hidden)return;if(isScene())musicTV.only(null,taken());else soundtrack()}
 // One song goes to one album, or back to the shared songs. An album whose last song leaves goes back to the shared songs too
@@ -182,6 +182,7 @@ window.albumTV={idOf,shift,async addSong(id,k,line){if(await tune(id,[...(channe
    (async()=>{let off=o.off||f.fix?.off||[];if(o.t==='folk-tap')off=await cutTV.tap(Object.assign(new File([f],f.name,{type:f.type}),{fix:{off}}),o.x,o.y);const like=Object.assign(new File([f],f.name,{type:f.type}),{fix:{off}}),r=await cutTV.show(like);if(f.fix?.p)setFix(c,f,{...f.fix,off:off.length?off:[]});line.say({t:'folk',ok:true,ch:o.ch,n:o.n,off,...r})})().catch(()=>line.say({t:'folk',ok:false,why:cutTV.note||'That didn’t work. Try again.'}));return true}
   if(o.t==='song-art'){creditTV.cover(String(o.k),o.pic??null).then(ok=>{line.say({...songList(),...(ok?{}:{trouble:'art'})})});return true}
   if(o.t==='song-by'){creditTV.set(o.k,o.by);tell?.();line.say(songList());return true}
+  if(o.t==='song-turn'){musicTV.rest(o.k,!o.on);if(!sampling)retune();levelTV.refresh();tell?.();line.say(songList());return true}
   if(o.t==='song-tag'){if(o.tag===''||moodTV.TAGS.includes(o.tag)){musicTV.tag(o.k,o.tag);moodAgain()}tell?.();line.say(songList());return true}
   if(o.t==='mood-rule'){moodTV.set(o);tell?.();line.say(songList());return true}
   if(o.t==='songlist'){sendSongs(line);return true}

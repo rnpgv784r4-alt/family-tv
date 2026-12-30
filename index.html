@@ -488,7 +488,7 @@ async function setHushed(c,l,on){for(const f of l)if(on)f.hushed=true;else delet
 // Full songs: the music leads. Each of the album's songs plays from start to end, then the next, whatever pictures and videos go by, and videos are silent.
 // It changes nothing in the videos themselves, so switching it off brings all of it back
 let songsFull=false;try{songsFull=localStorage.getItem('family-tv-full-songs')==='on'}catch(e){}
-window.fullSongs=()=>songsFull&&flag('songs')&&!!window.musicTV?.any
+window.fullSongs=()=>songsFull&&flag('songs')&&!!window.musicTV?.any&&!musicTV.idle
 function setFull(on){songsFull=!!on;$('full-songs').checked=songsFull;try{localStorage.setItem('family-tv-full-songs',songsFull?'on':'off')}catch(e){}
  if(songsFull){musicTV.wish();if(!flag('songs'))setFlag('songs',true);if(v.muted&&!quiet)$('mute').onclick()}songSeen=0;songFor=null;musicTV.fresh();levelTV.refresh();if(!s.hidden&&!isScene())soundtrack()
  if(!s.hidden)message(!songsFull?'Full songs off':musicTV.any?'Full songs. Videos are silent':'No songs on the TV yet')}

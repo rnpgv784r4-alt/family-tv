@@ -191,7 +191,7 @@ details.inner{border:1px solid #6e573766;border-radius:10px;background:#1c1a18;p
 .side .round{rotate:90deg}
 .side #padAB{top:calc(578px + var(--lift));height:193px}
 .side .round[data-k=a]{left:auto;right:0;top:auto;bottom:0}.side .round[data-k=b]{left:0;right:auto;top:0;bottom:auto}
-.side #padTrack,.side #padNudge{left:0;top:0;width:288px;height:164px;min-height:0;transform-origin:0 0;transform:translate(calc(386px + var(--along)),calc(180px + var(--lift))) rotate(90deg)}
+.side #padTrack,.side #padNudge{left:0;top:0;width:288px;height:150px;border-radius:36px;min-height:0;transform-origin:0 0;transform:translate(calc(386px + var(--along)),calc(180px + var(--lift))) rotate(90deg)}
 #padNudge{z-index:4;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:12px;background:#171615;padding:14px}
 #padNudge p{width:100%;margin:0 0 4px;text-align:center;font-size:16px}
 #padNudge button{min-height:50px;padding:0 20px}
@@ -200,12 +200,13 @@ details.inner{border:1px solid #6e573766;border-radius:10px;background:#1c1a18;p
 .land .cross{left:calc(186px + var(--over));top:calc(204px + var(--drop))}
 .land #padAB{left:calc(578px + var(--over));top:calc(15px + var(--drop));width:193px;height:161px}
 .land .round[data-k=a]{left:auto;right:0;top:0;bottom:auto}.land .round[data-k=b]{left:0;right:auto;top:auto;bottom:0}
-.land #padTrack,.land #padNudge{left:calc(180px + var(--over));top:calc(16px + var(--drop));width:288px;height:164px;min-height:0}
+.land #padTrack,.land #padNudge{left:calc(180px + var(--over));top:calc(16px + var(--drop));width:288px;height:150px;border-radius:36px;min-height:0}
 .flip header{left:auto;right:0;padding:12px 64px 12px 6px;border-right:0;border-left:3px solid #d5a13f}
 .flip .cross{left:calc(508px + var(--over));top:calc(18px + var(--drop))}
 .flip #padAB{left:calc(103px + var(--over));top:calc(226px + var(--drop))}
 .flip .round[data-k=a]{left:0;right:auto;top:auto;bottom:0}.flip .round[data-k=b]{left:auto;right:0;top:0;bottom:auto}
-.flip #padTrack,.flip #padNudge{left:calc(406px + var(--over));top:calc(222px + var(--drop))}
+.flip #padTrack,.flip #padNudge{left:calc(406px + var(--over));top:calc(236px + var(--drop))}
 .cartBox{margin-top:6px}#gameList .cartBox button{border-radius:12px;min-height:48px;text-align:center;font-weight:800}#gameList .cartBox .brass{background:linear-gradient(#e8ce93,#c6a064);color:#241a10}#gameList .cartBox .brown{background:linear-gradient(#3b3330,#231e1c);color:#fbe3b8}
 .trio.five{grid-template-columns:repeat(5,1fr);gap:6px}.trio.five .key{font-size:12px;padding:0 2px;white-space:nowrap}@media(max-width:350px){.trio.five .key{font-size:10.500px}}#jogModes.songsToo{grid-template-columns:1fr 1fr 1fr}
 .gamepad,.gamepad *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:#0000}
+.song .turn{display:flex;align-items:center;gap:10px;min-height:48px;font-size:16px;font-weight:700;padding:0 6px}.song .turn[hidden]{display:none}.song .turn input{width:26px;height:26px;margin:0;flex:none;accent-color:#d5a13f}.song>.turn{grid-column:1/-1}.song.resting>strong,.song.resting .by,.song.resting select{opacity:.5}

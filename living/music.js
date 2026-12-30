@@ -64,7 +64,15 @@ function tag(k,t){if(t)tags[k]=t;else delete tags[k];try{localStorage.setItem(TA
 function suit(){if(!files.length||!enabled||allowed().includes(files[coming>=0?coming:index]))return;if(audio.paused){const n=after(index);if(n>=0&&n!==index){detach();index=n;render();if(wanted&&!hushed)start()}}else turn()}
 function mood(t){t=t||'';if(t===want||window.songHeld?.())return;want=t;suit()}
 const shared=()=>files.filter(f=>!taken.includes(songKey(f)))
-const allowed=()=>fitting(pool().filter(plays)),pool=()=>picked===null?shared():picked.length?(l=>l.length?l:shared())(files.filter(f=>picked.includes(songKey(f)))):[]
+// Songs taken out of the rotation on the phone. They keep their album, their cover and everything else, and only wait until they are checked again
+const RESTING='family-tv-songs-resting';let resting=new Set();try{resting=new Set(JSON.parse(localStorage.getItem(RESTING)||'[]'))}catch{}
+const turns=f=>!resting.has(songKey(f)),saveRest=()=>{try{localStorage.setItem(RESTING,JSON.stringify([...resting]))}catch{}}
+function rest(k,on){
+ k=String(k);if(on===resting.has(k))return;on?resting.add(k):resting.delete(k);saveRest()
+ const f=files[index];if(on&&f&&songKey(f)===k){const going=!audio.paused;detach();spots.delete(k);const n=after(index);if(n>=0)index=n;render();if(going||wanted&&!hushed)start()}
+ else if(!on&&wanted&&enabled&&!hushed&&audio.paused)start()
+}
+const allowed=()=>fitting(pool().filter(f=>turns(f)&&plays(f))),pool=()=>picked===null?shared():picked.length?(l=>l.length?l:shared())(files.filter(f=>picked.includes(songKey(f)))):[]
 const after=i=>{const l=allowed();if(!l.length)return -1;for(let k=1;k<=files.length;k++){const j=(i+k)%files.length;if(l.includes(files[j]))return j}return -1}
 function only(keys,others=[]){
  keys=Array.isArray(keys)?keys:null;if(JSON.stringify([keys,others])===JSON.stringify([picked,taken]))return
@@ -95,7 +103,7 @@ setInterval(()=>{
  else if(mute_>=5){mute_=0;leaveMixer(context.state!=='running'?'asleep':'silent')}
 },1000)
 async function start(){
- if(!enabled||hushed||!allowed().length)return
+ if(!enabled||hushed||!url&&!allowed().length)return
  if(!url&&!allowed().includes(files[index])){index=after(index);render()}
  const id=++request
  try{
@@ -196,7 +204,7 @@ const broken=new Map()
 async function test(f){const k=songKey(f);if(!broken.has(k))broken.set(k,await new Promise(r=>{const a=new Audio(),u=f.local||URL.createObjectURL(f),end=x=>{clearTimeout(t);a.onerror=a.onloadedmetadata=null;a.removeAttribute('src');if(!f.local)URL.revokeObjectURL(u);r(x)},t=setTimeout(()=>end(false),8000);a.preload='metadata';a.onloadedmetadata=()=>end(false);a.onerror=()=>end(true);a.src=u}));return broken.get(k)}
 function remove(k){
  const i=files.findIndex(f=>songKey(f)===k);if(i<0||files[i].local)return false
- const here=i===index,going=!audio.paused;if(here)detach();files.splice(i,1);if(i<index)index--;if(index>=files.length)index=0;save();list()
+ const here=i===index,going=!audio.paused;if(here)detach();files.splice(i,1);if(i<index)index--;if(index>=files.length)index=0;save();list();if(resting.delete(k))saveRest()
  if(here&&going)advanceFrom(index-1);return true
 }
 const advanceFrom=i=>{const n=after((i+files.length)%Math.max(1,files.length));if(enabled&&n>=0)choose(n,true);else render()}
@@ -205,7 +213,7 @@ function sample(k){const i=files.findIndex(f=>songKey(f)===k);if(i<0)return;deta
 function leave(){detach();const n=after(files.length-1);if(n>=0)index=n;render()}
 window.musicTV={
  tagOf,tag,mood,get want(){return want},
- add,skip,fresh,only,songKey,test,remove,sample,leave,turn,get at(){return audio.currentTime},
+ add,rest,resting:k=>resting.has(k),get idle(){const l=pool();return l.length>0&&!l.some(turns)},skip,fresh,only,songKey,test,remove,sample,leave,turn,get at(){return audio.currentTime},
  // Songs picked on the phone should play, even after Pause was tapped in the playlist
  wish(){wanted=true},get file(){return audio.paused?null:files[index]||null},get now(){return audio.paused?null:files[index]?.name},
  // Photos: hush(true) stops the song where it is, and hush(false) carries on from there
@@ -214,7 +222,7 @@ window.musicTV={
  wake(){if(wanted&&audio.paused)start()},
  get any(){return files.length>0},get playing(){return !audio.paused},
  // Why it's silent, so the phone can say so
- get why(){return !files.length?'none':!wanted?'stopped':picked&&!picked.length?'album':blocked?'tap':!audio.paused&&!audio.error?audio.muted?'muted':!master||!Number(volume.value)?'zero':'':pool().length&&!pool().some(plays)?'bad':''},
+ get why(){return !files.length?'none':!wanted?'stopped':picked&&!picked.length?'album':pool().length&&!pool().some(turns)?'rest':blocked?'tap':!audio.paused&&!audio.error?audio.muted?'muted':!master||!Number(volume.value)?'zero':'':pool().length&&!pool().some(plays)?'bad':''},
  active(on,quietly=false){
   if(on&&enabled&&wanted&&!audio.paused&&!quietly)return
   hushed=quietly;enabled=on
