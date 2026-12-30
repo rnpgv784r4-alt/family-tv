@@ -48,7 +48,8 @@ paddles:{beat:.44,swing:.5,key:50,voice:'soft',drum:'bossa',comp:[1,4,6],chords:
  lead:rows('- 7 9 - 12 - 9 -','7 - - 4 - - - -','- 3 7 - 5 - 3 -','4 - - 2 - - - -','- 7 10 - 12 - 10 -','7 - - 3 - - - -','- 3 5 - 7 - 10 -','9 - - 7 - 4 - -')}}
 for(const id in SONGS){const s=SONGS[id];s.chords=s.chords.map(c=>({at:parseInt(c),m:c.endsWith('m')}))}
 // Evened out, so no game is louder than another. Measured the way a small speaker plays it
-const EVEN={burger:.34,cops:.37,rover:.37,garden:.41,duck:.43,jelly:.37,lander:.49,match:.44,slide:.49,bricks:.32,train:.41,rocks:.35,paddles:.41}
+SONGS.soccer=SONGS.paddles
+const EVEN={soccer:.38,burger:.34,cops:.37,rover:.37,garden:.41,duck:.43,jelly:.37,lander:.49,match:.44,slide:.49,bricks:.32,train:.41,rocks:.35,paddles:.41}
 let noise
 function note(ac,to,t,f,d,type,vol,cut){const o=ac.createOscillator(),g=ac.createGain(),l=ac.createBiquadFilter();o.type=type;o.frequency.value=f;l.type='lowpass';l.frequency.value=cut;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.setTargetAtTime(vol*.55,t+.02,.08);g.gain.setTargetAtTime(0,t+d*.8,.03);o.connect(l).connect(g).connect(to);o.start(t);o.stop(t+d+.2)}
 function brush(ac,to,t,d,vol,cut){if(!noise||noise.sampleRate!==ac.sampleRate){noise=ac.createBuffer(1,ac.sampleRate*.3,ac.sampleRate);const b=noise.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=Math.random()*2-1}const s=ac.createBufferSource(),g=ac.createGain(),h=ac.createBiquadFilter();s.buffer=noise;h.type='highpass';h.frequency.value=cut;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(h).connect(g).connect(to);s.start(t);s.stop(t+d+.02)}

@@ -4,7 +4,7 @@ window.gamesLook=k=>{
 const {rand,pick,clamp,text,box,disc}=k,TAU=Math.PI*2,H=600,base=(document.currentScript?.src||location.href).replace(/ui\/[^/]*$|[^/]*$/,'')+'games/'
 const AT={g2:[2,2,250,216],g1:[255,2,151,214],g3:[409,2,185,214],clock:[597,2,110,150],sauces:[710,2,190,148],rock1:[2,221,170,147],lander:[175,221,123,140],rock3:[301,221,150,138],ship:[454,221,167,116],rock4:[624,221,100,92],engine:[727,221,112,74],lamp:[842,221,67,68],car4:[912,221,76,64],car1:[2,371,76,63],car2:[81,371,76,63],car3:[160,371,71,61],cheese:[234,371,118,60],robber:[355,371,66,60],top:[424,371,114,58],car5:[541,371,72,56],lettuce:[616,371,120,56],tomato:[739,371,106,56],onion:[848,371,106,55],patty:[2,437,111,53],police:[116,437,150,53],crate:[269,437,52,50],bun:[324,437,112,50],bag:[439,437,38,44]}
 let pics={},stills={},cracked=null
-const need={bricks:['jewels'],lander:['sky-land'],rocks:['sky-rocks'],paddles:['table'],train:['meadow'],match:['card'],cops:['town']},TITLES=['duck','jelly','burger','cops','rover','garden','train','rocks','paddles','match','lander','bricks','slide']
+const need={bricks:['jewels'],lander:['sky-land'],rocks:['sky-rocks'],paddles:['table'],train:['meadow'],match:['card'],cops:['town']},TITLES=['soccer','duck','jelly','burger','cops','rover','garden','train','rocks','paddles','match','lander','bricks','slide']
 const font=new FontFace('Fredoka','url('+base+'fredoka.woff2)',{weight:'700'});document.fonts.add(font)
 async function load(id){
  await font.load().catch(()=>{});const l=[...(need[id]||[]),...(['lander','rocks','train','burger','cops'].includes(id)?['people']:[]),...(TITLES.includes(id)?['c-'+id]:[]),...(id==='match'||id==='slide'?['wood']:[])]

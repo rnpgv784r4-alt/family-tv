@@ -38,7 +38,7 @@ const box=document.createElement('div');box.innerHTML='<h3>Screen saver</h3><p c
 const paint=()=>{const [on,busy,...n]=app.saver().split('|');$('saverGo').textContent=on==='on'?'Use the TV’s own screen saver again':'Make Family TV the screen saver';$('saverGo').disabled=!!busy;$('saverNote').textContent=n.join('|')||(on==='on'?'Family TV is the screen saver.':'')}
 $('saverGo').onclick=()=>{app.setSaver(!app.saver().startsWith('on'));paint()};setInterval(()=>{if(!$('panel-settings').hidden&&$('home-panel').open)paint()},700);paint()
 // Games without a phone: a Games button on the main menu, a page of games, and a line that says what the remote's buttons do right now
-const css=document.createElement('style');css.textContent='.tvapp .home-keys{grid-template-columns:repeat(8,minmax(0,1fr));gap:9px}#gamesBox{width:min(1180px,calc(100% - 48px))}#gamesGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:4px}#gamesGrid button{flex-direction:column;align-items:stretch;gap:0;padding:0;border-radius:12px;overflow:hidden;text-align:left}#gamesGrid img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#0c0b0a}#gamesGrid strong{font:700 18px/1.2 var(--font);padding:9px 11px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gamesGrid small{font:400 14px/1.3 var(--font);color:var(--muted);padding:0 11px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tvapp #gameSay{top:62px}#gameKeys{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:61;display:flex;gap:18px;max-width:94%;padding:8px 16px;border-radius:12px;background:#15110dd9;color:#f4e8d2;font:600 15px "DM Sans",sans-serif;white-space:nowrap;transition:opacity .6s}#gameKeys.dim{opacity:.4}#gameKeys b{color:#ffbf4d;margin-right:6px}#gameKeys[hidden]{display:none}';document.head.append(css)
+const css=document.createElement('style');css.textContent='.tvapp .home-keys{grid-template-columns:repeat(8,minmax(0,1fr));gap:9px}#gamesBox{width:min(1180px,calc(100% - 48px))}#gamesGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:4px}#gamesGrid button{flex-direction:column;align-items:stretch;gap:0;padding:0;border-radius:12px;overflow:hidden;text-align:left}#gamesGrid img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#0c0b0a}#gamesGrid strong{font:700 18px/1.2 var(--font);padding:9px 11px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gamesGrid small{font:400 14px/1.3 var(--font);color:var(--muted);padding:0 11px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tvapp #gameSay{top:62px}#gameKeys{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:61;display:flex;gap:18px;max-width:94%;padding:8px 16px;border-radius:12px;background:#15110dd9;color:#f4e8d2;font:600 15px "DM Sans",sans-serif;white-space:nowrap;transition:opacity .6s}#gameKeys.dim{opacity:.4}#gameKeys.low{top:auto;bottom:8px}#gameKeys b{color:#ffbf4d;margin-right:6px}#gameKeys[hidden]{display:none}';document.head.append(css)
 const key=document.createElement('button');key.type='button';key.className='home-key';key.id='tile-games';key.innerHTML='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.8" y="6" width="20.4" height="12" rx="6"/><path d="M7.5 9.8v4.400M5.300 12h4.400"/><circle cx="15" cy="13.300" r="1.100" fill="currentColor"/><circle cx="17.800" cy="10.700" r="1.100" fill="currentColor"/></svg><span>Games</span>';$('tile-music').after(key)
 const page=document.createElement('dialog');page.id='gamesBox';page.setAttribute('aria-labelledby','gamesTitle');page.innerHTML='<header class="dialog-head"><h2 id="gamesTitle">Games</h2><button type="button" id="gamesDone">Done</button></header><p class="small">Pick a game with the arrows and press OK. No phone is needed. In a game, Back leaves.</p><div id="gamesGrid"></div>';document.body.append(page)
 const strip=document.createElement('div');strip.id='gameKeys';strip.hidden=true;document.body.append(strip)
@@ -50,7 +50,7 @@ function games(){
  if(!page.open)page.showModal();page.scrollTop=0;steerTV.show()
 }
 key.onclick=games;$('gamesDone').onclick=()=>page.close()
-window.tvPlays=x=>{byRemote=x}
+window.tvPlays=x=>{byRemote=x};window.tvByRemote=()=>byRemote
 // What each button does right now, in the game's own words
 function hints(){
  const x=tvGames.state;if(!x||x.busy)return ''
@@ -65,7 +65,7 @@ function hints(){
 setInterval(()=>{
  const on=!!tvGames.on;if(!on&&was){strip.hidden=true;drew='';if(mine&&s.hidden&&!document.querySelector('dialog[open]'))games();mine=false}
  was=on;if(!on)return
- const h=byRemote?hints():'';if(h!==drew){drew=h;strip.innerHTML=h;strip.hidden=!h;strip.classList.remove('dim');clearTimeout(dimT);dimT=setTimeout(()=>strip.classList.add('dim'),7000)}
+ const h=byRemote?hints():'';if(h!==drew){drew=h;strip.innerHTML=h;strip.hidden=!h;strip.classList.toggle('low',tvGames.state?.id==='soccer'&&tvGames.state.pause);strip.classList.remove('dim');clearTimeout(dimT);dimT=setTimeout(()=>strip.classList.add('dim'),7000)}
 },250)
 // Its own remote is always at hand here, so the gold frame is there from the start
 setTimeout(()=>{if(s.hidden)steerTV.show()},900)
