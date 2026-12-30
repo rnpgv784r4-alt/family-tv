@@ -45,16 +45,18 @@ for(const n of ['touchmove','contextmenu','gesturestart','dblclick'])ctl.addEven
 
 // Upright or sideways. It follows the phone, and Turn works when the phone's own rotation is locked
 // The printed frame that clips over an iPhone 18 Pro. Its openings can't move, so the buttons are drawn at fixed places on the glass, whatever the browser's own bars take up
-const frame={on:false,by:0};try{Object.assign(frame,JSON.parse(localStorage.getItem('family-tv-frame')||'{}'))}catch{}
+// On that phone it is on from the start: these places are just as good without the frame, and with it nothing has to be switched on first
+const frame={on:true,by:0,bx:0};try{Object.assign(frame,JSON.parse(localStorage.getItem('family-tv-frame')||'{}'))}catch{}
 const fitsFrame=()=>Math.min(screen.width,screen.height)===402&&Math.max(screen.width,screen.height)===874
 const keepFrame=()=>{try{localStorage.setItem('family-tv-frame',JSON.stringify(frame))}catch{}fit()}
-const nudge=document.createElement('div');nudge.id='padNudge';nudge.hidden=true;nudge.innerHTML='<p>Move the buttons until they sit in the openings.</p><button type="button" class="brown" aria-label="Move the buttons up">Up</button><button type="button" class="brown" aria-label="Move the buttons down">Down</button><button type="button" class="brown">Done</button>';ctl.append(nudge)
-{const [u,d,k]=nudge.querySelectorAll('button'),go=n=>{frame.by=Math.max(-90,Math.min(90,frame.by+n));keepFrame()};u.onclick=()=>go(-2);d.onclick=()=>go(2);k.onclick=()=>{nudge.hidden=true}}
+const nudge=document.createElement('div');nudge.id='padNudge';nudge.hidden=true;nudge.innerHTML='<p>Move the buttons until they sit in the openings.</p>'+[['up',0,-2],['down',0,2],['left',-2,0],['right',2,0]].map(([n,x,y])=>'<button type="button" class="brown" data-x="'+x+'" data-y="'+y+'" aria-label="Move the buttons '+n+'">'+n[0].toUpperCase()+n.slice(1)+'</button>').join('')+'<button type="button" class="brown" id="nudgeOff">No frame</button><button type="button" class="brass" id="nudgeDone">Done</button>';ctl.append(nudge)
+for(const b of nudge.querySelectorAll('[data-x]'))b.onclick=()=>{const lim=(n,m)=>Math.max(-m,Math.min(m,n)),x=+b.dataset.x,y=+b.dataset.y,[a,c]=turned?[-y,x]:[x,y];frame.bx=lim(frame.bx+a,14);frame.by=lim(frame.by+c,90);keepFrame()}
+$('nudgeDone').onclick=()=>{nudge.hidden=true};$('nudgeOff').onclick=()=>{frame.on=$('frameOn').checked=false;keepFrame()}
 $('frameRow').hidden=!fitsFrame();$('frameOn').checked=frame.on;$('frameOn').onchange=()=>{frame.on=$('frameOn').checked;keepFrame()}
 function fit(){const land=innerWidth>innerHeight,mine=frame.on&&fitsFrame(),framed=mine&&!land;if(land)turned=false;if(!framed)nudge.hidden=true
  ctl.classList.toggle('framed',framed);ctl.classList.toggle('side',framed&&turned)
  // Added to the Home Screen, the page starts at the top of the glass. In the browser it starts under the clock, 62 points down
- if(framed){const top=parseFloat(getComputedStyle(ctl).getPropertyValue('--glass'))||0;ctl.style.setProperty('--lift',(frame.by-(top>0||innerHeight>=874?0:62))+'px')}
+ if(framed){const top=parseFloat(getComputedStyle(ctl).getPropertyValue('--glass'))||0;ctl.style.setProperty('--along',(frame.bx||0)+'px');ctl.style.setProperty('--lift',(frame.by-(top>0||innerHeight>=874?0:62))+'px')}
  wide=land||turned;ctl.classList.toggle('wide',wide&&!framed);ctl.classList.toggle('turned',turned&&!framed);$('padLine').hidden=!framed;$('padLock').hidden=!(mine&&land);$('padTurn').hidden=land;$('padTurn').setAttribute('aria-label',turned?'Turn the controller upright':'Turn the controller sideways')}
 $('padLine').onclick=()=>{send({off:1});nudge.hidden=!nudge.hidden}
 addEventListener('resize',()=>{send({off:1});fit()});$('padTurn').onclick=()=>{send({off:1});turned=!turned;fit()}

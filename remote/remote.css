@@ -182,14 +182,14 @@ details.inner{border:1px solid #6e573766;border-radius:10px;background:#1c1a18;p
 .framed header strong,.framed>#crossSay{display:none}
 .framed header button{flex:1}
 .framed .cross,.framed #padTrack,.framed #padAB,.framed #padNudge{position:absolute;margin:0}
-.framed #padTrack,.framed #padNudge{left:18px;top:calc(136px + var(--lift));width:366px;height:290px;border-radius:38px}
-.framed .cross{left:18px;top:calc(484px + var(--lift));width:180px}
-.framed #padAB{left:226px;top:calc(484px + var(--lift));width:161px;height:182px;aspect-ratio:auto}
+.framed #padTrack,.framed #padNudge{left:calc(18px + var(--along));top:calc(136px + var(--lift));width:366px;height:290px;border-radius:38px}
+.framed .cross{left:calc(18px + var(--along));top:calc(484px + var(--lift));width:180px}
+.framed #padAB{left:calc(226px + var(--along));top:calc(484px + var(--lift));width:161px;height:182px;aspect-ratio:auto}
 .framed .round{width:88px}
 .side header button{writing-mode:vertical-rl;padding:0;height:54px;min-height:0;display:grid;place-items:center;font-size:12.500px}.side header{padding-top:calc(var(--top) + 3px);padding-bottom:3px}
 .side .cross{top:calc(186px + var(--lift));transform:rotate(90deg)}
 .side .round{rotate:90deg}
-.side #padTrack,.side #padNudge{left:0;top:0;width:288px;height:164px;min-height:0;transform-origin:0 0;transform:translate(386px,calc(180px + var(--lift))) rotate(90deg)}
+.side #padTrack,.side #padNudge{left:0;top:0;width:288px;height:164px;min-height:0;transform-origin:0 0;transform:translate(calc(386px + var(--along)),calc(180px + var(--lift))) rotate(90deg)}
 #padNudge{z-index:4;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:12px;background:#171615;padding:14px}
 #padNudge p{width:100%;margin:0 0 4px;text-align:center;font-size:16px}
 #padNudge button{min-height:50px;padding:0 20px}
