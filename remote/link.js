@@ -109,5 +109,5 @@ function call(id,patience=8000,secret,soon=9000){
  })
 }
 const longWay=async(id,key)=>pipe(await familySecond.longWay(id,key))
-window.familyLink={listen,call,longWay,secret,get repeats(){return repeats},get ways(){return listen.ways||0},get misses(){return listen.misses||0}}
+window.familyLink={listen,call,library,options,pipe,longWay,secret,get repeats(){return repeats},get ways(){return listen.ways||0},get misses(){return listen.misses||0}}
 })()

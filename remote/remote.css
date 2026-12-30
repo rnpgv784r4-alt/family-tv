@@ -229,3 +229,4 @@ details.inner{border:1px solid #6e573766;border-radius:10px;background:#1c1a18;p
 .side #padView{left:0;top:0;transform-origin:0 0;transform:translate(calc(184px + var(--along)),calc(446px + var(--lift))) rotate(90deg)}
 .land #padView{left:calc(446px + var(--over));top:calc(218px + var(--drop))}.flip #padView{left:calc(138px + var(--over));top:calc(14px + var(--drop))}
 #soloPlay,#soloBack{display:none}.unpaired:not(.solo) #soloPlay{display:block;margin-top:14px}.unpaired.solo #soloBack{display:block;margin-bottom:14px}.unpaired.solo #gamesPage:not([hidden]){display:block}.unpaired.solo #help,.unpaired.solo #isTV,.unpaired.solo #playOn{display:none}
+#tvList{display:grid;gap:10px;margin:0 0 12px}#tvCode{width:100%;min-height:54px;font:700 24px/1 "DM Sans",sans-serif;letter-spacing:.12em;text-align:center;text-transform:uppercase;margin:0 0 10px}

@@ -3,7 +3,13 @@
 const $=id=>document.getElementById(id),KEY='family-tv-phone'
 let tv=null,line=null,state=null,trying=false,pages='remote',picked=[],batches=[],pumping=false,waits=new Map(),lock=null,retryTimer
 // The code on the TV opens this page with the TV's address after the #. It never leaves the phone.
-const read=()=>{const p=new URLSearchParams(location.hash.slice(1)),id=p.get('tv'),key=p.get('key');if(/^familytv-[0-9a-f]{24}$/.test(id||'')&&/^[0-9a-f]{32}$/.test(key||''))return {id,key};try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}}
+const read=()=>{const p=new URLSearchParams(location.hash.slice(1)),id=p.get('tv'),key=p.get('key');if(/^familytv-[0-9a-f]{24}$/.test(id||'')&&/^[0-9a-f]{32}$/.test(key||'')){const h={id,key},l=tvs();if(!l.some(t=>t.id===id)&&!(l.length&&gone().includes(id)))return h}const l=tvs(),was=l.find(t=>t.id===pickNow());if(was)return {id:was.id,key:was.key};try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}}
+// Every TV this phone knows, and the one it's working with
+function tvs(){try{return JSON.parse(localStorage.getItem('family-tv-tvs'))||[]}catch{return []}}
+function pickNow(){try{return localStorage.getItem('family-tv-pick')}catch{return null}}
+// The Home Screen icon still opens with the first TV's address, so a TV that was forgotten is remembered as forgotten
+function gone(){try{return JSON.parse(localStorage.getItem('family-tv-gone'))||[]}catch{return []}}
+function keepTVs(l,pick){try{localStorage.setItem('family-tv-tvs',JSON.stringify(l.slice(-12)));if(pick)localStorage.setItem('family-tv-pick',pick)}catch{}}
 const HELP={
  none:['No TV yet','On the TV, open Family TV and tap Remote. Then point your phone’s camera at the code and tap the link.'],
  finding:['Finding the TV…','It connects by itself, so you don’t have to do anything. Family TV has to be open on the TV.'],
@@ -112,6 +118,21 @@ async function nearer(){
 }
 $('farGo').onclick=()=>{setFar(true);clearTimeout(retryTimer);if(!line&&!trying)goFar();else if(!line)help('finding')}
 $('farOn').checked=farOK();$('farOn').onchange=()=>{setFar($('farOn').checked);if(!$('farOn').checked&&line?.far)line.end()}
+// Your TVs: one phone, several televisions
+let tvDrew='';function paintTVs(){
+ const l=tvs(),now=tv?.id,x=JSON.stringify([l,now,!!line?.ok]);if(x===tvDrew)return;tvDrew=x;$('sumTVs').textContent=l.length>1?l.length+' TVs':''
+ $('tvList').replaceChildren(...l.map((t,i)=>{const b=document.createElement('button');b.type='button';b.className=t.id===now?'brass full':'brown full';b.dataset.tv=t.id;b.setAttribute('aria-pressed',String(t.id===now));const same=l.filter(o=>o.name===t.name).length>1;b.textContent=(t.name||'Family TV')+(same?' '+(i+1):'')+(t.kind?' ('+t.kind+')':'')+(t.id===now?line?.ok?' · connected':' · looking for it':'');b.onclick=()=>useTV(t.id);return b}))
+ $('tvDrop').hidden=l.length<2
+}
+function useTV(id){if(id===tv?.id)return;keepTVs(tvs(),id);clearTimeout(retryTimer);lostAt=rings=0;trying=false;state=null;const old=line;line=null;old?.end();tv=null;tvDrew='';window.phoneAlbums?.lost();window.shell?.lost();connect();paintTVs()}
+$('tvDrop').onclick=()=>{const b=$('tvDrop');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Really forget this TV?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Forget the TV in use'},4000);return}delete b.dataset.sure;b.textContent='Forget the TV in use';const l=tvs().filter(t=>t.id!==tv?.id);try{localStorage.setItem('family-tv-gone',JSON.stringify([...gone(),tv?.id].slice(-20)))}catch{}keepTVs(l,l[0].id);const to=l[0].id;tv={id:''};useTV(to)}
+$('tvAdd').onclick=async()=>{
+ const code=$('tvCode').value.toUpperCase().replace(/[^A-Z0-9]/g,''),say=t=>$('tvNote').textContent=t;if(code.length!==8)return say('The code has 8 letters and numbers.')
+ $('tvAdd').disabled=true;say('Looking for that TV…');let l;try{l=await familyLink.call('family-tv-join-'+code,9000);const o=await new Promise((ok,no)=>{l.onwords=ok;l.onclose=()=>no(Error('x'));setTimeout(()=>no(Error('x')),8000);l.say({t:'hi'})})
+  if(o.t!=='join'||!/^familytv-[0-9a-f]{24}$/.test(o.id||'')||!/^[0-9a-f]{32}$/.test(o.key||''))throw Error('x')
+  const all=tvs().filter(t=>t.id!==o.id);all.push({id:o.id,key:o.key,name:String(o.name||'').slice(0,40),kind:o.kind==='tv'?'big TV':''});keepTVs(all);$('tvCode').value='';say('Added. The phone is switching to it now.');useTV(o.id)
+ }catch{say('No TV with that code. Keep the Remote page open on that TV, on the same Wi-Fi, and check the letters.')}finally{$('tvAdd').disabled=false;try{l?.end()}catch{}}
+}
 async function connect(){
  clearTimeout(retryTimer)
  if(line||trying)return
@@ -126,8 +147,8 @@ function adopt(l){
  l.onbytes=b=>{if(!window.phoneAlbums?.bytes(b))window.phoneSave?.bytes(b)}
  l.onwords=o=>{
   if(o.t==='no'){l.refused=true;l.end();return}
-  if(o.t==='welcome'){l.ok=true;trying=false;lostAt=rings=0;clearTimeout(answer);try{localStorage.setItem(KEY,JSON.stringify(tv))}catch{}help();paint();pump()}
-  if(o.t==='state'){state=o;paint();window.phoneAlbums?.paint()}else if(!window.shell?.match(o)&&!window.phoneSave?.hear(o)&&!window.shell?.hear(o))window.phoneAlbums?.hear(o)
+  if(o.t==='welcome'){l.ok=true;trying=false;lostAt=rings=0;clearTimeout(answer);try{localStorage.setItem(KEY,JSON.stringify(tv))}catch{}{const l=tvs();keepTVs(l.some(t=>t.id===tv.id)?l:[...l,{...tv,name:''}],tv.id)}help();paint();pump()}
+  if(o.t==='state'){state=o;{const l=tvs(),t=l.find(t=>t.id===tv?.id);if(t&&t.name!==o.tv){t.name=o.tv;keepTVs(l)}}paintTVs();paint();window.phoneAlbums?.paint()}else if(!window.shell?.match(o)&&!window.phoneSave?.hear(o)&&!window.shell?.hear(o))window.phoneAlbums?.hear(o)
   if(o.t==='folk')heardCut(o)
   if(o.t==='cart')window.phoneGames?.heard(o)
   if(o.t==='placed'){const f=waits.get(o.id);waits.delete(o.id);f?.(o)}
@@ -303,7 +324,7 @@ $('tvUpdate').onclick=()=>{if(batches.some(b=>!b.stop&&b.items.some(i=>!i.done||
 for(const b of $('naps').children)b.onclick=()=>say('sleep',Number(b.dataset.nap))
 onTap($('power'),()=>say('power'));jog.press=()=>say(state?.steer?'choose':'pause');$('retry').onclick=connect
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!line)lostAt=lostAt?Date.now():0;connect()}})
-addEventListener('online',connect);addEventListener('hashchange',()=>{line?.end();connect()})
+addEventListener('online',connect);addEventListener('hashchange',()=>{const id=new URLSearchParams(location.hash.slice(1)).get('tv');try{localStorage.setItem('family-tv-gone',JSON.stringify(gone().filter(x=>x!==id)))}catch{}if(tvs().some(t=>t.id===id))keepTVs(tvs(),id);line?.end();connect()})
 addEventListener('beforeunload',e=>{if(batches.some(b=>!b.stop&&b.items.some(i=>!i.done||i.done==='got')))e.preventDefault()})
 // Looks for a newer version when the app opens or comes back, and switches to it unless something is being sent
 let looked=0

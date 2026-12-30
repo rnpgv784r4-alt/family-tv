@@ -1,7 +1,7 @@
 // TV side of the phone app: shows the code, obeys the phone's buttons, and saves the photos it sends.
 // It uses the player's own functions, so a phone button does the same thing as a knob.
 (()=>{
-const BUILD='Dec 30, 11:15 am'
+const BUILD='Dec 30, 12:05 pm'
 const KEY='family-tv-link',box=$('phone-code'),note=$('phone-note')
 const tells=new Set();tvGames.onchange=()=>{for(const f of [...tells])f()}
 let mine=null,ear=null,online='',lines=new Set()
@@ -23,6 +23,18 @@ function draw(){
 }
 function start(){if(!ear)ear=familyLink.listen(mine.id,arrive,x=>{online=x;paint()},()=>window.restartTV?.(),mine.key)}
 function openCode(){if(!mine){mine=fresh();keep()}draw();start();paint()}
+// A short code for a phone that already has the app. It only works while this page is open on the TV, and it's a new one each time
+let door=null;const joinBox=document.createElement('p');joinBox.id='join-code';joinBox.innerHTML='Already have the app on your phone? In the app, open <b>Settings, Your TVs</b> and type <strong></strong>';joinBox.hidden=true;note.after(joinBox)
+const LETTERS='ABCDEFGHJKMNPQRSTUVWXYZ23456789',shows=()=>$('home-panel').open&&!$('panel-remote').hidden
+async function openDoor(){
+ if(door)return;const mark=door={};try{await familyLink.library()}catch{if(door===mark)door=null;return}if(door!==mark||!shows()){if(door===mark)door=null;return}
+ const code=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>LETTERS[x%LETTERS.length]).join(''),p=mark.p=new window.Peer('family-tv-join-'+code,familyLink.options())
+ p.on('open',()=>{if(door!==mark)return;joinBox.querySelector('strong').textContent=code.slice(0,4)+' '+code.slice(4);joinBox.hidden=false})
+ p.on('connection',c=>c.on('open',()=>{if(door!==mark)return c.close();const l=familyLink.pipe(c);l.onwords=o=>{if(o.t==='hi'&&shows())l.say({t:'join',id:mine.id,key:mine.key,name:$('tv-name').textContent,kind:window.FamilyTVApp?'tv':''})}}))
+ p.on('error',e=>{if(e.type!=='peer-unavailable'&&e.type!=='webrtc')shutDoor()})
+}
+function shutDoor(){const d=door;door=null;joinBox.hidden=true;try{d?.p?.destroy()}catch{}}
+setInterval(()=>{if(shows()&&mine&&!document.hidden)openDoor();else if(door)shutDoor()},1000)
 $('tile-remote').addEventListener('click',openCode)
 $('phone-forget').onclick=()=>{for(const l of lines)l.end();ear?.stop();ear=null;online='';mine=fresh();keep();draw();start();paint()}
 // What the phone sees
