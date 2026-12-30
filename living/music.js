@@ -33,7 +33,7 @@ function level(slow){
 function hop(){if(audio.paused||!skipIntro())return;const t=window.levelTV?.soundFrom?.(files[index],audio.currentTime);if(t===-1)turn();else if(t>audio.currentTime+1)audio.currentTime=t}
 setInterval(()=>{if(!audio.paused&&dip===1&&!fading){level(true);hop()}},700)
 // Where each song was when it left, so it carries on from there next time. Nearly finished ones start over
-const spots=new Map();const skipIntro=()=>{try{return localStorage.getItem('family-tv-song-every')!=='0'}catch{return true}};let dip=1,fading=false,turnT,coming=-1
+const spots=new Map();const full=()=>!!window.fullSongs?.(),skipIntro=()=>{if(full())return false;try{return localStorage.getItem('family-tv-song-every')!=='0'}catch{return true}};let dip=1,fading=false,turnT,coming=-1
 function mark(){const f=files[index];if(!f||!url)return;const t=audio.currentTime,left=(audio.duration||0)-t;if(audio.ended||!(t>1)||left<12)spots.delete(songKey(f));else spots.set(songKey(f),t)}
 // The picture changed: fade this song out and bring in the next one. A single song just plays on
 function turn(){
@@ -58,7 +58,7 @@ function pass(f){passed.set(songKey(f),Date.now());detach();const n=after(index)
 let picked=null,taken=[]
 // Tags say what a song is like. When the picture asks for one, songs with that tag play, then songs without any tag, then whatever there is
 const TAGKEY='family-tv-song-tags';let tags={},want='';try{tags=JSON.parse(localStorage.getItem(TAGKEY))||{}}catch{}
-const tagOf=f=>tags[songKey(f)]||'',fitting=l=>{if(!want)return l;const a=l.filter(f=>tagOf(f)===want);if(a.length)return a;const b=l.filter(f=>!tagOf(f));return b.length?b:l}
+const tagOf=f=>tags[songKey(f)]||'',fitting=l=>{if(!want||full())return l;const a=l.filter(f=>tagOf(f)===want);if(a.length)return a;const b=l.filter(f=>!tagOf(f));return b.length?b:l}
 function tag(k,t){if(t)tags[k]=t;else delete tags[k];try{localStorage.setItem(TAGKEY,JSON.stringify(tags))}catch{}suit()}
 // The picture changed kind: keep a song that fits, otherwise fade to one that does
 function suit(){if(!files.length||!enabled||allowed().includes(files[coming>=0?coming:index]))return;if(audio.paused){const n=after(index);if(n>=0&&n!==index){detach();index=n;render();if(wanted&&!hushed)start()}}else turn()}
@@ -69,7 +69,7 @@ const after=i=>{const l=allowed();if(!l.length)return -1;for(let k=1;k<=files.le
 function only(keys,others=[]){
  keys=Array.isArray(keys)?keys:null;if(JSON.stringify([keys,others])===JSON.stringify([picked,taken]))return
  picked=keys;taken=others;if(files.length&&allowed().includes(files[index])){if(wanted&&enabled&&!hushed&&audio.paused)start();return}
- detach();const n=after(files.length-1);if(n>=0)index=n;render();if(wanted)start()
+ detach();const n=after(files.length-1);if(n>=0){index=n;if(full())spots.delete(songKey(files[n]))}render();if(wanted)start()
 }
 // Puts the song through the mixer, which evens out the loudness. Only once the mixer is really running, because there is no way back out of it for a player
 function join(){
@@ -125,8 +125,14 @@ function choose(i,resume){
  if(resume)start()
 }
 function advance(){
- const n=after(index);if(enabled&&n>=0)choose(n,true)
+ const n=after(index);if(n>=0&&full())spots.delete(songKey(files[n]));if(enabled&&n>=0)choose(n,true)
 }
+// One song on or back, from its beginning
+function skip(d){
+ const l=allowed();if(!l.length||!enabled)return;const at=l.indexOf(files[index]),n=files.indexOf(l[((at+d)%l.length+l.length)%l.length]);spots.delete(songKey(files[n]));wanted=true;detach();spots.delete(songKey(files[n]));index=n;render();if(!hushed)start()
+}
+// Full songs was switched on or off: nothing is remembered from halfway, and the song that's on starts over when it goes on
+function fresh(){spots.clear();if(full()&&url&&audio.currentTime>1)audio.currentTime=0}
 function wire(){
 audio.onerror=()=>{if(audio.error&&url&&enabled&&!audio.paused)pass(files[index])}
 audio.onended=()=>{if(audio.ended)advance()}
@@ -199,7 +205,7 @@ function sample(k){const i=files.findIndex(f=>songKey(f)===k);if(i<0)return;deta
 function leave(){detach();const n=after(files.length-1);if(n>=0)index=n;render()}
 window.musicTV={
  tagOf,tag,mood,get want(){return want},
- add,only,songKey,test,remove,sample,leave,turn,get at(){return audio.currentTime},
+ add,skip,fresh,only,songKey,test,remove,sample,leave,turn,get at(){return audio.currentTime},
  // Songs picked on the phone should play, even after Pause was tapped in the playlist
  wish(){wanted=true},get file(){return audio.paused?null:files[index]||null},get now(){return audio.paused?null:files[index]?.name},
  // Photos: hush(true) stops the song where it is, and hush(false) carries on from there

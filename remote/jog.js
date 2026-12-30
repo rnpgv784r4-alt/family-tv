@@ -1,7 +1,7 @@
 // The dial on the phone. Twelve clicks to a full turn. It only says how many clicks were turned; the TV does the rest
 (()=>{
 const $=id=>document.getElementById(id),STEP=30
-let film=false,able=false,angle=0,left=0,last=null,wait=0,owed=0,ac,noise
+let tunes=false,film=false,able=false,angle=0,left=0,last=null,wait=0,owed=0,ac,noise
 // The click is made here, so there is no sound file. Phones allow sound only after a first tap somewhere
 // Can be switched off in Settings. It stays quiet when the phone is on silent, and never holds up music on the phone
 const CLICK='family-tv-click';let clicky=true;try{clicky=localStorage.getItem(CLICK)!=='off'}catch{}
@@ -14,7 +14,7 @@ const feel=$('jogFeel'),OFF=70;let side=1,shift=0
 // The iPhone starts following 0.2 s into the touch, and only a switch that starts out off flips at its middle, so it is always off to begin with
 function hop(x){const r=feel.getBoundingClientRect();shift+=x-side*OFF-(r.left+r.width/2);feel.style.transform='translateX('+shift+'px)';feel.getBoundingClientRect()}
 const buzz=()=>{side=-side;navigator.vibrate?.(12)}
-const mode=()=>film&&$('jogFilm').getAttribute('aria-pressed')==='true'?'wind':'step'
+const mode=()=>tunes&&$('jogSongs').getAttribute('aria-pressed')==='true'?'songStep':film&&$('jogFilm').getAttribute('aria-pressed')==='true'?'wind':'step'
 // Fast turning is sent in small bundles, so the TV only has to open the picture you end on
 function flush(){if(owed){const n=owed;owed=0;jog.turn(mode(),n);return true}}
 const pace=()=>{wait=flush()?setTimeout(pace,180):0}
@@ -32,9 +32,9 @@ dial.onkeydown=e=>{const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.
 dial.oncontextmenu=e=>e.preventDefault()
 // Back and Forward are labels around a real switch, so a tap on them ticks too
 for(const [k,d] of [['jogBack',-1],['jogOn',1]])$(k).onchange=()=>{if(!able)return;wake();if(jog.side(d)){sound();jog.clicks--}else click(d);navigator.vibrate?.(12)}
-const setMode=x=>{flush();$('jogFilm').setAttribute('aria-pressed',String(x));$('jogItems').setAttribute('aria-pressed',String(!x));note()}
-$('jogItems').onclick=()=>setMode(false);$('jogFilm').onclick=()=>setMode(true)
+const setMode=x=>{flush();for(const [k,m] of [['jogItems','step'],['jogFilm','wind'],['jogSongs','songStep']])$(k).setAttribute('aria-pressed',String(x===m));note()}
+$('jogItems').onclick=()=>setMode('step');$('jogFilm').onclick=()=>setMode('wind');$('jogSongs').onclick=()=>setMode('songStep')
 let where=null;const time=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
-function note(){$('jogFilm').textContent=mode()==='wind'&&where?time(where.at)+' / '+time(where.len):'In this video';$('jogNote').textContent=mode()==='wind'?(where?time(where.at)+' of '+time(where.len):'Turn to rewind or skip ahead'):''}
-window.jog={clicks:0,get loud(){return noise?Math.max(...noise.getChannelData(0).map(Math.abs))*.22:0},get clicky(){return clicky},set clicky(x){clicky=!!x;try{localStorage.setItem(CLICK,x?'on':'off')}catch{}if(!clicky)ac?.suspend().catch(()=>{});else{wake();sound();jog.clicks--}},turn(){},press(){},side(){return false},tick:()=>{sound();jog.clicks--},show(on,movie,sought){able=on;film=movie;where=sought;$('jogDial').classList.toggle('off',!on);for(const k of ['jogBack','jogOn']){$(k).disabled=!on;$(k).parentNode.classList.toggle('off',!on)}$('jogItems').disabled=!on;$('jogFilm').disabled=!movie;if(!movie&&$('jogFilm').getAttribute('aria-pressed')==='true')setMode(false);note()}}
+function note(){$('jogFilm').textContent=mode()==='wind'&&where?time(where.at)+' / '+time(where.len):'In this video';$('jogNote').textContent=mode()==='wind'?(where?time(where.at)+' of '+time(where.len):'Turn to rewind or skip ahead'):mode()==='songStep'?'Turn for the next or previous song':''}
+window.jog={clicks:0,get loud(){return noise?Math.max(...noise.getChannelData(0).map(Math.abs))*.22:0},get clicky(){return clicky},set clicky(x){clicky=!!x;try{localStorage.setItem(CLICK,x?'on':'off')}catch{}if(!clicky)ac?.suspend().catch(()=>{});else{wake();sound();jog.clicks--}},turn(){},press(){},side(){return false},tick:()=>{sound();jog.clicks--},show(on,movie,sought){able=on;film=movie;where=sought;$('jogDial').classList.toggle('off',!on);for(const k of ['jogBack','jogOn']){$(k).disabled=!on;$(k).parentNode.classList.toggle('off',!on)}$('jogItems').disabled=!on;$('jogFilm').disabled=!movie;if(!movie&&$('jogFilm').getAttribute('aria-pressed')==='true')setMode('step');note()},songs(on){if(on===tunes)return;tunes=on;$('jogSongs').hidden=!on;$('jogModes').classList.toggle('songsToo',on);if(!on&&$('jogSongs').getAttribute('aria-pressed')==='true')setMode('step')}}
 })()

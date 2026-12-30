@@ -12,7 +12,7 @@ function want(){
  if(movie(f)&&!films())return {k:null,why:'This television’s browser can’t take videos. This one is on the tablet.'}
  if(tooBig(f))return {k:null,why:'This video is too long for this television. It plays on the tablet.'};if(bad.has(id(f)))return {k:null,why:redo.has(id(f))?'Making a copy this television can play. It’s on the tablet for now.':'This television can’t play this one.'}
  const c=list[at],l=looping()?loopsOn(c):deck(c),i=l.indexOf(f),next=demo()||l.length<2?[]:[l[(i+1)%l.length],l[(i+2)%l.length]].filter(x=>x!==f&&fits(x)).map(id)
- const film=movie(f),so=songNow();return {k:id(f),n,movie:film,next,paused:film?v.paused&&!v.ended&&!v.seeking:false,loop:film&&(!!parkT||Date.now()<stayUntil||looping()&&l.length<2||!inFolder()&&!demo()),from:f.cut?.from||0,to:f.cut?.to||0,vol:!film||v.muted&&!quiet||f.hushed?0:+level(levelTV.gain(f)*levelTV.less).toFixed(3),song:so?{k:key(so),from:songFrom,vol:v.muted?0:+level(levelTV.gain(so)*musicTV.share).toFixed(3)}:null}
+ const film=movie(f),so=songNow();return {k:id(f),n,movie:film,next,paused:film?v.paused&&!v.ended&&!v.seeking:false,loop:film&&(!!parkT||Date.now()<stayUntil||looping()&&l.length<2||!inFolder()&&!demo()),from:f.cut?.from||0,to:f.cut?.to||0,vol:!film||v.muted&&!quiet||f.hushed||fullSongs()?0:+level(levelTV.gain(f)*levelTV.less).toFixed(3),song:so?{k:key(so),from:songFrom,vol:v.muted?0:+level(levelTV.gain(so)*musicTV.share).toFixed(3)}:null}
 }
 const find=k=>[...list].flatMap(c=>c.files||[c]).find(f=>id(f)===k)
 // The sound is on the big TV only while a video really plays there. Until then, or when it can't, the tablet keeps its own sound

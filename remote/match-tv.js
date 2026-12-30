@@ -21,5 +21,5 @@ function start(line){
 }
 function end(){if(!now)return;const m=now;now=null;clearTimeout(m.t);quick();held=false;stayUntil=0;if(m.back&&list[m.back.at]){if(m.back.n!==undefined)place.set(list[m.back.at],m.back.n);show(m.back.at)}else if(!s.hidden)load()}
 window.matchTV={get on(){return !!now},lost(l){if(now?.line===l)end()},
- hear(o,line){if(o.t==='match-go')start(line);else if(o.t==='match-set'){musicTV.balance(Number(o.v));if(now){now.part='video';step()}}else if(o.t==='match-end')end();else return false;return true}}
+ hear(o,line){if(o.t==='match-go'){if(fullSongs())setFull(false);start(line)}else if(o.t==='match-set'){musicTV.balance(Number(o.v));if(now){now.part='video';step()}}else if(o.t==='match-end')end();else return false;return true}}
 })()

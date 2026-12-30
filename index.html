@@ -199,7 +199,7 @@ input[type=range]{accent-color:var(--brass);max-width:100%}
    <label class="check"><input type="checkbox" id="even"> Even out the volume</label><p class="small">Makes quiet videos and songs louder and loud ones softer.</p>
    <label class="check"><input type="checkbox" id="shuffle"> Mix up the order of every album</label><p class="small">A new order each time an album starts over.</p>
    <label class="check"><input type="checkbox" id="songs"> Play my songs with photos</label><p class="small">Songs stop for videos that have sound, then carry on.</p>
-   <label for="songs-every" class="small">Change the song</label><br><select id="songs-every"><option value="1">With every picture</option><option value="3">After 3 picture sets</option><option value="5">After 5 picture sets</option><option value="-1">Only after a video</option><option value="0">When the song ends</option></select>
+   <label class="check"><input type="checkbox" id="full-songs"> Full songs. Every song plays to the end, one after another, and videos are silent</label><br><label for="songs-every" class="small">Change the song</label><br><select id="songs-every"><option value="1">With every picture</option><option value="3">After 3 picture sets</option><option value="5">After 5 picture sets</option><option value="-1">Only after a video</option><option value="0">When the song ends</option></select>
    <label class="check"><input type="checkbox" id="credit-on"> Show the song</label><p class="small">For a few seconds when a song starts: its cover, its name and who made it.</p>
   <h3>Privacy &amp; offline</h3><p class="small">Photos, videos, music and camera pictures remain on this device. If you set a place for the weather, only that place is sent to open-meteo.com. Camera tracking is off until you tap Track me. Install the app to use offline after setup is ready.</p>
    <h3>If something seems stuck</h3><button type="button" id="restart-app">Restart Family TV</button><p class="small">Nothing is deleted. It comes back in a few seconds.</p>
@@ -485,10 +485,18 @@ window.smoothTV?.start(v,()=>list.flatMap(c=>c.recent?[]:c.files||[c]).filter(mo
 let listen
 // Silences one video for good, so the music carries on over it
 async function setHushed(c,l,on){for(const f of l)if(on)f.hushed=true;else delete f.hushed;if(on&&musicTV.any){musicTV.wish();if(!flag('songs'))setFlag('songs',true)}levelTV.refresh();if(!s.hidden&&!isScene())soundtrack();await store([...new Set(l.map(f=>homeOf(c,f)))]);return stored}
+// Full songs: the music leads. Each of the album's songs plays from start to end, then the next, whatever pictures and videos go by, and videos are silent.
+// It changes nothing in the videos themselves, so switching it off brings all of it back
+let songsFull=false;try{songsFull=localStorage.getItem('family-tv-full-songs')==='on'}catch(e){}
+window.fullSongs=()=>songsFull&&flag('songs')&&!!window.musicTV?.any
+function setFull(on){songsFull=!!on;$('full-songs').checked=songsFull;try{localStorage.setItem('family-tv-full-songs',songsFull?'on':'off')}catch(e){}
+ if(songsFull){musicTV.wish();if(!flag('songs'))setFlag('songs',true);if(v.muted&&!quiet)$('mute').onclick()}songSeen=0;songFor=null;musicTV.fresh();levelTV.refresh();if(!s.hidden&&!isScene())soundtrack()
+ if(!s.hidden)message(!songsFull?'Full songs off':musicTV.any?'Full songs. Videos are silent':'No songs on the TV yet')}
+$('full-songs').checked=songsFull;$('full-songs').onchange=()=>setFull($('full-songs').checked)
 // How often the song changes with the pictures: every 1, 3 or 5 of them, or 0 to let each song finish
 let songEvery=3,songRun=0,songFilm=false,songSeen=0,songFor=null,songFile=null;try{const x=localStorage.getItem('family-tv-song-every-3');if(x!==null)songEvery=Number(x)}catch(e){}
 function setSongEvery(n){if(![-1,0,1,3,5].includes(n))return;songEvery=n;songSeen=0;$('songs-every').value=String(n);try{localStorage.setItem('family-tv-song-every-3',n)}catch(e){}}
-function nextSong(c,f){const same=songFor===c;if(same&&songFile===f)return;songFor=c;songFile=f;const turned=songFilm&&v.hidden;songFilm=!v.hidden;if(!same){songSeen=0;return}
+function nextSong(c,f){const same=songFor===c;if(same&&songFile===f)return;songFor=c;songFile=f;const turned=songFilm&&v.hidden;songFilm=!v.hidden;if(!same){songSeen=0;return}if(fullSongs())return
  // The next song comes after so many picture sets (3 unless changed), and with the first photo after a video. 0 lets every song finish
  if(!songEvery||!v.hidden)return;if(turned||songEvery>0&&++songSeen>=songEvery){songSeen=0;musicTV.turn?.()}}
 $('songs-every').value=String(songEvery);$('songs-every').onchange=()=>setSongEvery(Number($('songs-every').value))
@@ -496,7 +504,7 @@ const taken=()=>[...new Set(list.flatMap(c=>c.songs||[]))]
 function soundtrack(){
  clearTimeout(listen);if(isScene())return
  if(s.hidden||!powered||!flag('songs')||!url){musicTV.active(false);return}
- musicTV.only?.(list[at]?.songs,taken());musicTV.mute(v.muted&&!quiet);const movie=!v.hidden&&!(list[at]?.files?list[at].files[place.get(list[at])||0]:list[at])?.hushed;if(movie||hold)musicTV.hush(true);musicTV.active(true,movie||hold)
+ const own=list[at]?.songs;musicTV.only?.(fullSongs()&&!own?.length?null:own,taken());musicTV.mute(v.muted&&!quiet);const movie=!v.hidden&&!fullSongs()&&!(list[at]?.files?list[at].files[place.get(list[at])||0]:list[at])?.hushed;if(movie||hold)musicTV.hush(true);musicTV.active(true,movie||hold)
  if(movie){const mine=v.src,start=v.webkitAudioDecodedByteCount||0;const check=n=>{if(v.src!==mine||v.hidden)return;if((v.webkitAudioDecodedByteCount||0)>start||v.muted&&quiet)return;if(v.currentTime>.6){if(!hold)musicTV.hush(false)}else if(n<20)listen=setTimeout(()=>check(n+1),400)};listen=setTimeout(()=>check(0),900)}
 }
 const still=e=>{for(const a of e.getAnimations?.()||[])if(a.id==='drift')a.cancel()}
@@ -697,7 +705,7 @@ function warmUp(c){clearTimeout(warmT);warmT=setTimeout(async()=>{const f=peek(c
 function load(){freeze();held=false;clearTimeout(slide);shutdownScene(!isScene()&&flag('songs'));clearMedia();clearWall();if(isScene()){window.moodTV?.none();mountScene();return}const c=list[at];if(c.loops&&!place.has(c))place.set(c,loopPick(c));if(c.files&&!place.has(c)&&flag('shuffle')){const d=deck(c),done=doneOf(c);place.set(c,c.files.indexOf(d.find(f=>!done.has(f))||d[0]))};const f=c.files?c.files[place.get(c)||0]:c;sought=null;if(c.loops&&!loopsOn(c).includes(f))keepLoops([f]);if(c.files)visited(c,f);const ready=warm?.f===f?warm:null;url=ready?ready.url:URL.createObjectURL(f.light||f);if(ready)warm={...ready,f:null};else cool();warmUp(c);const movie=f.type.startsWith('video/')||/\.(mp4|webm|m4v|mov)$/i.test(f.name);img.hidden=movie;v.hidden=!movie;v.loop=(!inFolder()||looping()&&loopsOn(c).length<2)&&!demo()
 keepTrim(null);filmTint(movie?f:null);if(movie){sound();v.src=url;levelTV.play(f);window.smoothTV?.play(f);keepTrim(f);play()}else{img.src=url;later()}s.classList.add('settling');fillScreen(c,f,movie);if(movie){watchBars(c,f);if(['closeup','mix'].includes(lookOf(c))&&c.files)watchPeople(c,f)}songRun=movie?0:songFor===c?songFile===f?songRun:songRun+1:1;soundtrack();window.moodTV?.show(f,movie?v:null,c.files?(l=>{const i=l.indexOf(f);return [l[i+1],l[i+2]].filter(x=>x&&photoFile(x))})(deck(c)):[]);nextSong(c,f)}
 // In a row of photos the kind of picture doesn't change the song either, apart from the first one
-window.songHeld=()=>(songEvery<0&&songRun>1||songEvery>1&&songSeen>0)&&!s.hidden&&!isScene()
+window.songHeld=()=>fullSongs()||(songEvery<0&&songRun>1||songEvery>1&&songSeen>0)&&!s.hidden&&!isScene()
 window.moodAgain=()=>{if(!s.hidden&&!isScene()&&list[at]){const c=list[at];moodTV.show(c.files?c.files[place.get(c)||0]:c,v.hidden?null:v)}else moodTV.none()}
 function show(i){const total=list.length+scenes.length;if(!total)return;const to=list[(i+total)%total];if(to?.recent&&!to.files.length){list=list.filter(c=>c!==to);store([],[to]);return show(Math.min(i,list.length+scenes.length-1))}if(window.demoTV?.takes((i+total)%total))return message('Demo');if((url||isScene())&&total>1)tune();at=(i+total)%total;hold=false;message('CH '+String(at+1).padStart(2,'0')+(isScene()?' · '+current().name:''));load()}
 // While someone on the phone adjusts a video, it starts over instead of moving on
@@ -748,7 +756,7 @@ function begin(index=0){closeHomePanel();modalClose($('playlist'));$('home').hid
 $('start').onclick=()=>{const first=visibleMedia()[0];if(first)startChannel(first.i);else if(scenes.length)startChannel(list.length)}
 $('exit').onclick=()=>{full=true;nap=0;power(true);shutdownScene();cancelTune();clearTimeout(slide);clearMedia();clearWall();s.hidden=true;dropLock();$('bar').hidden=true;$('home').hidden=false;if(document.fullscreenElement)document.exitFullscreen()}
 $('prev').onclick=()=>{window.demoTV?.stop();show(at-1)};$('next').onclick=()=>{window.demoTV?.stop();show(at+1)}
-$('pause').onclick=()=>{if(isScene()){hold=!hold;sceneAPI()?.pause(hold);musicTV.active(!hold);message(hold?'Paused':'');keepBar();return}if(!v.hidden){if(v.paused||held){held=false;still_=0;play()}else{held=true;v.pause()}}else if(inFolder()){hold=!hold;later();musicTV.hush(hold);message(hold?'Paused':'')}}
+$('pause').onclick=()=>{if(isScene()){hold=!hold;sceneAPI()?.pause(hold);musicTV.active(!hold);message(hold?'Paused':'');keepBar();return}if(!v.hidden){if(v.paused||held){held=false;still_=0;play();if(fullSongs())musicTV.hush(false)}else{held=true;v.pause();if(fullSongs())musicTV.hush(true)}}else if(inFolder()){hold=!hold;later();musicTV.hush(hold);message(hold?'Paused':'')}}
 $('mute').onclick=()=>{if(quiet&&navigator.userActivation&&!navigator.userActivation.hasBeenActive)return message('Tap the screen once for sound',true);quiet=false;v.muted=!v.muted;musicTV.mute(v.muted);if(v.muted&&fx)fx.stop();message(v.muted?'Muted':'Sound on')}
 s.onclick=e=>{if(e.target.closest('#playlist'))return;if(e.target.closest('button')){keepBar();return}if(dragged){dragged=false;return}touched();if(!powered)return power(true);$('bar').hidden=!$('bar').hidden;keepBar()}
 window.onkeydown=e=>{if(s.hidden){if($('home-panel').open||$('playlist').open||!['ArrowLeft','ArrowRight'].includes(e.key))return;const total=list.length+scenes.length;if(!total||e.repeat)return;e.preventDefault();startChannel(e.key==='ArrowLeft'?total-1:0);return}if(e.target.closest?.('#playlist input,#playlist select'))return;const k={ArrowLeft:()=>$('prev').onclick(),ArrowRight:()=>$('next').onclick(),' ':()=>power(!powered),m:()=>$('mute').onclick()}[e.key];if(!k)return

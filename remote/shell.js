@@ -169,7 +169,7 @@ function shelf(id,title){const e=$(id);home={e,at:e.parentNode};$('shelfTitle').
 function putBack(){if(!home)return;hope=null;$('nowWait').hidden=true;if(home.e.id==='picturePart'){park(false);keepSound()}link.closeAdjust();home.at.append(home.e);home=null}
 $('shelf').addEventListener('close',putBack);$('shelfClose').onclick=()=>$('shelf').close()
 for(const id of ['shelf','chanBox'])$(id).addEventListener('click',e=>{if(e.target===$(id))$(id).close()})
-$('sleepIt').querySelector('input').onchange=()=>shelf('sleepPart','Sleep timer');$('pictureIt').querySelector('input').onchange=()=>adjust();$('preview').onclick=()=>{if(Date.now()-slidT<=400)return;if(on&&state?.steer){jog.tick();link.do('choose')}else link.page('channels')}
+$('fullIt').querySelector('input').onchange=()=>{if(!on||!link.ok)return;const x=!state?.full;link.do('full',x);if(!state?.canSongs)link.page('photos')};$('sleepIt').querySelector('input').onchange=()=>shelf('sleepPart','Sleep timer');$('pictureIt').querySelector('input').onchange=()=>adjust();$('preview').onclick=()=>{if(Date.now()-slidT<=400)return;if(on&&state?.steer){jog.tick();link.do('choose')}else link.page('channels')}
 // --- Sound of one video. Heard on the TV at once, saved on Done
 let snd=null,sndT,saveT
 const words=g=>g===0?'normal':(g>0?'louder':'softer')+' by '+Math.abs(g),CLEAN=['Left in','Light','Medium','Strong','Insects or buzzing']
@@ -207,7 +207,7 @@ function sums(){
  const s=state,t=(id,x)=>{$(id).textContent=x||''},c=s?.channels[s.at];if(!s)return
  t('sumPicture',LOOK[c?.look]||'');t('sumLight',s.light?'Day '+s.light.day+'%, night '+s.light.night+'%':'');t('sumPower',s.wakeAt&&s.sleepAt?timeDial.said(s.wakeAt)+' to '+timeDial.said(s.sleepAt):s.wakeAt?'On at '+timeDial.said(s.wakeAt):s.sleepAt?'Off at '+timeDial.said(s.sleepAt):'Off')
  t('sumSleep',s.nap?s.nap+' min left':'Off');t('sumSound',s.songs===undefined?'':s.songs?'Songs on':'Songs off');t('sumClock',s.beside===undefined?'':(s.beside?'On':'Off')+(s.zip?', '+s.zip:''));t('sumPlay',s.shuffle===undefined?'':s.shuffle?'Mixed order':'In order');t('sumDevice',on?'Connected':'Not connected');t('sumAbout',/^(Update ready|Preparing)/.test(s.canUpdate||'')?'Updating':'')
- $('sleepSaid').textContent=s.nap?s.nap+' min':'Sleep';$('sleepIt').classList.toggle('lit',!!s.nap);$('mute').classList.toggle('lit',!!s.muted);$('songCount').textContent=s.canSongs===undefined?'':s.canSongs===1?'1 song':s.canSongs+' songs'
+ $('sleepSaid').textContent=s.nap?s.nap+' min':'Sleep';$('sleepIt').classList.toggle('lit',!!s.nap);$('mute').classList.toggle('lit',!!s.muted);$('fullIt').hidden=s.full===undefined;$('fullIt').parentNode.classList.toggle('five',s.full!==undefined);$('fullIt').classList.toggle('lit',!!s.full);$('fullIt').querySelector('input').setAttribute('aria-pressed',String(!!s.full));jog.songs(!!s.full&&!!s.songs&&!!s.canSongs&&!!s.playing);$('songCount').textContent=s.canSongs===undefined?'':s.canSongs===1?'1 song':s.canSongs+' songs'
 }
 $('clickOn').checked=jog.clicky;$('clickOn').onchange=()=>jog.clicky=$('clickOn').checked
 $('uploadInfo').onclick=()=>{const h=$('uploadHelp');h.hidden=!h.hidden;$('uploadInfo').setAttribute('aria-expanded',String(!h.hidden))}
