@@ -1,11 +1,11 @@
 // TV side of the phone app: shows the code, obeys the phone's buttons, and saves the photos it sends.
 // It uses the player's own functions, so a phone button does the same thing as a knob.
 (()=>{
-const BUILD='Dec 30, 3:52 pm'
+const BUILD='Dec 30, 3:50 pm'
 const KEY='family-tv-link',box=$('phone-code'),note=$('phone-note')
 const tells=new Set();tvGames.onchange=()=>{for(const f of [...tells])f()}
 let mine=null,ear=null,online='',lines=new Set()
-window.phoneBusy=()=>[...lines].some(l=>Date.now()-(l.used||0)<30e3)
+window.phoneBusy=()=>!!window.copyHere?.busy||[...lines].some(l=>Date.now()-(l.used||0)<30e3)
 try{mine=JSON.parse(localStorage.getItem(KEY))}catch{}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(mine))}catch{}}
 const fresh=()=>({id:'familytv-'+familyLink.secret(12),key:familyLink.secret(16),paired:false})
@@ -42,7 +42,7 @@ const kind=c=>hasMovie(c)?'video':c.files?'album':'photo'
 const onNow=()=>list[at]?.files?list[at].files[place.get(list[at])||0]:list[at]
 function state(){
  const playing=!s.hidden
- return {t:'state',game:tvGames.state,games:tvGames.list,gameMusic:tvGames.band.wanted,gameNote:tvGames.note,build:BUILD,places:window.placesTV?.state,steer:steerTV.state,tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?demoTV.on?demoTV.home:at:-1,demo:playing&&demoTV.on,canDemo:true,canDeep:!!window.deepTV,canMore:true,canMood:true,canErase:true,canPark:true,canGet:true,canMatch:true,canBuzz:true,soundHeld:playing&&!v.hidden&&!!extrasTV.now()?.snd&&!levelTV.boosting,canCut:!!window.cutTV,big:bigTV.state,music_:playing&&powered&&!isScene()&&v.hidden?!flag('songs')?'off':hold?'paused':v.muted&&!quiet?'muted':musicTV.why||(loud<15?'low':''):null,musicFacts:musicTV.any?'Volume '+loud+', songs '+musicTV.level100+', '+musicTV.report+(v.hidden&&!isScene()&&playing?'. TV version '+BUILD+'. Photo: '+($('flat').hidden?'in parts':'one sheet')+(fileFact?', '+fileFact:''):'')+(gaps?'. Gaps filled: '+gaps:'')+crashNote():'',song:musicTV.file?creditTV.said(musicTV.file):'',credit:flag('credit'),needTap:playing&&powered&&!isScene()&&!v.hidden&&quiet,zoomed:!!extrasTV.now()?.zoom,glide:playing&&!isScene()&&v.hidden&&extrasTV.now()?{kind:'none',far:40,secs:12,...(extrasTV.now().glide||list[at].glide),all:!!list[at].files&&!list[at].recent&&!!list[at].glide&&!extrasTV.now().glide,album:!!list[at].files&&!list[at].recent}:null,cut:extrasTV.now()?.cut||null,mood:playing&&!isScene()&&extrasTV.now()&&moodTV.wanted?{kind:moodTV.kindOf(extrasTV.now()),mine:!!extrasTV.now().mood,note:moodTV.note,tag:musicTV.want}:null,deep:!!extrasTV.now()?.deep,smooth:playing&&!isScene()&&!v.hidden&&extrasTV.now()?smoothTV.say(extrasTV.now()):null,making:smoothTV.busy,...extrasTV.where(),deepNote:playing&&!isScene()&&v.hidden&&(lookOf(list[at])==='spatial'||extrasTV.now()?.deep)?deepTV.note:'',deepPower:deepTV.power,
+ return {t:'state',canCopy:true,copy:copyHere.state,game:tvGames.state,games:tvGames.list,gameMusic:tvGames.band.wanted,gameNote:tvGames.note,build:BUILD,places:window.placesTV?.state,steer:steerTV.state,tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?demoTV.on?demoTV.home:at:-1,demo:playing&&demoTV.on,canDemo:true,canDeep:!!window.deepTV,canMore:true,canMood:true,canErase:true,canPark:true,canGet:true,canMatch:true,canBuzz:true,soundHeld:playing&&!v.hidden&&!!extrasTV.now()?.snd&&!levelTV.boosting,canCut:!!window.cutTV,big:bigTV.state,music_:playing&&powered&&!isScene()&&v.hidden?!flag('songs')?'off':hold?'paused':v.muted&&!quiet?'muted':musicTV.why||(loud<15?'low':''):null,musicFacts:musicTV.any?'Volume '+loud+', songs '+musicTV.level100+', '+musicTV.report+(v.hidden&&!isScene()&&playing?'. TV version '+BUILD+'. Photo: '+($('flat').hidden?'in parts':'one sheet')+(fileFact?', '+fileFact:''):'')+(gaps?'. Gaps filled: '+gaps:'')+crashNote():'',song:musicTV.file?creditTV.said(musicTV.file):'',credit:flag('credit'),needTap:playing&&powered&&!isScene()&&!v.hidden&&quiet,zoomed:!!extrasTV.now()?.zoom,glide:playing&&!isScene()&&v.hidden&&extrasTV.now()?{kind:'none',far:40,secs:12,...(extrasTV.now().glide||list[at].glide),all:!!list[at].files&&!list[at].recent&&!!list[at].glide&&!extrasTV.now().glide,album:!!list[at].files&&!list[at].recent}:null,cut:extrasTV.now()?.cut||null,mood:playing&&!isScene()&&extrasTV.now()&&moodTV.wanted?{kind:moodTV.kindOf(extrasTV.now()),mine:!!extrasTV.now().mood,note:moodTV.note,tag:musicTV.want}:null,deep:!!extrasTV.now()?.deep,smooth:playing&&!isScene()&&!v.hidden&&extrasTV.now()?smoothTV.say(extrasTV.now()):null,making:smoothTV.busy,...extrasTV.where(),deepNote:playing&&!isScene()&&v.hidden&&(lookOf(list[at])==='spatial'||extrasTV.now()?.deep)?deepTV.note:'',deepPower:deepTV.power,
   paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',loud,beside:flag('beside'),songs:flag('songs'),shuffle:flag('shuffle'),even:flag('even'),music:musicTV.level100,anySongs:musicTV.any,zip:infoTV.text,zipNote:infoTV.status,wakeAt:$('wakeAt').value,sleepAt:$('sleepAt').value,canUpdate:$('offline').textContent,canAdd:true,canSort:true,canStep:true,canTune:true,songEvery,full:songsFull,canShow:true,canLoop:true,cur:playing&&!isScene()&&list[at]?albumTV.idOf(onNow()):0,snd:playing&&!isScene()?onNow()?.snd||null:null,canSongs:musicTV.songs.length,canHear:true,over:!!(playing&&!isScene()&&(onNow()?.hushed||fullSongs())),film:playing&&powered&&!isScene()&&!v.hidden,sought,canZoom:canTrim,light:lightTV.state,room:room(),
   channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,album:!!c.files,id:albumTV.idOf(c),tune:c.songs?c.songs.length:undefined,look:c.files?.length>1&&!c.loops&&!c.demo?lookOf(c):undefined,...(c.loops||c.demo?{[c.loops?'loops':'demo']:c.files.map(f=>({f:albumTV.idOf(f),name:f.name,...(c.loops?{on:loopsOn(c).includes(f)}:{off:demoTV.isOff(f)})}))}:{}),...(c.recent?{recent:c.recent,found:c.found_||0}:{})})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
 }
@@ -113,7 +113,7 @@ function arrive(line){
  line.onwords=o=>{
   line.used=Date.now()
   if(!line.ok){
-   if(o.t==='hello'&&typeof o.key==='string'&&o.key===mine.key){line.ok=true;clearTimeout(knock);if(!mine.paired){mine.paired=true;keep()}line.say({t:'welcome'});tell();paint();if(!s.hidden)message('Phone connected')}
+   if(o.t==='hello'&&typeof o.key==='string'&&o.key===mine.key){line.ok=true;clearTimeout(knock);if(!mine.paired){mine.paired=true;keep()}line.say({t:'welcome'});tell();paint();if(!s.hidden&&!o.tv)message('Phone connected')}
    else{line.say({t:'no'});setTimeout(()=>line.end(),300)}
    return
   }
@@ -129,6 +129,7 @@ function arrive(line){
   if(o.t==='places'){placesTV.change(o);tell();return}
   if(placesTV.hear(o,line,tell))return
   if(matchTV.hear(o,line))return
+  if(copyHere.hear(o,line)){tell();return}
   if(extrasTV.hear(o,line,tell))return
   if(albumTV.hear(o,line,tell))return
   if(o.t==='file')busy=busy.then(async()=>{

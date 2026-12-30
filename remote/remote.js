@@ -120,12 +120,35 @@ $('farGo').onclick=()=>{setFar(true);clearTimeout(retryTimer);if(!line&&!trying)
 $('farOn').checked=farOK();$('farOn').onchange=()=>{setFar($('farOn').checked);if(!$('farOn').checked&&line?.far)line.end()}
 // Your TVs: one phone, several televisions
 let tvDrew='';function paintTVs(){
+ paintCopy()
  const l=tvs(),now=tv?.id,x=JSON.stringify([l,now,!!line?.ok]);if(x===tvDrew)return;tvDrew=x;$('sumTVs').textContent=l.length>1?l.length+' TVs':''
  $('tvList').replaceChildren(...l.map((t,i)=>{const b=document.createElement('button');b.type='button';b.className=t.id===now?'brass full':'brown full';b.dataset.tv=t.id;b.setAttribute('aria-pressed',String(t.id===now));const same=l.filter(o=>o.name===t.name).length>1;b.textContent=(t.name||'Family TV')+(same?' '+(i+1):'')+(t.kind?' ('+t.kind+')':'')+(t.id===now?line?.ok?' · connected':' · looking for it':'');b.onclick=()=>useTV(t.id);return b}))
  $('tvDrop').hidden=l.length<2
 }
 function useTV(id){if(id===tv?.id)return;keepTVs(tvs(),id);clearTimeout(retryTimer);lostAt=rings=0;trying=false;state=null;const old=line;line=null;old?.end();tv=null;tvDrew='';window.phoneAlbums?.lost();window.shell?.lost();connect();paintTVs()}
 $('tvDrop').onclick=()=>{const b=$('tvDrop');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Really forget this TV?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Forget the TV in use'},4000);return}delete b.dataset.sure;b.textContent='Forget the TV in use';const l=tvs().filter(t=>t.id!==tv?.id);try{localStorage.setItem('family-tv-gone',JSON.stringify([...gone(),tv?.id].slice(-20)))}catch{}keepTVs(l,l[0].id);const to=l[0].id;tv={id:''};useTV(to)}
+// Copy albums over from another TV. The TV in use fetches them itself; the phone only says which
+let copy=null,copyDrew='',copyT;const gb=n=>n>=1e9?(n/1e9).toFixed(1)+' GB':Math.max(1,Math.round(n/1e6))+' MB'
+const copySay=t=>$('copyHelp').textContent=t,titleOf=t=>t.name||'Family TV'
+function paintCopy(){
+ const others=tvs().filter(t=>t.id!==tv?.id),c=state?.copy,can=!!line?.ok&&!line.far&&!!state?.canCopy;$('copyBox').hidden=!others.length||!line?.ok;if($('copyBox').hidden)return
+ if(copy&&copy.on!==tv?.id)copy=null
+ const x=JSON.stringify([others,can,c,copy,state?.canCopy]);if(x===copyDrew)return;copyDrew=x
+ $('copyRun').hidden=!c;$('copyFrom').hidden=!!c&&!c.over||!!copy?.list;$('copyPick').hidden=!!c&&!c.over||!copy?.list
+ if(c){$('copyBar').hidden=!!c.over;$('copyBar').value=c.p||0;$('copyNote').textContent=c.over?c.text:c.note||(c.n>=c.of&&c.of?'Saving the last ones…':(c.p||0)+'%, '+c.n+' of '+c.of+(c.album?' · '+c.album:''));$('copyStop').textContent=c.over?'OK':'Stop copying'}
+ copySay(!can?line.far?'Join the same Wi-Fi as this TV to copy.':'This TV needs its update first. Tap About and updates, then Update the TV now.':c&&!c.over?'You can close the app. The two TVs go on by themselves; leave both switched on.':copy?.list?'From '+copy.name+'. Nothing is removed there.':copy?.wait?'Asking '+copy.name+'…':copy?.why||'They come to the TV in use, with your close-ups, trims and colors. Which one?')
+ $('copyFrom').replaceChildren(...(!can||copy?.wait?[]:others.map((t,i)=>{const b=document.createElement('button');b.type='button';b.className='brown full';b.textContent='From '+titleOf(t)+(others.filter(o=>o.name===t.name).length>1?' '+(i+1):'')+(t.kind?' ('+t.kind+')':'');b.onclick=()=>{copy={on:tv.id,id:t.id,key:t.key,name:titleOf(t),wait:true};clearTimeout(copyT);copyT=setTimeout(()=>{if(copy?.wait){copy={on:tv?.id,why:'No answer from '+titleOf(t)+'. Try again.'};paintCopy()}},50000);line.say({t:'copy-look',id:t.id,key:t.key});paintCopy()};return b})))
+}
+const copyRows=()=>[...$('copyList').querySelectorAll('input')]
+function copySums(){const l=copyRows().filter(i=>i.checked),n=l.reduce((n,i)=>n+ +i.dataset.n,0),size=l.reduce((n,i)=>n+ +i.dataset.size,0);$('copySum').textContent=n?n+(n===1?' file, ':' files, ')+gb(size)+'. This TV needs that much free space.':'Nothing picked yet.';$('copyGo').disabled=!n}
+function heardCopy(o){
+ if(!copy?.wait||o.id!==copy.id)return;clearTimeout(copyT);if(!o.ok){copy={on:copy.on,why:o.why};return paintCopy()}
+ copy={...copy,wait:false,name:o.name||copy.name,list:true}
+ const row=(k,name,n,size,on)=>{const e=document.createElement('label');e.className='switch';const i=document.createElement('input'),t=document.createElement('span');i.type='checkbox';i.checked=on;i.dataset.k=k;i.dataset.name=name;i.dataset.n=n;i.dataset.size=size;i.onchange=copySums;t.textContent=name+' · '+n+', '+gb(size);e.append(i,t);return e}
+ $('copyList').replaceChildren(...o.list.map(a=>row(a.k,a.name,a.n,a.size,false)),...(o.songs?.n?[row('songs','All songs',o.songs.n,o.songs.size,false)]:[]));copySums();paintCopy()
+}
+$('copyGo').onclick=()=>{const l=copyRows().filter(i=>i.checked),a=l.filter(i=>i.dataset.k!=='songs'),m=l.find(i=>i.dataset.k==='songs');if(!line?.ok||!l.length)return;line.say({t:'copy-go',id:copy.id,key:copy.key,name:copy.name,albums:a.map(i=>({k:i.dataset.k,name:i.dataset.name,n:+i.dataset.n,size:+i.dataset.size})),songs:!!m,sn:m?+m.dataset.n:0,ss:m?+m.dataset.size:0});copy=null;copyDrew=''}
+$('copyStop').onclick=()=>{if(line?.ok)line.say({t:state?.copy?.over?'copy-ok':'copy-stop'})}
 $('tvAdd').onclick=async()=>{
  const code=$('tvCode').value.toUpperCase().replace(/[^A-Z0-9]/g,''),say=t=>$('tvNote').textContent=t;if(code.length!==8)return say('The code has 8 letters and numbers.')
  $('tvAdd').disabled=true;say('Looking for that TV…');let l;try{l=await familyLink.call('family-tv-join-'+code,9000);const o=await new Promise((ok,no)=>{l.onwords=ok;l.onclose=()=>no(Error('x'));setTimeout(()=>no(Error('x')),8000);l.say({t:'hi'})})
@@ -150,6 +173,7 @@ function adopt(l){
   if(o.t==='welcome'){l.ok=true;trying=false;lostAt=rings=0;clearTimeout(answer);try{localStorage.setItem(KEY,JSON.stringify(tv))}catch{}{const l=tvs();keepTVs(l.some(t=>t.id===tv.id)?l:[...l,{...tv,name:''}],tv.id)}help();paint();pump()}
   if(o.t==='state'){state=o;{const l=tvs(),t=l.find(t=>t.id===tv?.id);if(t&&t.name!==o.tv){t.name=o.tv;keepTVs(l)}}paintTVs();paint();window.phoneAlbums?.paint()}else if(!window.shell?.match(o)&&!window.phoneSave?.hear(o)&&!window.shell?.hear(o))window.phoneAlbums?.hear(o)
   if(o.t==='folk')heardCut(o)
+  if(o.t==='copy-list')heardCopy(o)
   if(o.t==='cart')window.phoneGames?.heard(o)
   if(o.t==='placed'){const f=waits.get(o.id);waits.delete(o.id);f?.(o)}
   if(o.t==='photos')showThumbs(o.list)

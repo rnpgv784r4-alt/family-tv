@@ -246,3 +246,4 @@ details.inner{border:1px solid #6e573766;border-radius:10px;background:#1c1a18;p
 .round:not(.lit) .feel,.cross:not(.any) .feel,#padTrack:not(.lit) .feel{pointer-events:none}
 /* Upright, Line up sits where the opening is as wide as the phone, so the frame never covers it */
 .framed:not(.side):not(.land) #padNudge{left:calc(16px + var(--along));top:calc(396px + var(--lift));width:366px;height:146px;min-height:0;border-radius:14px;padding:4px;gap:5px;align-content:center;z-index:3}.framed:not(.side):not(.land) #padNudge p{margin:0;font-size:14px;line-height:1.2}.framed:not(.side):not(.land) #padNudge button{min-height:44px;padding-block:0}
+#copyBox{border-top:1px solid #ffffff14;margin:14px 0;padding-top:6px}#copyFrom{display:grid;gap:10px}#copyBar{width:100%;height:10px;accent-color:#d5a13f}#copyStop,#copyGo{margin-top:10px}
