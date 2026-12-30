@@ -123,7 +123,7 @@ async function connect(){
 function adopt(l){
  line=l;const answer=setTimeout(()=>{if(!l.ok)l.end()},9000)
  l.onclose=()=>{clearTimeout(answer);const was=l.ok;if(line!==l)return;line=null;trying=false;$('adjLight').open=false;fixing=null;for(const f of waits.values())f({t:'gone'});waits.clear();paint();window.phoneAlbums?.lost();window.shell?.lost();window.phoneSave?.lost();draw();if(l.refused)help('no');else if(!document.hidden){lostAt||=Date.now();help('finding');retryTimer=setTimeout(connect,was?800:3000)}}
- l.onbytes=b=>window.phoneSave?.bytes(b)
+ l.onbytes=b=>{if(!window.phoneAlbums?.bytes(b))window.phoneSave?.bytes(b)}
  l.onwords=o=>{
   if(o.t==='no'){l.refused=true;l.end();return}
   if(o.t==='welcome'){l.ok=true;trying=false;lostAt=rings=0;clearTimeout(answer);try{localStorage.setItem(KEY,JSON.stringify(tv))}catch{}help();paint();pump()}
