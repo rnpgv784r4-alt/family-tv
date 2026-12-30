@@ -24,24 +24,37 @@ const lit=k=>!!game?.keys?.[k],face=k=>ctl.querySelector('[data-k='+k+']')
 const hold=(k,d)=>{face(k).classList.toggle('pressed',d);send({k,d:d?1:0})}
 
 // The cross. A thumb can roll from one arrow to the next without lifting. Only a lit arrow does anything
+// Fingers the phone lost track of (a call, a swipe from the edge, a gesture it took over) are let go here, so no button stays down by itself
+let fingers=0,deaf=0;const drops=[];const letGoAll=()=>drops.forEach(f=>f())
 {const el=$('padCross'),feel=Feel(el);let id=null,now=''
+ drops.push(()=>{if(id===null)return;id=null;go('');feel.up()})
  const at=e=>{const p=spot(e,el),x=p.x/p.w-.5,y=p.y/p.h-.5;if(Math.hypot(x,y)<.09)return now;const flat=lit('left')||lit('right'),tall=lit('up')||lit('down');const side=flat&&tall?Math.abs(x)>=Math.abs(y):flat?Math.abs(x)>.17:Math.abs(y)<=.17,k=side?x<0?'left':'right':y<0?'up':'down';return lit(k)?k:''}
  const go=(k,first)=>{if(k===now)return;if(now)hold(now,false);now=k;if(k){hold(k,true);if(!first)feel.click()}}
- el.addEventListener('pointerdown',e=>{if(id!==null)return;now='';const k=at(e);if(!k)return;id=e.pointerId;feel.down(spot(e,el).along);go(k,true)})
+ el.addEventListener('pointerdown',e=>{if(id!==null){go('');id=null}now='';const k=at(e);if(!k)return;id=e.pointerId;feel.down(spot(e,el).along);go(k,true)})
  el.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;go(at(e));feel.move(spot(e,el).along)})
  for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId!==id)return;id=null;go('');feel.up()},true)}
 // A and B
 for(const k of ['a','b']){const el=face(k),feel=Feel(el);let id=null
- el.addEventListener('pointerdown',e=>{if(id!==null||!lit(k))return;id=e.pointerId;feel.down(spot(e,el).along);hold(k,true)})
+ drops.push(()=>{if(id===null)return;id=null;hold(k,false);feel.up()})
+ el.addEventListener('pointerdown',e=>{if(!lit(k))return;if(id!==null)hold(k,false);id=e.pointerId;feel.down(spot(e,el).along);hold(k,true)})
  for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId!==id)return;id=null;hold(k,false);feel.up()},true)}
 // The track pad. Moves are bundled once a screen, so they arrive evenly
 {const el=$('padTrack'),feel=Feel(el),dot=$('padDot');let id=null,from,last,x=0,y=0,far=0,step=0,raf=0
  const flush=()=>{raf=0;if(id===null)return;if(x||y){send({x:+x.toFixed(4),y:+y.toFixed(4),hx:+from.hx.toFixed(3),hy:+from.hy.toFixed(3)});x=y=0}}
  const mark=p=>{dot.style.left=p.x+'px';dot.style.top=p.y+'px';dot.hidden=false}
- el.addEventListener('pointerdown',e=>{if(id!==null||!game?.pad)return;id=e.pointerId;const p=spot(e,el);last=p;from={x:p.x,y:p.y,t:Date.now(),hx:0,hy:0};x=y=far=step=0;feel.down(p.along);mark(p)})
+ drops.push(()=>{if(id===null)return;id=null;dot.hidden=true;x=y=0;feel.up();send({up:1})})
+ el.addEventListener('pointerdown',e=>{if(!game?.pad)return;id=e.pointerId;const p=spot(e,el);last=p;from={x:p.x,y:p.y,t:Date.now(),hx:0,hy:0};x=y=far=step=0;feel.down(p.along);mark(p)})
  el.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const p=spot(e,el),dx=p.x-last.x,dy=p.y-last.y,h=Math.min(p.w,p.h);last=p;x+=dx/h;y+=dy/h;const d=Math.hypot(dx,dy);far+=d;step+=d;from.hx=(p.x-from.x)/h;from.hy=(p.y-from.y)/h;if(step>34){step=0;feel.click()}feel.move(p.along);mark(p);raf||=requestAnimationFrame(flush)})
  for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId!==id)return;flush();id=null;dot.hidden=true;feel.up();send({up:1});if(n==='pointerup'&&far<12&&Date.now()-from.t<350)send({k:'tap',d:1})},true)}
-for(const n of ['touchmove','contextmenu','gesturestart','dblclick'])ctl.addEventListener(n,e=>e.preventDefault(),{passive:false})
+for(const n of ['touchmove','contextmenu','dblclick','selectstart'])ctl.addEventListener(n,e=>e.preventDefault(),{passive:false})
+for(const n of ['gesturestart','gesturechange','gestureend'])document.addEventListener(n,e=>{if(shown)e.preventDefault()},{passive:false})
+let tapAt=0;ctl.addEventListener('touchend',e=>{const now=e.timeStamp;if(now-tapAt<380&&e.cancelable&&!e.target.closest('button,.feel'))e.preventDefault();tapAt=now},{passive:false})
+let glass=0;addEventListener('touchstart',e=>{glass=e.touches.length},{capture:true,passive:true})
+// No finger left on the glass: whatever still counts as held is let go. The usual way out has had its turn by then
+for(const n of ['touchend','touchcancel'])addEventListener(n,e=>{if(shown&&!e.touches.length){glass=0;setTimeout(()=>{if(!glass){fingers=0;letGoAll()}},30)}},{capture:true,passive:true})
+for(const n of ['blur','pagehide'])addEventListener(n,()=>{fingers=0;letGoAll()})
+// The page can't be zoomed while it is a controller, and a page that was zoomed already goes back to its own size
+const view=document.querySelector('meta[name=viewport]'),plain=view.content;const steady=on=>{view.content=on?plain+', maximum-scale=1, user-scalable=no':plain;if(on)scrollTo(0,0)}
 
 // Upright or sideways. It follows the phone, and Turn works when the phone's own rotation is locked
 // The printed frame that clips over an iPhone 18 Pro. Its openings can't move, so the buttons are drawn at fixed places on the glass, whatever the browser's own bars take up
@@ -64,13 +77,13 @@ function fit(){const land=innerWidth>innerHeight,framed=frame.on&&fitsFrame();if
 addEventListener('orientationchange',()=>setTimeout(fit,60))
 $('padLine').onclick=()=>{send({off:1});nudge.hidden=!nudge.hidden}
 addEventListener('resize',()=>{send({off:1});fit()});$('padTurn').onclick=()=>{send({off:1});turned=!turned;fit()}
-$('padQuit').onclick=()=>{put=true;link.do('gameQuit');ctl.hidden=true;shown=false};$('padPause').onclick=()=>{send({k:'pause',d:1})}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&shown)send({off:1});else awake()})
+$('padQuit').onclick=()=>{put=true;link.do('gameQuit');show(false)};$('padPause').onclick=()=>{send({k:'pause',d:1})}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&shown){fingers=0;letGoAll();send({off:1})}else awake()})
 let lock=null;async function awake(){try{if(shown&&!lock&&!document.hidden){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}}catch{lock=null}}
 // When a press ends the game, the controller goes away under the finger. Lifting it must not press a button of the page below
-let fingers=0,deaf=0;addEventListener('pointerdown',()=>{fingers++;if(!shown)deaf=0},true);for(const n of ['pointerup','pointercancel'])addEventListener(n,()=>{fingers=Math.max(0,fingers-1);if(deaf===Infinity&&!fingers)deaf=Date.now()+400},true)
+addEventListener('pointerdown',()=>{fingers++;if(!shown)deaf=0},true);for(const n of ['pointerup','pointercancel'])addEventListener(n,()=>{fingers=Math.max(0,fingers-1);if(deaf===Infinity&&!fingers)deaf=Date.now()+400},true)
 addEventListener('click',e=>{if(Date.now()<deaf){e.preventDefault();e.stopImmediatePropagation()}},true)
-function show(yes){if(yes===shown)return;shown=yes;ctl.hidden=!yes;deaf=yes?0:fingers?Infinity:Date.now()+400;if(yes){fit();document.activeElement?.blur?.();awake()}else{lock?.release().catch(()=>{});lock=null}}
+function show(yes){if(yes===shown)return;shown=yes;ctl.hidden=!yes;steady(yes);if(!yes)letGoAll();deaf=yes?0:fingers?Infinity:Date.now()+400;if(yes){fit();document.activeElement?.blur?.();awake()}else{lock?.release().catch(()=>{});lock=null}}
 
 // Game files of his own for the Cartridges shelf. They go straight to the TV and stay there
 let cartDone=null;const cartPick=document.createElement('input');cartPick.type='file';cartPick.id='cartFile';cartPick.multiple=true;cartPick.hidden=true;document.body.append(cartPick)
