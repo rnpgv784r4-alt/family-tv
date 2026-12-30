@@ -164,7 +164,7 @@ function snowPress(k,on){
 // --- Cartridges, see games-carts.js
 async function openCart(o){
  game=o;phase='load';stage.replaceChildren();say('Putting the cartridge in…',0)
- try{if(!await carts.open(o,stage,level)||game!==o)return;phase='play';say('');if(!navigator.userActivation?.hasBeenActive&&!openCart.told){openCart.told=true;say('Touch the TV screen once for sound',9000)}tell()}catch{if(game===o)fail(o.name+' didn’t start on this TV.')}
+ try{if(!await carts.open(o,stage,level)||game!==o)return;phase='play';say('');if(!navigator.userActivation?.hasBeenActive&&!openCart.told&&!window.FamilyTVApp){openCart.told=true;say('Touch the TV screen once for sound',9000)}tell()}catch{if(game===o)fail(o.name+' didn’t start on this TV.')}
 }
 const cartPause=x=>{paused=x;held={};carts.lift();x?carts.pause():carts.resume();say(x?'Paused':'',0);tell()}
 

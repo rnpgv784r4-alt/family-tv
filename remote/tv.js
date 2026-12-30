@@ -1,7 +1,7 @@
 // TV side of the phone app: shows the code, obeys the phone's buttons, and saves the photos it sends.
 // It uses the player's own functions, so a phone button does the same thing as a knob.
 (()=>{
-const BUILD='Dec 30, 2:16 pm'
+const BUILD='Dec 30, 3:14 pm'
 const KEY='family-tv-link',box=$('phone-code'),note=$('phone-note')
 const tells=new Set();tvGames.onchange=()=>{for(const f of [...tells])f()}
 let mine=null,ear=null,online='',lines=new Set()
@@ -53,7 +53,7 @@ const measure=()=>navigator.storage?.estimate?.().then(e=>{used=Math.round((e.us
 measure();setInterval(measure,15000)
 const room=()=>({used,total:Math.max(used,space?space.used+Math.max(space.free-1.5e9,space.free*.5):Math.max(1e10,used+1e9)),set:!!space})
 const actions={
- game:id=>{if(!powered&&!s.hidden)power(true);tvGames.open(id)},gameQuit:()=>tvGames.close(),gameMusic:x=>{tvGames.band.wanted=!!x},
+ game:id=>{if(!powered&&!s.hidden)power(true);window.tvPlays?.(false);tvGames.open(id)},gameQuit:()=>tvGames.close(),gameMusic:x=>{tvGames.band.wanted=!!x},
  space:async g=>{if(!(g>0&&g<2000))return;await measure();space={free:g*1e9,used};try{localStorage.setItem(SPACE,JSON.stringify(space))}catch{}},
  next:()=>{demoTV.stop();s.hidden?startChannel(0):go(at+1)},previous:()=>{demoTV.stop();s.hidden?startChannel(list.length+scenes.length-1):go(at-1)},demo:()=>{if(!powered)power(true);if(s.hidden)startChannel(Math.max(0,list.findIndex(c=>c.demo)));if(!demoTV.on)demoTV.start()},
  full:x=>setFull(!!x),songStep:n=>{n=Math.round(Number(n));if(n&&Math.abs(n)<50&&fullSongs()&&!s.hidden)musicTV.skip(n)},
@@ -120,7 +120,7 @@ function arrive(line){
   if(o.t==='park'){park(!!o.on);return}
   if(o.t==='photos'){if(parkT){}else if(!s.hidden&&!isScene()&&!v.hidden)stayUntil=Date.now()+6e5;else if(!holding&&!hold&&!s.hidden&&!isScene()){holding=true;hold=true;clearTimeout(slide)}line.say({t:'photos',list:onScreen()});tell();return}
   if(o.t==='photos-done'){letGo();tell();return}
-  if(o.t==='pad'){line.played=true;if(typeof o.k==='string')tvGames.key(o.k,!!o.d);else if(o.off)tvGames.free();else tvGames.pad(o);return}
+  if(o.t==='pad'){line.played=true;window.tvPlays?.(false);if(typeof o.k==='string')tvGames.key(o.k,!!o.d);else if(o.off)tvGames.free();else tvGames.pad(o);return}
   if(o.t==='do'){/* The rest of the remote still works: it ends the game first */if(tvGames.on&&['next','previous','channel','demo','power','menu','big','steer','choose'].includes(o.do)){tvGames.close(['next','previous'].includes(o.do));if(o.do==='power'){tell();return}}if(Object.hasOwn(actions,o.do))actions[o.do](o.value);tell();return}
   // Game files come by the direct line only: link.js lets no 'cart' over the internet line
   if(o.t==='cart'){if(line.far)return;if(o.off)tvGames.carts.remove(String(o.off)).then(tell);else{if(!o.i)cartIn='';cartIn+=String(o.b);if(cartIn.length>9e4)cartIn='';if(o.last){const b=cartIn;cartIn='';tvGames.carts.add(o.name,b).then(bad=>{line.say({t:'cart',bad});tell()})}}return}
