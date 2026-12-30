@@ -129,6 +129,7 @@ function adopt(l){
   if(o.t==='welcome'){l.ok=true;trying=false;lostAt=rings=0;clearTimeout(answer);try{localStorage.setItem(KEY,JSON.stringify(tv))}catch{}help();paint();pump()}
   if(o.t==='state'){state=o;paint();window.phoneAlbums?.paint()}else if(!window.shell?.match(o)&&!window.phoneSave?.hear(o)&&!window.shell?.hear(o))window.phoneAlbums?.hear(o)
   if(o.t==='folk')heardCut(o)
+  if(o.t==='cart')window.phoneGames?.heard(o)
   if(o.t==='placed'){const f=waits.get(o.id);waits.delete(o.id);f?.(o)}
   if(o.t==='photos')showThumbs(o.list)
   if(['send','got','bad'].includes(o.t)){const f=waits.get(o.id);waits.delete(o.id);f?.(o)}

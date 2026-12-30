@@ -1,7 +1,7 @@
 // TV side of the phone app: shows the code, obeys the phone's buttons, and saves the photos it sends.
 // It uses the player's own functions, so a phone button does the same thing as a knob.
 (()=>{
-const BUILD='Dec 29, 8:11 pm'
+const BUILD='Dec 29, 9:00 pm'
 const KEY='family-tv-link',box=$('phone-code'),note=$('phone-note')
 const tells=new Set();tvGames.onchange=()=>{for(const f of [...tells])f()}
 let mine=null,ear=null,online='',lines=new Set()
@@ -89,7 +89,7 @@ const works=f=>new Promise(done=>{
  el.src=u
 })
 function arrive(line){
- lines.add(line);let file=null,parts=[],small=[],size=0,held=0,album=null,holding=false,busy=Promise.resolve(),shown=''
+ lines.add(line);let cartIn='',file=null,parts=[],small=[],size=0,held=0,album=null,holding=false,busy=Promise.resolve(),shown=''
  const knock=setTimeout(()=>{if(!line.ok)line.end()},10000)
  const tell=()=>{const y=state();/* Over the internet line, no figures that change all the time */if(line.far){delete y.musicFacts;delete y.sought;delete y.room}const x=JSON.stringify(y);if(x!==shown){shown=x;line.say(JSON.parse(x))}}
  const timer=setInterval(()=>line.ok&&tell(),500);const now=()=>line.ok&&line.open!==false&&tell();tells.add(now)
@@ -109,6 +109,8 @@ function arrive(line){
   if(o.t==='photos-done'){letGo();tell();return}
   if(o.t==='pad'){line.played=true;if(typeof o.k==='string')tvGames.key(o.k,!!o.d);else if(o.off)tvGames.free();else tvGames.pad(o);return}
   if(o.t==='do'){/* The rest of the remote still works: it ends the game first */if(tvGames.on&&['next','previous','channel','demo','power','menu','big','steer','choose'].includes(o.do)){tvGames.close(['next','previous'].includes(o.do));if(o.do==='power'){tell();return}}if(Object.hasOwn(actions,o.do))actions[o.do](o.value);tell();return}
+  // Game files come by the direct line only: link.js lets no 'cart' over the internet line
+  if(o.t==='cart'){if(line.far)return;if(o.off)tvGames.carts.remove(String(o.off)).then(tell);else{if(!o.i)cartIn='';cartIn+=String(o.b);if(cartIn.length>9e4)cartIn='';if(o.last){const b=cartIn;cartIn='';tvGames.carts.add(o.name,b).then(bad=>{line.say({t:'cart',bad});tell()})}}return}
   if(o.t==='watch'){previewTV.watch(line,!!o.on);return}
   if(o.t==='cover'){previewTV.cover(line,o.id,list.find(c=>albumTV.idOf(c)===o.id)||[...list].filter(c=>c.files&&!c.recent).flatMap(c=>c.files).find(f=>albumTV.idOf(f)===o.id));return}
   if(o.t==='places'){placesTV.change(o);tell();return}

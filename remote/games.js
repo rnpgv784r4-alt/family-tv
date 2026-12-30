@@ -4,12 +4,12 @@
 const $=id=>document.getElementById(id),link=window.phoneLink
 const TROPHY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v2h3v3c0 3-2 5-4.500 5.200A6 6 0 0 1 13 15.900V18h3v3H8v-3h3v-2.100a6 6 0 0 1-3.500-2.700C5 13 3 11 3 8V5h3zm0 4H5v1c0 1.500.6 2.500 1.400 3A12 12 0 0 1 6 8zm12 0v1c0 1-.1 2-.4 3 .8-.5 1.400-1.500 1.400-3V7z"/></svg>'
 // Which shelf a game stands on. A new game that isn't named here goes to Arcade
-const SHELF={Classics:['bricks','train','paddles','rocks'],'Family photos':['match','slide']}
+const SHELF={Cartridges:[],Classics:['bricks','train','paddles','rocks'],'Family photos':['match','slide']}
 const GO={up:'m12 4 8 14H4z',down:'M12 20 4 6h16z',left:'M4 12 18 4v16z',right:'M20 12 6 20V4z'}
-const ctl=$('pad5');ctl.innerHTML='<header><button type="button" id="padQuit" class="brown">Quit</button><strong id="padName"></strong><button type="button" id="padPause" class="brown">Pause</button><button type="button" id="padTurn" class="brown" aria-label="Turn the controller sideways">Turn</button></header>'+
+const ctl=$('pad5');ctl.innerHTML='<header><button type="button" id="padQuit" class="brown">Quit</button><strong id="padName"></strong><button type="button" id="padPause" class="brown">Pause</button><button type="button" id="padTurn" class="brown" aria-label="Turn the controller sideways">Turn</button><button type="button" id="padLine" class="brown" aria-label="Line up the buttons with the frame" hidden>Line up</button></header>'+
  '<div id="padCross" class="cross">'+Object.keys(GO).map(k=>'<div class="arm '+k+'" data-k="'+k+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+GO[k]+'"/></svg><span></span></div>').join('')+'<b class="plus"></b><b class="plus tall"></b><input type="checkbox" switch class="feel" tabindex="-1" aria-hidden="true"></div><div id="crossSay" aria-hidden="true"></div>'+
  '<div id="padTrack"><svg class="sight" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 1v12M20 27v12M1 20h12M27 20h12"/></svg><span></span><i id="padDot" hidden></i><input type="checkbox" switch class="feel" tabindex="-1" aria-hidden="true"></div>'+
- '<div id="padAB">'+['b','a'].map(k=>'<div class="round" data-k="'+k+'"><b>'+k.toUpperCase()+'</b><span></span><input type="checkbox" switch class="feel" tabindex="-1" aria-hidden="true"></div>').join('')+'</div><p id="padSay" role="status"></p>'
+ '<div id="padAB">'+['b','a'].map(k=>'<div class="round" data-k="'+k+'"><b>'+k.toUpperCase()+'</b><span></span><input type="checkbox" switch class="feel" tabindex="-1" aria-hidden="true"></div>').join('')+'</div><p id="padSay" role="status"></p><p id="padLock" hidden>Lock your phone’s rotation to use the frame. Then hold it sideways and tap Turn.</p>'
 let game=null,shown=false,turned=false,wide=false,put=false,asked=0
 const send=o=>link.send({t:'pad',...o})
 
@@ -44,20 +44,53 @@ for(const k of ['a','b']){const el=face(k),feel=Feel(el);let id=null
 for(const n of ['touchmove','contextmenu','gesturestart','dblclick'])ctl.addEventListener(n,e=>e.preventDefault(),{passive:false})
 
 // Upright or sideways. It follows the phone, and Turn works when the phone's own rotation is locked
-function fit(){const land=innerWidth>innerHeight;if(land)turned=false;wide=land||turned;ctl.classList.toggle('wide',wide);ctl.classList.toggle('turned',turned);$('padTurn').hidden=land;$('padTurn').setAttribute('aria-label',turned?'Turn the controller upright':'Turn the controller sideways')}
+// The printed frame that clips over an iPhone 18 Pro. Its openings can't move, so the buttons are drawn at fixed places on the glass, whatever the browser's own bars take up
+const frame={on:false,by:0};try{Object.assign(frame,JSON.parse(localStorage.getItem('family-tv-frame')||'{}'))}catch{}
+const fitsFrame=()=>Math.min(screen.width,screen.height)===402&&Math.max(screen.width,screen.height)===874
+const keepFrame=()=>{try{localStorage.setItem('family-tv-frame',JSON.stringify(frame))}catch{}fit()}
+const nudge=document.createElement('div');nudge.id='padNudge';nudge.hidden=true;nudge.innerHTML='<p>Move the buttons until they sit in the openings.</p><button type="button" class="brown" aria-label="Move the buttons up">Up</button><button type="button" class="brown" aria-label="Move the buttons down">Down</button><button type="button" class="brown">Done</button>';ctl.append(nudge)
+{const [u,d,k]=nudge.querySelectorAll('button'),go=n=>{frame.by=Math.max(-90,Math.min(90,frame.by+n));keepFrame()};u.onclick=()=>go(-2);d.onclick=()=>go(2);k.onclick=()=>{nudge.hidden=true}}
+$('frameRow').hidden=!fitsFrame();$('frameOn').checked=frame.on;$('frameOn').onchange=()=>{frame.on=$('frameOn').checked;keepFrame()}
+function fit(){const land=innerWidth>innerHeight,mine=frame.on&&fitsFrame(),framed=mine&&!land;if(land)turned=false;if(!framed)nudge.hidden=true
+ ctl.classList.toggle('framed',framed);ctl.classList.toggle('side',framed&&turned)
+ // Added to the Home Screen, the page starts at the top of the glass. In the browser it starts under the clock, 62 points down
+ if(framed){const top=parseFloat(getComputedStyle(ctl).getPropertyValue('--glass'))||0;ctl.style.setProperty('--lift',(frame.by-(top>0||innerHeight>=874?0:62))+'px')}
+ wide=land||turned;ctl.classList.toggle('wide',wide&&!framed);ctl.classList.toggle('turned',turned&&!framed);$('padLine').hidden=!framed;$('padLock').hidden=!(mine&&land);$('padTurn').hidden=land;$('padTurn').setAttribute('aria-label',turned?'Turn the controller upright':'Turn the controller sideways')}
+$('padLine').onclick=()=>{send({off:1});nudge.hidden=!nudge.hidden}
 addEventListener('resize',()=>{send({off:1});fit()});$('padTurn').onclick=()=>{send({off:1});turned=!turned;fit()}
 $('padQuit').onclick=()=>{put=true;link.do('gameQuit');ctl.hidden=true;shown=false};$('padPause').onclick=()=>{send({k:'pause',d:1})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&shown)send({off:1});else awake()})
 let lock=null;async function awake(){try{if(shown&&!lock&&!document.hidden){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}}catch{lock=null}}
 function show(yes){if(yes===shown)return;shown=yes;ctl.hidden=!yes;if(yes){fit();document.activeElement?.blur?.();awake()}else{lock?.release().catch(()=>{});lock=null}}
 
+// Game files of his own for the Cartridges shelf. They go straight to the TV and stay there
+let cartDone=null;const cartPick=document.createElement('input');cartPick.type='file';cartPick.id='cartFile';cartPick.multiple=true;cartPick.hidden=true;document.body.append(cartPick)
+let cartNews='';const cartSay=t=>{cartNews=t;const e=$('cartNote');if(e)e.textContent=t}
+function cartBox(own){
+ const d=document.createElement('details');d.className='inner cartBox';d.innerHTML='<summary>Add Atari 2600 games</summary><div class="in"><p class="help">Atari 2600 game files end in .bin or .a26. Unzip them first. Only add games you’re allowed to use. In a game, B is Start; hold B for Select. Games made for the twist knob controller won’t work.</p><button type="button" class="brass full" id="addCart">Add a game file</button><p class="help" id="cartNote" role="status"></p><div></div></div>'
+ d.querySelector('#cartNote').textContent=cartNews;d.open=cartBox.open||false;d.ontoggle=()=>cartBox.open=d.open;d.querySelector('#addCart').onclick=()=>{if(link.far)return cartSay('The phone needs the direct line to the TV for this. Join the same Wi-Fi as the TV, then try again.');if(link.ok)cartPick.click()}
+ const box=d.querySelector('.in>div');for(const g of own){const p=document.createElement('div');p.className='rule-row';const n=document.createElement('strong'),b=document.createElement('button');n.textContent=g.name;b.type='button';b.className='brown';b.textContent='Remove';b.setAttribute('aria-label','Remove '+g.name);b.onclick=()=>{if(b.dataset.sure){link.send({t:'cart',off:g.id});return}b.dataset.sure=1;b.textContent='Sure?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Remove'},4000)};p.append(n,b);box.append(p)}
+ return d
+}
+cartPick.onchange=async()=>{
+ const files=[...cartPick.files].slice(0,40);cartPick.value='';let good=0,bad=''
+ for(const f of files){
+  if(f.size>65536||f.size<2048){bad=f.name+' isn’t an Atari 2600 game file. They end in .bin or .a26 and are 2 to 64 KB.';continue}
+  cartSay('Sending '+f.name+'…');const u=new Uint8Array(await f.arrayBuffer());let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));s=btoa(s)
+  const back=new Promise(r=>{const t=setTimeout(()=>r({bad:'The TV didn’t answer. Try again.'}),12000);cartDone=o=>{clearTimeout(t);r(o)}})
+  for(let i=0;i*24000<s.length;i++)link.send({t:'cart',name:f.name,i,b:s.slice(i*24000,(i+1)*24000),last:(i+1)*24000>=s.length})
+  const o=await back;cartDone=null;o.bad?bad=o.bad:good++
+ }
+ cartSay((good?good+(good===1?' game':' games')+' added. ':'')+bad)
+}
+
 let drew='',lights=''
 function paint(state,ok){
  const list=state?.games;$('gameOld').hidden=!ok||!!list;$('gameNote').textContent=!ok?'Connect to the TV to play.':state?.gameNote||(asked&&Date.now()-asked<6000&&!state?.game?'Starting…':'');$('gameList').classList.toggle('dim',!ok)
- const x=JSON.stringify(list||[]);if(list&&x!==drew){drew=x;const card=g=>{const b=document.createElement('button');b.type='button';b.dataset.game=g.id;b.className='game';b.innerHTML='<img alt="" loading="lazy" decoding="async" src="../games/art/c-'+g.id+'.webp"><strong></strong><small></small>';b.children[1].textContent=g.name;b.setAttribute('aria-label',g.name+'. '+g.how);if(g.best!==undefined){b.children[2].innerHTML=TROPHY;b.children[2].append('Best '+Number(g.best).toLocaleString()+(g.unit?' '+g.unit:''))}b.onclick=()=>{if(!link.ok)return;asked=Date.now();put=false;jog.tick();link.do('game',g.id);$('gameNote').textContent='Starting…'};return b}
-  const top=list.find(g=>g.id==='snow'),rest=list.filter(g=>g!==top),named=Object.values(SHELF).flat(),shelves=[['Arcade',rest.filter(g=>!named.includes(g.id))],...Object.entries(SHELF).map(([n,l])=>[n,rest.filter(g=>l.includes(g.id))])].filter(([,l])=>l.length)
+ const x=JSON.stringify(list||[]);if(list&&x!==drew){drew=x;const card=g=>{const b=document.createElement('button');b.type='button';b.dataset.game=g.id;b.className='game';b.innerHTML='<img alt="" loading="lazy" decoding="async" src="../games/art/c-'+(g.own?'cart-own':g.id)+'.webp"><strong></strong><small></small>';b.children[1].textContent=g.name;b.setAttribute('aria-label',g.name+'. '+g.how);if(g.best!==undefined){b.children[2].innerHTML=TROPHY;b.children[2].append('Best '+Number(g.best).toLocaleString()+(g.unit?' '+g.unit:''))}b.onclick=()=>{if(!link.ok)return;asked=Date.now();put=false;jog.tick();link.do('game',g.id);$('gameNote').textContent='Starting…'};return b}
+  const top=list.find(g=>g.id==='snow'),rest=list.filter(g=>g!==top),named=Object.values(SHELF).flat(),shelves=[['Arcade',rest.filter(g=>!named.includes(g.id)&&!g.id.startsWith('cart-'))],...Object.entries(SHELF).map(([n,l])=>[n,rest.filter(g=>n==='Cartridges'?g.id.startsWith('cart-'):l.includes(g.id))])].filter(([,l])=>l.length)
   const out=[];if(top){const b=card(top);b.classList.add('first');b.children[2].remove();const p=document.createElement('span');p.className='play';p.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500 20 12 6 20.500z"/></svg>Play';b.append(p);out.push(b)}
-  for(const [n,l] of shelves){const s=document.createElement('section');s.className='shelf'+(l.length<3?' two':'');const h=document.createElement('button');h.type='button';h.className='shelfName';h.innerHTML='<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';h.firstChild.textContent=n;const r=document.createElement('div');r.className='row';r.append(...l.map(card));h.onclick=()=>r.scrollTo({left:r.scrollLeft+r.clientWidth>=r.scrollWidth-8?0:r.scrollLeft+r.clientWidth*.9,behavior:'smooth'});if(l.length<4)h.classList.add('short');s.append(h,r);out.push(s)}
+  for(const [n,l] of shelves){const s=document.createElement('section');s.className='shelf'+(l.length<3?' two':'');const h=document.createElement('button');h.type='button';h.className='shelfName';h.innerHTML='<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';h.firstChild.textContent=n;const r=document.createElement('div');r.className='row';r.append(...l.map(card));h.onclick=()=>r.scrollTo({left:r.scrollLeft+r.clientWidth>=r.scrollWidth-8?0:r.scrollLeft+r.clientWidth*.9,behavior:'smooth'});if(l.length<4)h.classList.add('short');s.append(h,r);if(n==='Cartridges')s.append(cartBox(l.filter(g=>g.own)));out.push(s)}
   $('gameList').replaceChildren(...out)}
  const was=game;game=ok?state?.game||null:shown?{...game,keys:{},pad:'',pause:false,lost:true}:null
  if(!game)put=false;$('gameBack').hidden=!game||shown||!put;show(!!game&&!put);if(!game)return
@@ -67,6 +100,6 @@ function paint(state,ok){
  $('padSay').textContent=game.lost?'Finding the TV again…':game.busy?'Getting ready on the TV…':''
 }
 $('gameBack').onclick=()=>{put=false;paint(link.state,link.ok)}
-window.phoneGames={paint}
+window.phoneGames={paint,heard:o=>cartDone?.(o)}
 fit()
 })()

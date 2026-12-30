@@ -61,12 +61,18 @@ match:{cross:'Pick a card',name:'Photo Match',how:'Find the pairs of your own ph
  press(k){const x=this.at%4,y=this.at>>2;if(k==='left')this.at=y*4+(x+3)%4;if(k==='right')this.at=y*4+(x+1)%4;if(k==='up')this.at=(y+2)%3*4+x;if(k==='down')this.at=(y+1)%3*4+x;if(k!=='a')return beep(260,.03)
   const c=this.k[this.at];if(c.show||c.done||this.open.length>1)return;c.show=true;this.open.push(c);beep(440,.07);if(this.open.length===2){score++;this.w=this.open[0].n===this.open[1].n?.45:1.15}},
  step(t){for(const c of this.k)c.up+=clamp((c.show||c.done?1:0)-c.up,-t*5,t*5);if(this.w&&(this.w-=t)<=0){this.w=0;const [a,b]=this.open;this.open=[];if(a.n===b.n){a.done=b.done=true;tune(660,880);if(this.k.every(c=>c.done))over('All matched in '+score+' tries',true)}else a.show=b.show=false}}},
-// One family photo cut into squares, with one missing
-slide:{cross:'Slide a piece',name:'Photo Puzzle',how:'Slide the pieces to fix one of your photos',pad:'Swipe a piece into the gap',flow:'swipe',low:true,unit:'moves',keys:()=>({up:'Up',down:'Down',left:'Left',right:'Right',b:'Hold to peek'}),
+// One family photo in mixed-up squares. Pick two and they trade places. A piece that is where it belongs stays put
+slide:{cross:'Choose',name:'Photo Puzzle',how:'Swap the mixed-up pieces to fix your photo',pad:'Swipe to choose, tap to pick',flow:'swipe',low:true,unit:'swaps',keys:()=>OWN.slide.look>0?{a:'Mix it up'}:{up:'Up',down:'Down',left:'Left',right:'Right',a:OWN.slide.hand<0?'Pick up':OWN.slide.hand===OWN.slide.at?'Put back':'Swap',b:'Hold to peek'},
  async load(){this.pic=(await photos(1,1024,600))[0]||drawn(1,1024,600)[0]},
- start(){this.p=[...Array(12).keys()];let was=-1;for(let i=0;i<140;i++){const e=this.p.indexOf(11),n=pick([e%4>0&&e-1,e%4<3&&e+1,e-4,e+4].filter(n=>n!==false&&n>=0&&n<12&&n!==was));[this.p[e],this.p[n]]=[this.p[n],this.p[e]];was=e}if(this.p.every((n,i)=>n===i))this.start()},
- press(k){const e=this.p.indexOf(11),x=e%4,y=e>>2,n=k==='left'&&x<3?e+1:k==='right'&&x>0?e-1:k==='up'&&y<2?e+4:k==='down'&&y>0?e-4:-1;if(n<0)return;[this.p[e],this.p[n]]=[this.p[n],this.p[e]];score++;beep(330,.05);if(this.p.every((n,i)=>n===i))over('Fixed in '+score+' moves',true)},
- step(){}},
+ start(){this.p=[...Array(12).keys()];this.look=3;this.hand=-1;this.at=0;this.flash=[0,0,0,0,0,0,0,0,0,0,0,0]},
+ mix(){this.look=0;do mix(this.p);while(this.p.some((n,i)=>n===i));this.at=5;beep(330,.08);tell()},
+ press(k){if(this.look>0){if(k==='a')this.mix();return}if(k==='b')return
+  const d={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]}[k];if(d){let x=this.at%4,y=this.at>>2;do{x=(x+d[0]+4)%4;y=(y+d[1]+3)%3}while(0);this.at=y*4+x;return beep(260,.03)}
+  if(this.hand<0){if(this.p[this.at]===this.at)return beep(160,.1);this.hand=this.at;beep(440,.06);return tell()}
+  if(this.hand===this.at){this.hand=-1;beep(300,.05);return tell()}
+  if(this.p[this.at]===this.at)return beep(160,.1)
+  const a=this.hand,b=this.at;[this.p[a],this.p[b]]=[this.p[b],this.p[a]];this.hand=-1;score++;let good=0;for(const i of [a,b])if(this.p[i]===i){this.flash[i]=1;good=1}good?tune(660,880):beep(330,.06);if(this.p.every((n,i)=>n===i))over('Fixed in '+score+(score===1?' swap':' swaps'),true);else tell()},
+ step(t){if(this.look>0&&(this.look-=t)<=0)this.mix();for(let i=0;i<12;i++)this.flash[i]=Math.max(0,this.flash[i]-t*1.6)}},
 // A little ship among tumbling rocks
 rocks:{cross:'Fly',name:'Rock Storm',how:'Fly through the rocks and break them up',pad:'Slide to fly',flow:'slide',keys:()=>({up:'Up',down:'Down',left:'Left',right:'Right',a:'Hold to blast'}),
  start(){Object.assign(this,{x:140,y:300,s:[],r:[],f:[],w:0,z:0,t:0,lives:3,safe:2});this.stars=Array.from({length:70},()=>({x:rand(W),y:rand(H),k:.3+rand(1)}))},
@@ -93,6 +99,7 @@ const kit={rand,pick,clamp,mix,text,box,disc,beep,tune,over,tell:()=>tell(),get 
 Object.assign(OWN,window.moreGames(kit));const look=kit.look=window.gamesLook(kit);for(const id in look.L)Object.assign(OWN[id],look.L[id])
 for(const k in OWN)OWN[k].id=k
 const SNOW={id:'snow',name:'Snowball Crush',how:'Roll downhill, grow huge and smash everything'}
+const carts=window.tvCarts(kit),every=()=>[...all,...carts.free,...carts.mine]
 const all=[SNOW,...['burger','cops','rover','garden','duck','jelly','lander','match','slide','bricks','train','rocks','paddles'].map(k=>OWN[k])]
 
 function paint(){
@@ -150,30 +157,39 @@ function snowPress(k,on){
  if(k==='a'){snowKey('up',true)}
 }
 
+// --- Cartridges, see games-carts.js
+async function openCart(o){
+ game=o;phase='load';stage.replaceChildren();say('Putting the cartridge in…',0)
+ try{if(!await carts.open(o,stage,level)||game!==o)return;phase='play';say('');if(!navigator.userActivation?.hasBeenActive&&!openCart.told){openCart.told=true;say('Touch the TV screen once for sound',9000)}tell()}catch{if(game===o)fail(o.name+' didn’t start on this TV.')}
+}
+const cartPause=x=>{paused=x;held={};carts.lift();x?carts.pause():carts.resume();say(x?'Paused':'',0);tell()}
+
 // --- The room. Whatever was playing is put away first, and comes back after
 let back=null,used=0,lock=null,idleT=0
 const on=()=>!!game
 async function awakeNow(){try{if(on()&&!lock&&!document.hidden){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null;setTimeout(awakeNow,1800)})}}catch{lock=null}}
 function open(id){
- const o=all.find(x=>x.id===id);if(!o)return;if(game)shut();else{back=s.hidden?null:{at,nap};if(!s.hidden)$('exit').onclick()}
+ const o=every().find(x=>x.id===id);if(!o)return;if(game)shut();else{back=s.hidden?null:{at,nap};if(!s.hidden)$('exit').onclick()}
  for(const d of document.querySelectorAll('dialog[open]'))d.close();window.steerTV?.hide?.();held={};paused=false;score=0;used=Date.now();room.hidden=false;leave.hidden=true;say('')
- o===SNOW?openSnow():openOwn(o);awakeNow();clearInterval(idleT);idleT=setInterval(()=>{if(Date.now()-used>6e5)close()},5000);tell()
+ o===SNOW?openSnow():o.cart?openCart(o):openOwn(o);awakeNow();clearInterval(idleT);idleT=setInterval(()=>{if(Date.now()-used>6e5)close()},5000);tell()
 }
-function shut(){cancelAnimationFrame(raf);clearInterval(snowT);openSnow.now=null;down_.clear();if(fr){try{w_()?.tvAudio?.close()}catch{}fr.remove();fr=null}stage.replaceChildren();for(const k of ['pics','pic','r','s','f'])if(game&&k in game)game[k]=null;cv=g=null;game=null;look.drop();phase='';held={};paused=false;say('',0)}
+function shut(){cancelAnimationFrame(raf);if(game?.cart)carts.shut();clearInterval(snowT);openSnow.now=null;down_.clear();if(fr){try{w_()?.tvAudio?.close()}catch{}fr.remove();fr=null}stage.replaceChildren();for(const k of ['pics','pic','r','s','f'])if(game&&k in game)game[k]=null;cv=g=null;game=null;look.drop();phase='';held={};paused=false;say('',0)}
 // Ten minutes without a press also ends the game, so the pictures come back by themselves
 function close(resume=true){if(!game)return;shut();room.hidden=true;clearInterval(idleT);lock?.release().catch(()=>{});lock=null;if(ac)ac.suspend().catch(()=>{});const b=back;back=null;if(resume&&b){startChannel(b.at);if(b.nap>Date.now())nap=b.nap}tell()}
 function keys(){
  if(!game||phase==='load')return {};if(game===SNOW)return snowKeys()
+ if(game.cart)return paused?{a:'Carry on',b:'Quit'}:{up:'Up',down:'Down',left:'Left',right:'Right',a:'Fire',b:'Start'}
  if(phase==='title')return {a:'Start'};if(phase==='over')return {a:'Play again',b:'Quit'};if(paused)return {a:'Carry on',b:'Quit'};return game.keys()
 }
-const padNow=()=>{if(!game||phase==='load')return '';if(game===SNOW){const k=snowKeys();return k.up&&k.left?'Slide and hold to roll':k.left&&snowNow()?.state!=='home'?'Slide and hold to steer':''}return phase==='play'&&!paused?game.pad:''}
+const padNow=()=>{if(!game||phase==='load')return '';if(game===SNOW){const k=snowKeys();return k.up&&k.left?'Slide and hold to roll':k.left&&snowNow()?.state!=='home'?'Slide and hold to steer':''}if(game.cart)return paused?'':'Slide and hold to move';return phase==='play'&&!paused?game.pad:''}
 const canPause=()=>game===SNOW?['play','pause'].includes(snowNow()?.state):phase==='play'
 function key(k,d){
  used=Date.now();if(!game)return
- if(k==='pause'){if(!d||!canPause())return;if(game===SNOW)snowNow().state==='play'?w_().tvPause():tapOn('go');else{paused=!paused;held={}}tell();return}
- if(k==='tap'){if(!d)return;if(game!==SNOW&&phase==='play'&&!paused&&game.pad.includes('tap'))game.press('a');return}
+ if(k==='pause'){if(!d||!canPause())return;if(game===SNOW)snowNow().state==='play'?w_().tvPause():tapOn('go');else if(game.cart)cartPause(!paused);else{paused=!paused;held={}}tell();return}
+ if(k==='tap'){if(!d)return;if(game.cart){if(!paused&&phase==='play'){carts.press('a',true);setTimeout(()=>carts.press('a',false),120)}return}if(game!==SNOW&&phase==='play'&&!paused&&game.pad.includes('tap'))game.press('a');return}
  if(!['up','down','left','right','a','b'].includes(k))return
  if(game===SNOW){snowPress(k,d);setTimeout(tell,30);return}
+ if(game.cart){if(!d){if(!paused)carts.press(k,false);return}if(!keys()[k])return;if(paused)return k==='b'?close():k==='a'?cartPause(false):0;return carts.press(k,true)}
  if(!d){delete held[k];return}if(!keys()[k])return
  if(phase==='title')return begin();if(phase==='over'){if(performance.now()<again)return;return k==='b'?close():begin()}if(paused){if(k==='b')return close();paused=false;tell();return}
  held[k]=true;game.press(k)
@@ -184,11 +200,12 @@ function pad(o){
  used=Date.now();const n=x=>clamp(Number(x)||0,-2,2),x=n(o.x),y=n(o.y),hx=n(o.hx),hy=n(o.hy);if(!game)return
  if(game===SNOW){const st=snowNow(),can=snowKeys();if(!st||st.state==='home')return;for(const [k,hit] of [['left',hx<-.09],['right',hx>.09],['up',hy<-.09],['down',hy>.09]])if(can[k]||!hit)snowKey(k,!o.up&&hit&&!!can[k]);return}
  if(phase!=='play'||paused)return
+ if(game.cart)return o.up?carts.lift():carts.steer(hx,hy)
  if(game.flow==='stick')return game.stick(o.up?0:hx);if(o.up){ax=ay=0;return}if(game.flow==='slide')return game.slide(x*700,y*700)
  ax+=x;ay+=y;const q=.11;if(Math.max(Math.abs(ax),Math.abs(ay))>q){game.press(Math.abs(ax)>Math.abs(ay)?ax>0?'right':'left':ay>0?'down':'up');ax=ay=0}
 }
 // All fingers off, also when a phone drops out. The game waits instead of running on by itself
-function let_(gone){held={};if(game?.stick)game.stick(0);lift();if(gone&&game){if(game===SNOW)w_()?.tvPause?.();else if(phase==='play')paused=true;tell()}}
+function let_(gone){held={};if(game?.stick)game.stick(0);lift();carts.lift();if(gone&&game){if(game===SNOW)w_()?.tvPause?.();else if(game.cart){if(phase==='play'&&!paused)cartPause(true)}else if(phase==='play')paused=true;tell()}}
 // The top knob works too: turning it goes left and right, pressing it is A
 addEventListener('keydown',e=>{
  if(!game)return;const k={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',' ':'a',Enter:'a',b:'b',Escape:'quit'}[e.key];if(!k)return;e.preventDefault();e.stopImmediatePropagation();if(k==='quit')return close();if(!e.repeat){key(k,true);clearTimeout(knob[k]);if(game&&game.flow==='slide'&&phase==='play'&&!paused)game.slide(k==='left'?-26:k==='right'?26:0,k==='left'&&game.id==='paddles'?-26:k==='right'&&game.id==='paddles'?26:0)}
@@ -199,9 +216,9 @@ let leaveT;const showLeave=()=>{used=Date.now();leave.hidden=false;clearTimeout(
 room.addEventListener('pointerdown',showLeave,true);leave.onclick=e=>{e.stopPropagation();close()}
 let ear=()=>{};let told='';function tell(){const x=JSON.stringify(api.state);if(x!==told){told=x;ear()}}
 const api={get on(){return on()},get note(){return trouble},get level(){return level()},open,close,key,pad,free:let_,set onchange(f){ear=f},
- get list(){return all.map(x=>({id:x.id,name:x.name,how:x.how,best:best[x.id],unit:x.unit}))},
+ carts,get list(){return every().map(x=>({id:x.id,name:x.name,how:x.how,best:best[x.id],unit:x.unit,...(x.own?{own:1}:{})}))},
  get state(){return game?{id:game.id,name:game.name,busy:phase==='load',keys:keys(),pad:padNow(),cross:game.cross||(game===SNOW?'Steer':''),pause:canPause(),paused:game===SNOW?snowNow()?.state==='pause':paused}:null},
  // For the tests
- get peek(){return {game,phase,score,paused,held:{...held},snow:snowNow(),W}}}
+ get peek(){return {game,phase,score,paused,held:{...held},snow:snowNow(),W,carts}}}
 return api
 })()
