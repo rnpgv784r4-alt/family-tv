@@ -118,6 +118,8 @@ OWN.soccer={cross:'Run',name:'Saturday Soccer',how:'Four a side. First to three 
 // The newer games are in games-more.js. They get the same tools
 const kit={rand,pick,clamp,mix,text,box,disc,beep,tune,over,tell:()=>tell(),get g(){return g},get W(){return W},get held(){return held},get score(){return score},set score(x){score=x},get phase(){return phase},on(x,f){const old=g;g=x;try{f()}finally{g=old}}}
 Object.assign(OWN,window.moreGames(kit));const look=kit.look=window.gamesLook(kit);for(const id in look.L)Object.assign(OWN[id],look.L[id])
+// Rock Storm grew into a game with loot and bosses, see games-rocks.js
+if(window.rockStorm){Object.assign(OWN.rocks,window.rockStorm(kit));if(best.rocks>26000){best.rocks=26000;keepBest()}}
 for(const k in OWN)OWN[k].id=k
 const SNOW={id:'snow',name:'Snowball Crush',how:'Roll downhill, grow huge and smash everything'}
 const carts=window.tvCarts(kit),every=()=>[...all,...carts.free,...carts.mine]
