@@ -26,8 +26,8 @@ window.tvKey=(k,d,again)=>{
  else if(!again&&(k==='up'||k==='next'||k==='down'||k==='prev')){const n=list.length+scenes.length;startChannel((at+(k==='up'||k==='next'?1:n-1))%n)}
  else if(!again&&(k==='ok'||k==='play'))$('pause').onclick()
 }
-// Pictures, or a game: then the television's own screen saver has to wait
-window.tvBusy=()=>!s.hidden&&powered||!!window.tvGames?.on
+// Pictures, a game, or a phone or tablet that was busy with this TV in the last half minute (sending photos, say): then the television's own screen saver has to wait
+window.tvBusy=()=>!s.hidden&&powered||!!window.tvGames?.on||!!window.phoneBusy?.()
 // Put away on purpose, so it doesn't count as a crash
 window.tvAway=()=>{try{localStorage.setItem('family-tv-bye',Date.now())}catch{}}
 // The screen saver starts with the pictures, without sound. The phone can switch the sound on
