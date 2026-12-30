@@ -65,18 +65,18 @@ const keepFrame=()=>{try{localStorage.setItem('family-tv-frame',JSON.stringify(f
 const nudge=document.createElement('div');nudge.id='padNudge';nudge.hidden=true;nudge.innerHTML='<p>Move the buttons until they sit in the openings.</p>'+[['up',0,-2],['down',0,2],['left',-2,0],['right',2,0]].map(([n,x,y])=>'<button type="button" class="brown" data-x="'+x+'" data-y="'+y+'" aria-label="Move the buttons '+n+'">'+n[0].toUpperCase()+n.slice(1)+'</button>').join('')+'<button type="button" class="brown" id="nudgeOff">No frame</button><button type="button" class="brass" id="nudgeDone">Done</button>';ctl.append(nudge)
 for(const b of nudge.querySelectorAll('[data-x]'))b.onclick=()=>{const lim=(n,m)=>Math.max(-m,Math.min(m,n)),x=+b.dataset.x,y=+b.dataset.y,[a,c]=ctl.classList.contains('flip')?[y,-x]:wide?[-y,x]:[x,y];frame.bx=lim(frame.bx+a,14);frame.by=lim(frame.by+c,90);keepFrame()}
 $('nudgeDone').onclick=()=>{nudge.hidden=true};$('nudgeOff').onclick=()=>{frame.on=$('frameOn').checked=false;keepFrame()}
-$('frameRow').hidden=!fitsFrame();$('frameOn').checked=frame.on;$('frameOn').onchange=()=>{frame.on=$('frameOn').checked;keepFrame()}
+if(frame.on&&frame.side&&fitsFrame())turned=true;$('frameRow').hidden=!fitsFrame();$('frameOn').checked=frame.on;$('frameOn').onchange=()=>{frame.on=$('frameOn').checked;keepFrame()}
 // In the frame the openings stay where they are on the glass. Turn the phone, and every button is drawn at the same spot of the glass again, now the right way up:
-// slide the arrows up first, and they are under the left thumb with A and B under the right. Nothing to tap or to lock
+// the frame is made for lying down, camera end to the left: arrows under the left thumb, A and B under the right. With the phone's rotation locked, Turn does the same, and stays that way
 const topLeft=()=>typeof orientation==='number'?orientation!==-90:screen.orientation?.type!=='landscape-secondary'
-function fit(){const land=innerWidth>innerHeight,framed=frame.on&&fitsFrame();if(land)turned=false;if(!framed)nudge.hidden=true
+function fit(){const land=innerWidth>innerHeight,framed=frame.on&&fitsFrame();turned=!land&&(turned||framed&&!!frame.side);if(!framed)nudge.hidden=true
  for(const [n,on] of [['framed',framed],['side',framed&&turned],['land',framed&&land],['flip',framed&&land&&!topLeft()]])ctl.classList.toggle(n,on)
  // Added to the Home Screen, the page starts at the top of the glass. In the browser it starts under the clock, 62 points down, or lying down under the browser's bar
  if(framed){const top=parseFloat(getComputedStyle(ctl).getPropertyValue('--glass'))||0,s=(n,x)=>ctl.style.setProperty(n,x+'px');s('--along',land?0:frame.bx||0);s('--lift',land?0:frame.by-(top>0||innerHeight>=874?0:62));const d=ctl.classList.contains('flip')?-1:1;s('--over',land?frame.by*d:0);s('--drop',land?-(frame.bx||0)*d-Math.max(0,402-innerHeight):0)}
  wide=land||turned;ctl.classList.toggle('wide',wide&&!framed);ctl.classList.toggle('turned',turned&&!framed);$('padLine').hidden=!framed;$('padTurn').hidden=land;$('padTurn').setAttribute('aria-label',turned?'Turn the controller upright':'Turn the controller sideways')}
 addEventListener('orientationchange',()=>setTimeout(fit,60))
 $('padLine').onclick=()=>{send({off:1});nudge.hidden=!nudge.hidden}
-addEventListener('resize',()=>{send({off:1});fit()});$('padTurn').onclick=()=>{send({off:1});turned=!turned;fit()}
+addEventListener('resize',()=>{send({off:1});fit()});$('padTurn').onclick=()=>{send({off:1});turned=!turned;frame.side=turned;keepFrame()}
 $('padQuit').onclick=()=>{put=true;link.do('gameQuit');show(false)};$('padPause').onclick=()=>{send({k:'pause',d:1})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&shown){fingers=0;letGoAll();send({off:1})}else awake()})
 let lock=null;async function awake(){try{if(shown&&!lock&&!document.hidden){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}}catch{lock=null}}
