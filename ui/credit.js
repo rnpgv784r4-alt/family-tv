@@ -1,6 +1,6 @@
 // Who made the song, and its cover picture. Read from the song file itself, on this device; the file's name is used when there is nothing inside. A credit typed on the phone comes first
 (()=>{
-const KEY='family-tv-credits',OWN={Snowflake:'ValeryStarfell','Winter Jazz':'No-Copyright-Music-2026'};let mine={},read=new Map(),last='',hide=0,busy=Promise.resolve();try{mine=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+const KEY='family-tv-credits',NAMES='family-tv-song-names',OWN={Snowflake:'ValeryStarfell','Winter Jazz':'No-Copyright-Music-2026'};let mine={},named={},read=new Map(),last='',hide=0,busy=Promise.resolve();try{mine=JSON.parse(localStorage.getItem(KEY))||{}}catch{}try{named=JSON.parse(localStorage.getItem(NAMES))||{}}catch{}
 const bytes=async(f,a,b)=>new Uint8Array(await f.slice(a,b).arrayBuffer()),text=(kind,b)=>{const s=kind===1?new TextDecoder(b[0]===254?'utf-16be':'utf-16le').decode(b[0]>=254?b.slice(2):b):new TextDecoder(kind===2?'utf-16be':kind===3?'utf-8':'windows-1252').decode(b);return s.split('\0')[0].trim().slice(0,120)}
 // MP3: the frames TIT2 and TPE1 at the start of the file
 async function mp3(f){
@@ -32,7 +32,7 @@ async function m4a(f){
 const plain=n=>n.replace(/\.[^.]+$/,'').replace(/[-_ ]+\d{4,}$/,'').replace(/^\d{4,}[-_ ]+/,'').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim()
 const done=new Set();let waitFor='',since=0
 const learn=f=>{const k=musicTV.songKey(f);if(!read.has(k)){read.set(k,{});if(f instanceof Blob)busy=Promise.all([busy,(/\.(m4a|mp4|aac)$/i.test(f.name)?m4a(f):/\.flac$/i.test(f.name)?flac(f):mp3(f)).then(o=>read.set(k,o)).catch(()=>{}).then(()=>{done.add(k);paint()})]);else done.add(k)}return read.get(k)}
-const of=f=>{if(!f)return null;const o=learn(f);return {title:o.title||plain(f.name),by:mine[musicTV.songKey(f)]||o.by||(f.local?OWN[f.name]:'')||''}}
+const of=f=>{if(!f)return null;const o=learn(f);return {title:named[musicTV.songKey(f)]||o.title||plain(f.name),by:mine[musicTV.songKey(f)]||o.by||(f.local?OWN[f.name]:'')||''}}
 const said=f=>{const o=of(f);return o?o.title+(o.by?' · '+o.by:''):''}
 // Covers picked on the phone are kept here on the TV, one small picture for each song. They come before the one inside the file
 const covers=new Map(),shelf=new Promise(ok=>{try{const q=indexedDB.open('family-tv-covers',1);q.onupgradeneeded=()=>q.result.createObjectStore('covers');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}})
@@ -56,5 +56,9 @@ async function paint(){
  e.classList.add('on');hide=setTimeout(()=>e.classList.remove('on'),8000)
 }
 setInterval(paint,400)
-window.creditTV={of,said,cover,art:f=>covers.has(musicTV.songKey(f))?'mine':learn(f).art?'file':'',ready(){for(const f of musicTV.songs)learn(f);return Promise.all([busy,loaded])},set(k,t){t=String(t||'').trim().slice(0,80);if(t)mine[k]=t;else delete mine[k];try{localStorage.setItem(KEY,JSON.stringify(mine))}catch{}paint()}}
+// A small square of the cover for the song list on the phone. It goes straight to the phone, nowhere else
+async function thumb(f){
+ await loaded;learn(f);await busy;const a=artOf(f);if(!a)return '';const u=typeof a==='string'?a:URL.createObjectURL(a),i=new Image();try{i.src=u;await i.decode();const n=Math.min(i.naturalWidth,i.naturalHeight),c=document.createElement('canvas');c.width=c.height=132;c.getContext('2d').drawImage(i,(i.naturalWidth-n)/2,(i.naturalHeight-n)/2,n,n,0,0,132,132);return c.toDataURL('image/jpeg',.78)}catch{return ''}finally{if(u!==a)URL.revokeObjectURL(u)}
+}
+window.creditTV={of,said,cover,thumb,named:k=>named[k]||'',name(k,t){t=String(t||'').trim().slice(0,120);if(t)named[k]=t;else delete named[k];try{localStorage.setItem(NAMES,JSON.stringify(named))}catch{}paint()},art:f=>covers.has(musicTV.songKey(f))?'mine':learn(f).art?'file':'',ready(){for(const f of musicTV.songs)learn(f);return Promise.all([busy,loaded])},set(k,t){t=String(t||'').trim().slice(0,80);if(t)mine[k]=t;else delete mine[k];try{localStorage.setItem(KEY,JSON.stringify(mine))}catch{}paint()}}
 })()
