@@ -1,7 +1,7 @@
 // TV side of the phone app: shows the code, obeys the phone's buttons, and saves the photos it sends.
 // It uses the player's own functions, so a phone button does the same thing as a knob.
 (()=>{
-const BUILD='Dec 30, 12:05 pm'
+const BUILD='Dec 30, 2:16 pm'
 const KEY='family-tv-link',box=$('phone-code'),note=$('phone-note')
 const tells=new Set();tvGames.onchange=()=>{for(const f of [...tells])f()}
 let mine=null,ear=null,online='',lines=new Set()
@@ -156,5 +156,6 @@ function arrive(line){
   if(o.t==='save')busy=busy.then(()=>album&&album.id===o.album&&saved(album))
  }
 }
-remembered.then(()=>{if(mine?.paired)start()})
+// Once a code was shown, listen. Not only when a phone is noted as paired: a crash seconds after the first connection can lose that note
+remembered.then(()=>{if(mine)start()})
 })()

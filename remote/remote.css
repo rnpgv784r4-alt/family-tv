@@ -218,7 +218,7 @@ details.inner{border:1px solid #6e573766;border-radius:10px;background:#1c1a18;p
 #padView{grid-area:track;place-self:center;position:relative;z-index:1;overflow:hidden;pointer-events:none;border-radius:10px;background:#0d1220;box-shadow:0 0 0 2px #15110f,0 0 0 3px #57422a}#padView[hidden]{display:none}#padView iframe{position:absolute;left:0;top:0;width:1024px;height:600px;border:0;transform-origin:0 0;transform:scale(var(--k,.3))}
 .mine:not(.framed) #padTrack .sight,.mine:not(.framed) #padTrack>span{visibility:hidden}
 /* The frame held upright. Arrows in the big opening for the TV; A and B in their own round ones */
-.framed:not(.side):not(.land) .cross{left:calc(18px + var(--along));top:calc(500px + var(--lift))}
+.framed:not(.side):not(.land) .cross{left:calc(18px + var(--along));top:calc(186px + var(--lift))}
 .framed:not(.side):not(.land) #padAB{left:calc(226px + var(--along));top:calc(578px + var(--lift));width:161px;height:193px}
 .framed:not(.side):not(.land) .round[data-k=a]{left:auto;right:0;top:auto;bottom:0}.framed:not(.side):not(.land) .round[data-k=b]{left:0;right:auto;top:0;bottom:auto}
 .framed:not(.side):not(.land) #padTrack{left:calc(236px + var(--along));top:calc(180px + var(--lift));width:150px;height:288px;border-radius:36px}
@@ -230,3 +230,17 @@ details.inner{border:1px solid #6e573766;border-radius:10px;background:#1c1a18;p
 .land #padView{left:calc(446px + var(--over));top:calc(218px + var(--drop))}.flip #padView{left:calc(138px + var(--over));top:calc(14px + var(--drop))}
 #soloPlay,#soloBack{display:none}.unpaired:not(.solo) #soloPlay{display:block;margin-top:14px}.unpaired.solo #soloBack{display:block;margin-bottom:14px}.unpaired.solo #gamesPage:not([hidden]){display:block}.unpaired.solo #help,.unpaired.solo #isTV,.unpaired.solo #playOn{display:none}
 #tvList{display:grid;gap:10px;margin:0 0 12px}#tvCode{width:100%;min-height:54px;font:700 24px/1 "DM Sans",sans-serif;letter-spacing:.12em;text-align:center;text-transform:uppercase;margin:0 0 10px}
+
+/* The track pad has the shape of the frame's big opening. games.js cuts it out; here is where it lies */
+#padTrack .edge{display:none}.framed #padTrack{box-shadow:none;border-radius:0}.framed #padTrack .edge{display:block;position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}.edge path{fill:none;stroke:#57422a;stroke-width:3}.lit .edge path{stroke:#d5a13f;stroke-width:6}
+.framed:not(.side):not(.land) #padTrack{left:calc(11px + var(--along));top:calc(180px + var(--lift));width:375px;height:565px;border-radius:0}
+.side #padTrack{width:565px;height:375px;border-radius:0}.land #padTrack{left:calc(180px + var(--over));top:calc(16px + var(--drop));width:565px;height:375px;border-radius:0}.flip #padTrack{left:calc(129px + var(--over));top:calc(11px + var(--drop))}
+.framed #padTrack .sight,.framed #padTrack>span{position:absolute;transform:translate(-50%,-50%)}
+.framed:not(.side):not(.land) #padTrack .sight{left:300px;top:110px}.framed:not(.side):not(.land) #padTrack>span{left:300px;top:180px;width:140px;padding:0}
+.side #padTrack .sight,.land #padTrack .sight{left:144px;top:50px}.side #padTrack>span,.land #padTrack>span{left:144px;top:100px;width:250px;padding:0}
+.flip #padTrack .sight{left:421px;top:275px}.flip #padTrack>span{left:421px;top:325px}
+.framed .cross,.framed #padAB{z-index:2}.framed #padAB{pointer-events:none}.framed .round{pointer-events:auto}
+/* A dark button doesn't tick */
+.round:not(.lit) .feel,.cross:not(.any) .feel,#padTrack:not(.lit) .feel{pointer-events:none}
+/* Upright, Line up sits where the opening is as wide as the phone, so the frame never covers it */
+.framed:not(.side):not(.land) #padNudge{left:calc(16px + var(--along));top:calc(396px + var(--lift));width:366px;height:146px;min-height:0;border-radius:14px;padding:4px;gap:5px;align-content:center;z-index:3}.framed:not(.side):not(.land) #padNudge p{margin:0;font-size:14px;line-height:1.2}.framed:not(.side):not(.land) #padNudge button{min-height:44px;padding-block:0}

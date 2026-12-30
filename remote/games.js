@@ -22,9 +22,10 @@ for(const n of ['touchend','click'])ctl.addEventListener(n,()=>{if(mine&&own()?.
 
 // The feel, without any sound: the owner wants the tick in the finger but no click from the controller. Android buzzes on command. An iPhone ticks only while a finger works a real switch, so an invisible one lies under the finger
 // and hops to its other side at each click (see jog.js)
-function Feel(el){const e=el.querySelector('.feel');let side=1,shift=0
+function Feel(el){const e=el.querySelector('.feel');let side=1,shift=0,last=0,t=0
  const hop=x=>{const r=e.getBoundingClientRect(),along=wide&&turned?r.top+r.height/2:r.left+r.width/2;shift+=x-side*70-along;e.style.transform='translateX('+shift+'px)'}
- return {down(x){e.checked=false;side=-1;hop(x);navigator.vibrate?.(14)},move:hop,click(){side=-side;navigator.vibrate?.(9)},up(){setTimeout(()=>{e.checked=false},60)}}}
+ // A quick press ticks by itself when the finger lifts. The iPhone only follows a held finger from 0.2 s on, so right after that the switch hops once: a held button ticks too, and then not again when it's let go
+ return {down(x){clearTimeout(t);e.checked=false;side=-1;last=x;hop(x);navigator.vibrate?.(14);t=setTimeout(()=>{side=-side;hop(last)},230)},move(x){last=x;hop(x)},click(){side=-side;navigator.vibrate?.(9)},up(){clearTimeout(t);t=setTimeout(()=>{e.checked=false},60)}}}
 // Where a finger is, as the controller sees it: sideways, the phone's down is the controller's right
 const spot=(e,el)=>{const r=el.getBoundingClientRect();return turned?{x:e.clientY-r.top,y:r.right-e.clientX,w:r.height,h:r.width,along:e.clientY}:{x:e.clientX-r.left,y:e.clientY-r.top,w:r.width,h:r.height,along:e.clientX}}
 const lit=k=>!!game?.keys?.[k],face=k=>ctl.querySelector('[data-k='+k+']')
@@ -44,6 +45,7 @@ let fingers=0,deaf=0;const drops=[];const letGoAll=()=>drops.forEach(f=>f())
 for(const k of ['a','b']){const el=face(k),feel=Feel(el);let id=null
  drops.push(()=>{if(id===null)return;id=null;hold(k,false);feel.up()})
  el.addEventListener('pointerdown',e=>{if(!lit(k))return;if(id!==null)hold(k,false);id=e.pointerId;feel.down(spot(e,el).along);hold(k,true)})
+ el.addEventListener('pointermove',e=>{if(e.pointerId===id)feel.move(spot(e,el).along)})
  for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId!==id)return;id=null;hold(k,false);feel.up()},true)}
 // The track pad. Moves are bundled once a screen, so they arrive evenly
 {const el=$('padTrack'),feel=Feel(el),dot=$('padDot');let id=null,from,last,x=0,y=0,far=0,step=0,raf=0
@@ -51,9 +53,10 @@ for(const k of ['a','b']){const el=face(k),feel=Feel(el);let id=null
  const mark=p=>{dot.style.left=p.x+'px';dot.style.top=p.y+'px';dot.hidden=false}
  drops.push(()=>{if(id===null)return;id=null;dot.hidden=true;x=y=0;feel.up();send({up:1})})
  el.addEventListener('pointerdown',e=>{if(!game?.pad)return;id=e.pointerId;const p=spot(e,el);last=p;from={x:p.x,y:p.y,t:Date.now(),hx:0,hy:0};x=y=far=step=0;feel.down(p.along);mark(p)})
- el.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const p=spot(e,el),dx=p.x-last.x,dy=p.y-last.y,h=Math.min(p.w,p.h);last=p;x+=dx/h;y+=dy/h;const d=Math.hypot(dx,dy);far+=d;step+=d;from.hx=(p.x-from.x)/h;from.hy=(p.y-from.y)/h;if(step>34){step=0;feel.click()}feel.move(p.along);mark(p);raf||=requestAnimationFrame(flush)})
+ el.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const p=spot(e,el),dx=p.x-last.x,dy=p.y-last.y,h=ctl.classList.contains('framed')?150:Math.min(p.w,p.h);last=p;x+=dx/h;y+=dy/h;const d=Math.hypot(dx,dy);far+=d;step+=d;from.hx=(p.x-from.x)/h;from.hy=(p.y-from.y)/h;if(step>34){step=0;feel.click()}feel.move(p.along);mark(p);raf||=requestAnimationFrame(flush)})
  for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId!==id)return;flush();id=null;dot.hidden=true;feel.up();send({up:1});if(n==='pointerup'&&far<12&&Date.now()-from.t<350)send({k:'tap',d:1})},true)}
-for(const n of ['touchmove','contextmenu','dblclick','selectstart'])ctl.addEventListener(n,e=>e.preventDefault(),{passive:false})
+// Not for a finger on a switch: stopping that move also stops the iPhone's tick. Those can't scroll or zoom anyway (touch-action)
+for(const n of ['touchmove','contextmenu','dblclick','selectstart'])ctl.addEventListener(n,e=>{if(n==='touchmove'&&e.target.classList?.contains('feel'))return;e.preventDefault()},{passive:false})
 for(const n of ['gesturestart','gesturechange','gestureend'])document.addEventListener(n,e=>{if(shown)e.preventDefault()},{passive:false})
 let tapAt=0;ctl.addEventListener('touchend',e=>{const now=e.timeStamp;if(now-tapAt<380&&e.cancelable&&!e.target.closest('button,.feel'))e.preventDefault();tapAt=now},{passive:false})
 let glass=0;addEventListener('touchstart',e=>{glass=e.touches.length},{capture:true,passive:true})
@@ -82,7 +85,14 @@ function fit(){const land=innerWidth>innerHeight,framed=frame.on&&fitsFrame();tu
  if(framed){const top=parseFloat(getComputedStyle(ctl).getPropertyValue('--glass'))||0,s=(n,x)=>ctl.style.setProperty(n,x+'px');s('--along',land?0:frame.bx||0);s('--lift',land?0:frame.by-(top>0||innerHeight>=874?0:62));const d=ctl.classList.contains('flip')?-1:1;s('--over',land?frame.by*d:0);s('--drop',land?-(frame.bx||0)*d-Math.max(0,402-innerHeight):0)}
  wide=land||turned;ctl.classList.toggle('wide',wide&&!framed);ctl.classList.toggle('turned',turned&&!framed);$('padLine').hidden=!framed;$('padTurn').hidden=land;$('padTurn').setAttribute('aria-label',turned?'Turn the controller upright':'Turn the controller sideways');view5()}
 // The game's own screen is always 1024 by 600, made smaller to fit. In the frame it stands in the big opening
-function view5(){box5.hidden=!mine;if(!mine)return;const framed=ctl.classList.contains('framed'),t=$('padTrack'),w=framed?ctl.classList.contains('land')||ctl.classList.contains('side')?290:212:Math.min(t.clientWidth,t.clientHeight*1024/600);if(!w)return;box5.style.width=w+'px';box5.style.height=w*600/1024+'px';box5.style.setProperty('--k',w/1024)}
+// The big opening of the printed frame, in points of the glass, from the drawing. The track pad has exactly this shape
+const OPEN=[[11,373.5],[11,370.5],[11.5,369],[12,367.5],[13,366],[14,364.5],[15.5,363.5],[16.5,362],[18,361.5],[20,360.5],[21.5,360],[23,360],[25,360],[26.5,360],[28.5,360.5],[30,361.5],[31.5,362],[33,363.5],[34,364.5],[35,366],[36.5,368],[38,372],[39,375],[40.5,378],[42.5,381],[44.5,383.5],[46.5,386],[48.5,388.5],[51,391],[53.5,393],[56.5,395],[60,397.5],[63,399],[66,400.5],[69,401.5],[72.5,402.5],[75.5,403],[81.5,404],[85.5,404],[133.5,404],[138,403.5],[143.5,402.5],[147.5,401],[153,399],[156,397.5],[159,395.5],[161.5,393.5],[164,391.5],[166.5,389.5],[169,387],[171,384.5],[173,381.5],[175.5,378],[178,373],[179,369.5],[180,366.5],[181,363],[181.5,359.5],[182,358],[183,355.5],[185,353.5],[186,352.5],[187.5,351.5],[190,350],[191.5,349.5],[195,349],[198.5,348],[201.5,347],[205,346],[208,344.5],[210.5,343],[215.5,339.5],[218,337.5],[220.5,335.5],[223,333],[225,330.5],[227,327.5],[229,325],[230.5,322],[232,319],[233.5,315],[234.5,311.5],[235.5,306],[236,301.5],[236,298.5],[236,216.5],[236.5,212],[237,208.5],[238,205],[239,202],[240,199.5],[241,197.5],[243,194.5],[245.5,192],[248,189.5],[250.5,187],[252.5,185.5],[255.5,184],[258,183],[261,181.5],[263.5,181],[267,180.5],[269,180],[272.5,180],[351.5,180],[356,180.5],[360,181.5],[364.5,183],[368.5,185],[372.5,188],[376,191],[379,194.5],[381,197.5],[383,202],[384.5,206],[385.5,211],[386,213],[386,216.5],[386,509],[386,512.5],[385.5,515],[384.5,519.5],[383,524],[381,528],[378,532],[376,534.5],[372.5,538],[368.5,540.5],[364.5,542.5],[360,544.5],[355,545.5],[350,545.5],[282.5,545.5],[279.5,545.5],[274.5,544.5],[270,543.5],[266.5,543],[262.5,543],[258.5,542.5],[255,543],[248,543.5],[244,544],[240.5,545],[236.5,546],[233,547],[229.5,548.5],[226,550],[222.5,551.5],[219,553.5],[216,555.5],[213,558],[210,560],[206.5,563],[203.5,565.5],[201,568.5],[198.5,571.5],[196,574.5],[194,577.5],[192,581],[190,584],[188.5,587.5],[185.5,594],[184.5,597.5],[183.5,601.5],[182.5,605],[182,609],[181.5,612.5],[181,616.5],[181,620.5],[181,624],[181.5,628],[182,631.5],[182.5,635.5],[183.5,640],[184.5,643.5],[187,650],[188.5,653.5],[190.5,657.5],[192.5,661],[194.5,664],[198.5,670],[201.5,673],[204,676],[209.5,680.5],[212.5,683],[215.5,685],[218.5,687],[222,689],[226,691.5],[228.5,693],[229.5,694],[230.5,695.5],[232,697.5],[232.5,700.5],[233,703],[233,731.5],[233,733.5],[232.5,735],[232,737],[231,739],[229.5,740.5],[228.5,741.5],[226.5,743],[225,744],[223,744.5],[221.5,745],[219.5,745],[24.5,745],[22.5,745],[20.5,744.5],[19,744],[17.5,743],[16,742],[14.5,741],[13.5,740],[12.5,738.5],[12,737],[11,735],[11,733.5],[11,731.5]],X0=11,Y0=180,X1=386,Y1=745
+const edge=document.createElementNS('http://www.w3.org/2000/svg','svg');edge.setAttribute('class','edge');edge.setAttribute('aria-hidden','true');edge.innerHTML='<path/>';$('padTrack').append(edge)
+function shape5(){
+ const t=$('padTrack'),is=c=>ctl.classList.contains(c);if(!is('framed')){t.style.clipPath='';return}
+ const flip=is('flip'),lying=is('land')||is('side'),l=OPEN.map(([x,y])=>flip?[Y1-y,x-X0]:lying?[y-Y0,X1-x]:[x-X0,y-Y0]),d='M'+l.map(p=>p.join(' ')).join('L')+'Z';t.style.clipPath='path("'+d+'")';edge.firstChild.setAttribute('d',d)
+}
+function view5(){shape5();box5.hidden=!mine;if(!mine)return;const framed=ctl.classList.contains('framed'),t=$('padTrack'),w=framed?ctl.classList.contains('land')||ctl.classList.contains('side')?290:212:Math.min(t.clientWidth,t.clientHeight*1024/600);if(!w)return;box5.style.width=w+'px';box5.style.height=w*600/1024+'px';box5.style.setProperty('--k',w/1024)}
 new ResizeObserver(()=>view5()).observe($('padTrack'))
 addEventListener('orientationchange',()=>setTimeout(fit,60))
 $('padLine').onclick=()=>{send({off:1});nudge.hidden=!nudge.hidden}
@@ -132,7 +142,7 @@ function paint(state,ok){
  if(!game)put=false;$('gameBack').hidden=!game||shown||!put;show(!!game&&!put);if(!game)return
  const y=JSON.stringify(game);if(y===lights)return;lights=y;$('padName').textContent=game.name;$('padPause').disabled=!game.pause;$('padPause').textContent=game.paused?'Go on':'Pause'
  for(const e of ctl.querySelectorAll('[data-k]')){const t=game.keys?.[e.dataset.k];e.classList.toggle('lit',!!t);e.setAttribute('aria-disabled',String(!t));e.querySelector('span').textContent=t||''}
- $('padTrack').classList.toggle('lit',!!game.pad);$('padTrack').querySelector('span').textContent=game.pad||'';const K=game.keys||{},W=[K.left,K.right,K.up,K.down].filter(x=>x&&!['Left','Right','Up','Down'].includes(x));$('crossSay').textContent=W.length?W.join('  ·  '):K.left||K.up?game.cross||'Move':''
+ $('padCross').classList.toggle('any',['up','down','left','right'].some(k=>game.keys?.[k]));$('padTrack').classList.toggle('lit',!!game.pad);$('padTrack').querySelector('span').textContent=game.pad||'';const K=game.keys||{},W=[K.left,K.right,K.up,K.down].filter(x=>x&&!['Left','Right','Up','Down'].includes(x));$('crossSay').textContent=W.length?W.join('  ·  '):K.left||K.up?game.cross||'Move':''
  $('padSay').textContent=game.lost?'Finding the TV again…':game.busy&&!mine?'Getting ready on the TV…':''
 }
 $('tuneOn').onchange=()=>tell5('gameMusic',$('tuneOn').checked)
@@ -140,6 +150,13 @@ for(const b of $('playOn').children)b.onclick=()=>{const to=b.dataset.on==='phon
 // A phone that never met a TV can still play
 $('soloPlay').onclick=()=>{document.body.classList.add('solo');mine=true;try{localStorage.setItem(PLAY,'phone')}catch{}link.page('games')};$('soloBack').onclick=()=>{own()?.close();document.body.classList.remove('solo');link.page('remote')}
 $('gameBack').onclick=()=>{put=false;paint(link.state,link.ok)}
+// A PlayStation or Xbox controller paired with this phone plays too, on the TV or right here. Its presses take the same way as the ones on the glass
+const padPress=(k,d)=>{
+ if(k==='quit'){if(d)$('padQuit').click();return}if(k==='pause'){if(d&&!$('padPause').disabled)$('padPause').click();return}
+ if(d?!lit(k):!face(k).classList.contains('pressed'))return;hold(k,d)
+}
+window.gamePads?.({on:()=>shown&&nudge.hidden,key:padPress,pad:p=>{if(p.up||game?.pad&&!/swipe/i.test(game.pad))send(p)},lost(){if(shown&&game?.pause&&!game.paused)send({k:'pause',d:1})},
+ change(n){const e=$('padFound');e.hidden=!n;e.textContent=n?n+' connected. Start a game and play with it.':'';ctl.classList.toggle('real',!!n)}})
 window.phoneGames={paint,heard:o=>cartDone?.(o)}
 fit()
 })()
