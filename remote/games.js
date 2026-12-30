@@ -155,8 +155,10 @@ const padPress=(k,d)=>{
  if(k==='quit'){if(d)$('padQuit').click();return}if(k==='pause'){if(d&&!$('padPause').disabled)$('padPause').click();return}
  if(d?!lit(k):!face(k).classList.contains('pressed'))return;hold(k,d)
 }
+// Says plainly whether this app can see a controller at all, so a silent one isn't a riddle
+const seen=n=>{$('padSeen').innerHTML=n?'<b>'+n+' found.</b> This app can see it.':'<b>This app doesn’t see a controller yet.</b> Press any button on it while this page is open. If this line doesn’t change, the phone isn’t passing it on: check that it says Connected under Settings, Bluetooth, then close this app completely and open it again.'};seen('')
 window.gamePads?.({on:()=>shown&&nudge.hidden,key:padPress,pad:p=>{if(p.up||game?.pad&&!/swipe/i.test(game.pad))send(p)},lost(){if(shown&&game?.pause&&!game.paused)send({k:'pause',d:1})},
- change(n){const e=$('padFound');e.hidden=!n;e.textContent=n?n+' connected. Start a game and play with it.':'';ctl.classList.toggle('real',!!n)}})
+ change(n){const e=$('padFound');e.hidden=!n;e.textContent=n?n+' connected. Start a game and play with it.':'';seen(n);ctl.classList.toggle('real',!!n)}})
 window.phoneGames={paint,heard:o=>cartDone?.(o)}
 fit()
 })()
