@@ -80,17 +80,18 @@ function only(keys,others=[]){
  detach();const n=after(files.length-1);if(n>=0){index=n;if(full())spots.delete(songKey(files[n]))}render();if(wanted)start()
 }
 // Puts the song through the mixer, which evens out the loudness. Only once the mixer is really running, because there is no way back out of it for a player
+let lidOut=null
 function join(){
  if(gain||!context||context.state!=='running')return
  gain=context.createGain();gain.gain.value=0
  // The tablet's speaker can't play the deepest sounds, and they would use up all the room before anything gets louder. So they are left out
- const thin=[.5412,1.3066].map(q=>{const f=context.createBiquadFilter();f.type='highpass';f.frequency.value=150;f.Q.value=20*Math.log10(q);return f});gain.connect(thin[0]).connect(thin[1]);const lid=window.levelTV.guard(context);vol=context.createGain();vol.gain.value=master;thin[1].connect(lid);lid.out.connect(vol).connect(context.destination)
+ const thin=[.5412,1.3066].map(q=>{const f=context.createBiquadFilter();f.type='highpass';f.frequency.value=150;f.Q.value=20*Math.log10(q);return f});gain.connect(thin[0]).connect(thin[1]);const lid=window.levelTV.guard(context);vol=context.createGain();vol.gain.value=master;thin[1].connect(lid);lid.out.connect(vol).connect(context.destination);lidOut={ctx:context,node:lid.out}
  const from=context.createMediaElementSource(audio);from.connect(gain);tap=context.createAnalyser();tap.fftSize=8192;from.connect(tap);out=context.createAnalyser();out.fftSize=8192;vol.connect(out);audio.volume=1;level()
 }
 // Leaves the mixer behind and goes on with a new player, from the same moment
 function leaveMixer(why){
  escapes++;note=why;const t=audio.currentTime,f=files[index];const muted=audio.muted;++request;audio.onerror=audio.onended=audio.onpause=null;audio.pause();audio.removeAttribute('src');audio.load();if(url.startsWith('blob:'))URL.revokeObjectURL(url);url=''
- const old=context;gain=vol=tap=out=null;context=null;old?.close().catch(()=>{});audio=new Audio();audio.preload='none';audio.muted=muted;wire();if(f&&t>1)spots.set(songKey(f),t);if(escapes>=3)Engine_=null;if(enabled&&wanted&&!hushed)start()
+ const old=context;lidOut=null;gain=vol=tap=out=null;context=null;old?.close().catch(()=>{});audio=new Audio();audio.preload='none';audio.muted=muted;wire();if(f&&t>1)spots.set(songKey(f),t);if(escapes>=3)Engine_=null;if(enabled&&wanted&&!hushed)start()
 }
 // Listens to what really comes out. A song that counts as playing but can't be heard gets out of the mixer
 let out=null,escapes=0,note='',still=0,mute_=0,lastT=-1,heard=-120;const loudest=a=>{if(!a)return null;const b=new Float32Array(a.fftSize);a.getFloatTimeDomainData(b);let e=0;for(const x of b)e+=x*x;return 10*Math.log10(e/b.length+1e-12)}
@@ -220,7 +221,7 @@ window.musicTV={
  hush(on){hushed=on;if(on){++request;audio.pause()}else if(wanted&&audio.paused)start()},
  loud(x){master=x;level()},level,balance,get share(){return mine()},get path(){return gain?'boosted '+context.state:'direct'},get report(){return (gain?'mixer '+context.state:'no mixer')+(audio.paused?', paused':', at '+Math.round(audio.currentTime)+' s')+(Number.isFinite(heard)&&gain?', out '+Math.round(heard)+' dB':'')+(escapes?', left it '+escapes+' times ('+note+')':'')},get level100(){return Number(volume.value)},get songs(){return files},
  wake(){if(wanted&&audio.paused)start()},
- get any(){return files.length>0},get playing(){return !audio.paused},
+ get lid(){return lidOut},get any(){return files.length>0},get playing(){return !audio.paused},
  // Why it's silent, so the phone can say so
  get why(){return !files.length?'none':!wanted?'stopped':picked&&!picked.length?'album':pool().length&&!pool().some(turns)?'rest':blocked?'tap':!audio.paused&&!audio.error?audio.muted?'muted':!master||!Number(volume.value)?'zero':'':pool().length&&!pool().some(plays)?'bad':''},
  active(on,quietly=false){

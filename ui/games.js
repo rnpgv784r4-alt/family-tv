@@ -10,9 +10,10 @@ const keepBest=()=>{try{localStorage.setItem(BEST,JSON.stringify(best))}catch{}}
 let sayT;function say(t,ms=5000){clearTimeout(sayT);sayBox.textContent=t;sayBox.hidden=!t;if(t&&ms)sayT=setTimeout(()=>sayBox.hidden=true,ms)}
 
 // --- Sound, made here, at the TV's own volume
-let ac,out;const level=()=>v.muted?0:Math.pow(loud/100,1.15)
-function audio(){try{if(!ac){ac=new AudioContext();out=ac.createGain();out.connect(ac.destination)}if(ac.state==='suspended')ac.resume().catch(()=>{});out.gain.value=level();return {ac,out}}catch{return null}}
+let ac,out,spk,raw;const level=()=>v.muted?0:Math.pow(loud/100,1.15)
+function audio(){try{if(!ac){ac=new AudioContext();out=ac.createGain();spk=ac.createGain();raw=ac.createGain();out.connect(spk).connect(ac.destination);out.connect(raw)}if(ac.state==='suspended')ac.resume().catch(()=>{});out.gain.value=v.muted?0:1;spk.gain.value=far()?0:level();return {ac,out}}catch{return null}}
 const band=window.gameMusic(audio)
+const far=()=>!!window.bigTV?.plays
 function beep(f,d=.09,type='triangle',vol=.3,to){try{if(!audio())return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d)}catch{}}
 const tune=(...n)=>n.forEach((f,i)=>setTimeout(()=>beep(f,.16),i*95))
 
@@ -128,7 +129,7 @@ let fr=null;const w_=()=>fr?.contentWindow,snowNow=()=>{try{return w_()?.tvSnow?
 const HOME=new URL('../snow-rush/',location.href.split(/[?#]/)[0].replace(/[^/]*$/,'')).href,here=new URL('games/',location.href.split(/[?#]/)[0].replace(/[^/]*$/,'')).href
 function shutIn(t){
  const lib=/<script src="https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r128\/three\.min\.js"><\/script>/;if(!lib.test(t)||!/<head[^>]*>/.test(t)||!t.includes('</body>')&&!t.includes('</html>'))throw Error('changed')
- const top='<base href="'+HOME+'"><meta http-equiv="Content-Security-Policy" content="default-src \'self\' data: blob: \'unsafe-inline\';connect-src \'self\' data: blob:;form-action \'none\'"><style>@font-face{font-family:"Bebas Neue";src:url("'+here+'bebas.woff2")}@font-face{font-family:Kanit;font-style:italic;font-weight:900;src:url("'+here+'kanit.woff2")}#share,#share2,#a2hs,#news,#board{display:none!important}</style><script>{const A=window.AudioContext;if(A)window.AudioContext=class extends A{constructor(...a){super(...a);const g=this.createGain(),d=this.destination;g.connect(d);g.gain.value=parent.tvGames.level;Object.defineProperty(this,"destination",{value:g});window.tvGain=g;window.tvAudio=this}}}<\/script>'
+ const top='<base href="'+HOME+'"><meta http-equiv="Content-Security-Policy" content="default-src \'self\' data: blob: \'unsafe-inline\';connect-src \'self\' data: blob:;form-action \'none\'"><style>@font-face{font-family:"Bebas Neue";src:url("'+here+'bebas.woff2")}@font-face{font-family:Kanit;font-style:italic;font-weight:900;src:url("'+here+'kanit.woff2")}#share,#share2,#a2hs,#news,#board{display:none!important}</style><script>{const A=window.AudioContext;if(A)window.AudioContext=class extends A{constructor(...a){super(...a);const g=this.createGain(),d=this.destination;g.connect(d);const r=this.createGain();r.gain.value=1;window.tvRaw=r;window.tvIn=this.createGain();window.tvIn.connect(r);window.tvIn.connect(g);g.gain.value=parent.tvGames.level;Object.defineProperty(this,"destination",{value:window.tvIn});window.tvGain=g;window.tvAudio=this}}}<\/script>'
  const end='<script>window.tvSnow=()=>({state,arena:!!arena,aim:!!aim,cut:!!cut,cart:cartRun?cartRun.pin?"pin":cartRun.sky?"sky":cartRun.coast?"coast":"cart":"",easy:!!save.easy,locked:state==="home"&&isLocked(level),name:COURSES[level].n,win:state==="win"&&nextCourse()!==null});window.tvPause=()=>{if(state==="play")mode("pause")}<\/script>'
  t=t.replace(/<link[^>]+fonts\.googleapis\.com[^>]*>/g,'').replace(lib,'<script src="'+here+'three-r128.min.js"><\/script>').replace(/<head[^>]*>/,m=>m+top)
  const at=t.lastIndexOf('</body>')>=0?t.lastIndexOf('</body>'):t.lastIndexOf('</html>');return t.slice(0,at)+end+t.slice(at)
@@ -139,7 +140,7 @@ async function openSnow(){
  try{const c=new AbortController(),q=setTimeout(()=>c.abort(),20000),r=await fetch(HOME+'index.html',{signal:c.signal});clearTimeout(q);if(!r.ok)throw Error('missing');const t=shutIn(await r.text());if(openSnow.now!==mine||game!==SNOW)return
   fr=document.createElement('iframe');fr.title='Snowball Crush';fr.allow='autoplay';fr.srcdoc=t;stage.replaceChildren(fr);const since=Date.now()
   clearInterval(snowT);let was='';snowT=setInterval(()=>{const x=snowNow();if(phase==='load'){if(x){phase='play';say('');tell()}else if(Date.now()-since>45000){fail('Snowball Crush didn’t start. Try again.')}return}
-   if(w_()?.tvGain)w_().tvGain.gain.value=level();if(w_()?.tvAudio?.state==='suspended'&&!openSnow.told){openSnow.told=true;say('Touch the TV screen once for sound',9000)}const y=JSON.stringify(x);if(y!==was){was=y;lift();tell()}},100)
+   if(w_()?.tvGain)w_().tvGain.gain.value=far()?0:level();if(w_()?.tvAudio?.state==='suspended'&&!openSnow.told){openSnow.told=true;say('Touch the TV screen once for sound',9000)}const y=JSON.stringify(x);if(y!==was){was=y;lift();tell()}},100)
  }catch(e){if(openSnow.now===mine&&game===SNOW){fail(e.message==='changed'?'Snowball Crush has changed and needs a Family TV update.':'Snowball Crush needs the internet the first time.')}}
 }
 const CODE={left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown'},down_=new Set()
@@ -218,7 +219,7 @@ addEventListener('keyup',e=>{const k={ArrowLeft:'left',ArrowRight:'right',ArrowU
 let leaveT;const showLeave=()=>{used=Date.now();leave.hidden=false;clearTimeout(leaveT);leaveT=setTimeout(()=>leave.hidden=true,5000)}
 room.addEventListener('pointerdown',showLeave,true);leave.onclick=e=>{e.stopPropagation();close()}
 let ear=()=>{};let told='';function tell(){const x=JSON.stringify(api.state);if(x!==told){told=x;ear()}}
-const api={band,get on(){return on()},get note(){return trouble},get level(){return level()},open,close,key,pad,free:let_,set onchange(f){ear=f},
+const api={band,get on(){return on()},get note(){return trouble},get level(){return level()},get sound(){const w=game===SNOW?w_():null;return w?.tvAudio?{ctx:w.tvAudio,node:w.tvRaw}:game&&!w&&ac?{ctx:ac,node:raw}:null},open,close,key,pad,free:let_,set onchange(f){ear=f},
  carts,get list(){return every().map(x=>({id:x.id,name:x.name,how:x.how,best:best[x.id],unit:x.unit,...(x.own?{own:1}:{})}))},
  get state(){return game?{id:game.id,name:game.name,busy:phase==='load',keys:keys(),pad:padNow(),cross:game.cross||(game===SNOW?'Steer':''),pause:canPause(),paused:game===SNOW?snowNow()?.state==='pause':paused}:null},
  // For the tests

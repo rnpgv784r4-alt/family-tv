@@ -81,11 +81,11 @@ async function tidy(n){
  if((now?.snd?.clean||0)!==n)return
  cleaner||=new AudioWorkletNode(ctx,'family-tv-clean',{outputChannelCount:[2],processorOptions:{level:n}});cleaner.port.postMessage({level:n,fresh:cleanFor!==now});if(!cleaning){from.disconnect(boost);from.connect(cleaner);cleaner.connect(boost)}cleaning=n;cleanFor=now
 }
-let offered;function route(c){
+let offered,lidOut=null;function route(c){
  offered=c||offered
  if(boost||!el||!c||c.state!=='running'||!on()&&!now?.snd)return
  try{ctx=c;from=c.createMediaElementSource(el);boost=c.createGain();tap=c.createAnalyser();tap.fftSize=8192;from.connect(tap);from.connect(boost);// First evened out, then held back, and only then the volume. The other way round, a quiet volume lets every bang of a turned-up video through
-  const lid=guard(c,-6);post=c.createGain();post.gain.value=master;boost.connect(lid);lid.out.connect(post).connect(c.destination);c.addEventListener('statechange',()=>{if(c.state!=='running'&&c.state!=='closed')c.resume().catch(()=>{})})}catch{boost=null}
+  const lid=guard(c,-6);post=c.createGain();post.gain.value=master;boost.connect(lid);lid.out.connect(post).connect(c.destination);lidOut={ctx:c,node:lid.out};c.addEventListener('statechange',()=>{if(c.state!=='running'&&c.state!=='closed')c.resume().catch(()=>{})})}catch{boost=null}
  apply();if(now)listen(now)
 }
 // Measures while playing, for long videos and songs. part: {ctx, tap, current() still this one?, scale() its volume, 0 while silent, done()}
@@ -102,5 +102,5 @@ function listen(f){if(!boost)return;const mine=++live;hear(f,{ctx,tap,current:()
 function play(f){now=f;live++;apply();if(!f)return;learn(f).then(()=>{if(now===f){apply();listen(f)}})}
 // Measures everything else quietly in the background, one at a time
 async function rounds(all){for(;;){await rest(15000);if(!on())continue;for(const f of all()){if(f&&movieOrSong(f)&&!known.has(key(f))){await learn(f);await rest(4000)}}}}
-root.levelTV={trim(x){less=x;if(el)apply()},get less(){return less},hear,gainAt,startOf,soundFrom,start(video,all){el=video;apply();rounds(all)},route,play,learn,gain,guard,loud(x){master=x;if(el)apply()},changed(){if(el)apply();if(now)play(now)},refresh(){if(!boost)route(offered);if(el)apply()},get loudness(){return master},get silent(){return !!now&&(!!now.hushed||!!window.fullSongs?.())&&(!boost||boost.gain.value<.01)&&(!!boost||el.volume===0)},get boosting(){return !!boost},get cleaning(){return cleaning},known:f=>known.get(key(f))}
+root.levelTV={trim(x){less=x;if(el)apply()},get less(){return less},hear,gainAt,startOf,soundFrom,start(video,all){el=video;apply();rounds(all)},route,play,learn,gain,guard,loud(x){master=x;if(el)apply()},changed(){if(el)apply();if(now)play(now)},refresh(){if(!boost)route(offered);if(el)apply()},get lid(){return lidOut},get loudness(){return master},get silent(){return !!now&&(!!now.hushed||!!window.fullSongs?.())&&(!boost||boost.gain.value<.01)&&(!!boost||el.volume===0)},get boosting(){return !!boost},get cleaning(){return cleaning},known:f=>known.get(key(f))}
 })(typeof window==='object'?window:globalThis)

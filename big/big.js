@@ -57,7 +57,6 @@ function tryWay(w){if(w[0]==='live')return tryLive();return (typeof w[2]==='stri
  if(w[3])stop=feed(e,blobs,w[3],0,function(x){end('no, '+x)});else e.src=blobs?(u=URL.createObjectURL(new Blob(blobs,{type:'video/mp4'}))):w[2]
  var p=e.play();if(p)p.catch(function(x){if(x.name==='NotAllowedError')end('sound blocked')})
 })}).catch(function(){return 'not loaded'})}
-checks.song=!window.SONGS?'':window.MediaSource?MediaSource.isTypeSupported('audio/mpeg')?'mp3':MediaSource.isTypeSupported(A)?'aac':'':''
 function runChecks(){var p=Promise.resolve();WAYS.forEach(function(w){p=p.then(function(){
  // The last ones only matter when nothing else worked
  if((w[0]==='picture'||w[0]==='file'||w[0]==='web'||w[0]==='live')&&(checks.two==='yes'||checks.one==='yes'))return
@@ -80,57 +79,86 @@ function take(c){
  taking=null;c.on('data',function(d){if(c!==line)return;c.used=Date.now();typeof d==='string'?words(d):bytes(d)});c.on('close',function(){gone(c)});c.on('error',function(){gone(c)})
  c.used=Date.now();clearInterval(c.watch);c.watch=setInterval(function(){if(c!==line)return clearInterval(c.watch);if(Date.now()-c.used>20000)gone(c)},4000)
  var have=[];for(var k in files)have.push(k)
- tell({t:'hi',have:have,checks:checks,agent:navigator.userAgent.slice(0,200)});note('Connected.');try{localStorage.setItem('family-tv-big-met','1')}catch(e){}
+ tell({t:'hi',have:have,live:!!window.RTCPeerConnection,checks:checks,agent:navigator.userAgent.slice(0,200)});note('Connected.');try{localStorage.setItem('family-tv-big-met','1')}catch(e){}
 }
-function gone(c){if(c!==line)return;line=null;taking=null;clearInterval(c.watch);try{c.close()}catch(e){}wanted=null;if(shown===null)home();else say('Waiting for the tablet…',true)}
+function gone(c){if(c!==line)return;line=null;hangUp();taking=null;clearInterval(c.watch);try{c.close()}catch(e){}wanted=null;if(shown===null)home();else say('Waiting for the tablet…',true)}
 function words(d){
  var o;try{o=JSON.parse(d)}catch(e){return}
- if(o.t==='show'){wanted=o;tidy();show();sing(o)}
+ if(o.t==='offer')answer(o.d)
+ else if(o.t==='ice'){if(pc2&&pc2.remoteDescription)pc2.addIceCandidate(o.c).catch(function(){});else ices.push(o.c)}
+ else if(o.t==='coat')wear(o)
+ else if(o.t==='show'){wanted=o;tidy();show()}
  else if(o.t==='file')taking={k:o.k,size:o.size,type:o.type,mimes:o.mimes||null,cuts:o.cuts||null,got:0,parts:[],small:[],held:0,from:Date.now(),said:0}
  else if(o.t==='cut'){taking=null}
  else if(o.t==='end'){
   var f=taking;taking=null;if(!f||f.k!==o.k||f.got!==f.size)return tell({t:'again',k:o.k})
-  files[f.k]=new Blob(f.parts.concat(f.small),{type:f.type});mimes[f.k]=f.mimes;cuts[f.k]=f.cuts;order.push(f.k);tidy();tell({t:'got',k:f.k,ms:Date.now()-f.from});show();if(wanted)sing(wanted)
+  files[f.k]=new Blob(f.parts.concat(f.small),{type:f.type});mimes[f.k]=f.mimes;cuts[f.k]=f.cuts;order.push(f.k);tidy();tell({t:'got',k:f.k,ms:Date.now()-f.from});show()
  }else if(o.t==='bye'){wanted=null;clear();home()}
 }
 function bytes(b){var f=taking;if(!f)return;f.got+=b.byteLength;if(f.got>f.size){taking=null;return}f.small.push(b);f.held+=b.byteLength;if(f.held>4e6){f.parts.push(new Blob(f.small));f.small=[];f.held=0}
  if(wanted&&f.k===wanted.k&&shown!==f.k&&Date.now()-f.said>400&&Date.now()-f.from>1200){f.said=Date.now();say('Loading… '+Math.floor(f.got/f.size*100)+'%',true)}}
 // Keeps what's on now and what's next. Older files go first when they take too much memory
 function tidy(){
- var keep={},n=0,k;if(wanted){if(wanted.song)keep[wanted.song.k]=1;keep[wanted.k]=1;(wanted.next||[]).forEach(function(x){keep[x]=1})}if(shown!==null)keep[shown]=1
+ var keep={},n=0,k;if(wanted){keep[wanted.k]=1;(wanted.next||[]).forEach(function(x){keep[x]=1})}if(shown!==null)keep[shown]=1
  for(k in files)n+=files[k].size
  var l=order.slice();for(var i=0;i<l.length&&(n>MOST/2||l.length-i>12);i++)if(!keep[l[i]]&&files[l[i]]){n-=files[l[i]].size;tell({t:'dropped',k:l[i]});delete files[l[i]];order.splice(order.indexOf(l[i]),1)}
 }
 
-// --- Showing
-// A song under the photos. Same song on the next photo: it just plays on
-var tune=$('tune'),tuned='',untune=null
-function hushTune(){if(untune)untune();untune=null;tuned='';tune.onerror=tune.ontimeupdate=null;tune.pause();tune.removeAttribute('src');tune.load()}
-function sing(o){
- var s=o.song;if(o.movie||o.off||o.k===null||!s){if(tuned)hushTune();return}
- tune.volume=s.vol;tune.muted=!s.vol;if(tuned===s.k){if(o.paused)tune.pause();else if(tune.paused&&!tune.ended)tune.play().catch(function(){});return}
- if(!files[s.k])return;hushTune();tuned=s.k;var bad=function(x){if(tuned!==s.k)return;hushTune();tuned=s.k;tell({t:'bad',k:s.k,why:typeof x==='string'?x:'song'})},said=false
- tune.onerror=bad;tune.ontimeupdate=function(){if(!said&&tuned===s.k&&tune.currentTime>(s.from||0)+.05){said=true;tell({t:'song-on',k:s.k})}}
- untune=feed(tune,split(files[s.k],cuts[s.k]),mimes[s.k],s.from||0,bad);tune.volume=s.vol;var p=tune.play();if(p)p.catch(function(e){if(e.name==='NotAllowedError')say('Press OK on the remote for sound',true)})
+// --- Live. The tablet's own picture and sound, with nothing kept in between
+var live=$('live'),ears=$('ears'),pc2=null,ices=[],liveS=null,liveT=0,seenF=0,seenAt=0,coatCss=''
+function hangUp(){var p=pc2;pc2=null;liveS=null;ices=[];live.srcObject=null;ears.srcObject=null;wear({});if(p)try{p.close()}catch(e){}}
+function listenIn(){if(!ears.srcObject)return;var p=ears.play();if(p)p.then(function(){tell({t:'ears',ok:true});if(!quiet)say('')}).catch(function(e){tell({t:'ears',ok:false});if(e.name==='NotAllowedError')say('Press OK on the remote for sound',true)})}
+function answer(d){
+ hangUp();var p=pc2=new RTCPeerConnection({iceServers:[{urls:['stun:stun.cloudflare.com:3478']}]})
+ p.onicecandidate=function(e){if(e.candidate&&p===pc2)tell({t:'ice',c:e.candidate.toJSON()})}
+ p.ontrack=function(e){if(p!==pc2)return;try{e.receiver.playoutDelayHint=0}catch(x){}
+  if(e.track.kind==='audio'){ears.srcObject=new MediaStream([e.track]);listenIn()}else{liveS=new MediaStream([e.track]);if(shown&&String(shown).indexOf('live:')===0){live.srcObject=liveS;live.play().catch(function(){})}}}
+ p.setRemoteDescription(d).then(function(){ices.splice(0).forEach(function(c){p.addIceCandidate(c).catch(function(){})});return p.createAnswer()}).then(function(a){a.sdp=a.sdp.replace(/(a=fmtp:111 [^\r\n]*)/,'$1;stereo=1');return p.setLocalDescription(a)}).then(function(){tell({t:'answer',d:{type:'answer',sdp:p.localDescription.sdp}})}).catch(function(e){tell({t:'live-bad',hard:true,why:String(e.message||e).slice(0,100)})})
 }
-function home(){hushTune();$('home').hidden=false;$('show').hidden=true;say('')}
-function clear(){clearTimeout(startT);if(unfeed){unfeed();unfeed=null}film.onerror=null;film.pause();film.removeAttribute('src');film.load();photo.removeAttribute('src');$('back').style.backgroundImage='';if(url)URL.revokeObjectURL(url);url='';shown=null}
+function showLive(o){
+ $('home').hidden=true;$('show').hidden=false;if(shown===o.k){if(shownN!==o.n){shownN=o.n;tell({t:'shown',k:o.k,n:o.n})}return}
+ clear();shown=o.k;shownN=o.n;film.hidden=photo.hidden=$('back').hidden=true;live.hidden=false;say('')
+ if(!liveS)return tell({t:'live-bad',why:'no picture line'})
+ live.srcObject=liveS;live.muted=true;var p=live.play();if(p)p.catch(function(){})
+ var n0=-1,t0=Date.now();clearInterval(liveT);liveT=setInterval(function(){if(shown!==o.k)return clearInterval(liveT);var n=live.currentTime;if(n0<0)n0=n;if(live.videoWidth>2&&n>n0+.02){clearInterval(liveT);tell({t:'shown',k:o.k,n:shownN})}else if(Date.now()-t0>10000){clearInterval(liveT);tell({t:'live-bad',why:'no picture'})}},100)
+}
+// Words and buttons that lie on top of a game's picture
+function wear(o){var f=$('coat');if(!o.html){f.hidden=true;coatCss='';return}
+ if(o.css!==undefined)coatCss=o.css;f.style.width=o.w+'px';f.style.height=o.h+'px';f.style.transform='scale('+innerWidth/o.w+','+innerHeight/o.h+')'
+ var d=f.contentDocument;if(!d||!d.body)return;if(o.css!==undefined||!d.getElementById('css')){d.open();d.write('<!doctype html><html><head><style>@font-face{font-family:"Bebas Neue";src:url("../games/bebas.woff2")}@font-face{font-family:Kanit;font-style:italic;font-weight:900;src:url("../games/kanit.woff2")}</style><style id="css"></style><style>html,body{background:transparent!important}#share,#share2,#a2hs,#news,#board{display:none!important}</style></head><body></body></html>');d.close();d.getElementById('css').textContent=coatCss}
+ d.body.className=o.cls||'';d.body.innerHTML=o.html;f.hidden=false}
+setInterval(function(){if(!pc2||!shown||String(shown).indexOf('live:')!==0||!pc2.getStats)return;pc2.getStats().then(function(r){r.forEach(function(x){if(x.type!=='inbound-rtp'||(x.kind||x.mediaType)!=='video')return;var n=x.framesDecoded||0,t=Date.now(),q=x.jitterBufferEmittedCount?Math.round(x.jitterBufferDelay/x.jitterBufferEmittedCount*1000):0;if(seenAt&&n>=seenF)tell({t:'live-stat',fps:Math.round((n-seenF)*1000/(t-seenAt)),late:q,w:live.videoWidth,h:live.videoHeight});seenF=n;seenAt=t})}).catch(function(){})},2000)
+
+// --- Showing
+function home(){$('home').hidden=false;$('show').hidden=true;say('')}
+function clear(){clearTimeout(startT);if(unfeed){unfeed();unfeed=null}film.onerror=null;film.pause();film.removeAttribute('src');film.load();photo.removeAttribute('src');photo.className='';photo.removeAttribute('style');if(drift){drift.cancel();drift=null}clearInterval(liveT);live.hidden=true;live.srcObject=null;$('back').style.backgroundImage='';if(url)URL.revokeObjectURL(url);url='';shown=null}
 function loud(){var o=wanted||{};film.muted=quiet||!o.vol;film.volume=Math.max(0,Math.min(1,o.vol||0))}
 function split(b,c){var l=[],at=0;(c||[b.size]).forEach(function(n){l.push(b.slice(at,at+n));at+=n});return l}
 function show(){
  var o=wanted;if(!o)return
  if(o.off||o.k===null){clear();$('home').hidden=true;$('show').hidden=false;say(o.off?'':o.why||'',true);return}
- loud()
+ if(o.live)return showLive(o)
+ loud();var pathN=JSON.stringify(o.path||null)
+ if(shown===o.k&&!o.movie&&o.fill){if(pathN!==pathWas){pathWas=pathN;glide(o.path)}if(shownN!==o.n){shownN=o.n;tell({t:'shown',k:o.k,n:o.n})}return}
  if(shown===o.k&&shownN===o.n){if(o.movie){if(o.paused)film.pause();else if(film.paused&&!film.ended)play()}return}
  var b=files[o.k];if(!b)return
- clear();shown=o.k;shownN=o.n;$('home').hidden=true;$('show').hidden=false;say('');url=URL.createObjectURL(b);film.hidden=!o.movie;photo.hidden=!!o.movie;$('back').hidden=!!o.movie
+ // A finished picture takes over only once it's there, so nothing black comes in between
+ if(o.fill&&(!pre||pre.k!==o.k)){if(coming===o.k)return;coming=o.k;var im=new Image(),iu=URL.createObjectURL(b),done=function(){if(coming===o.k)coming='';if(wanted&&wanted.k===o.k){if(pre&&pre.u!==url)URL.revokeObjectURL(pre.u);pre={k:o.k,u:iu,im:im};show()}else URL.revokeObjectURL(iu)};im.onload=done;im.onerror=done;im.src=iu;return}
+ clear();shown=o.k;shownN=o.n;$('home').hidden=true;$('show').hidden=false;say('');url=o.fill?pre.u:URL.createObjectURL(b);film.hidden=!o.movie;photo.hidden=!!o.movie;$('back').hidden=!!o.movie
  var bad=function(x){if(shown!==o.k||shownN!==o.n||failed)return;failed=true;clearTimeout(startT);x=typeof x==='string'?x:film.error?'code '+film.error.code+' '+(film.error.message||'').slice(0,80):'';tell({t:'bad',k:o.k,why:x});say('This television can’t play this one.'+(x?' ('+x+')':''),true)},failed=false
  if(o.movie){
   film.onerror=bad;var said=false;film.ontimeupdate=function(){if(!said&&shown===o.k&&film.currentTime>(o.from||0)+.05){said=true;clearTimeout(startT);tell({t:'shown',k:o.k,n:o.n})}}
   startT=setTimeout(function(){if(!said&&!(wanted&&wanted.paused)&&!quiet)bad('it didn’t start')},20000)
   if(mimes[o.k]){URL.revokeObjectURL(url);url='';unfeed=feed(film,split(b,cuts[o.k]),mimes[o.k],o.from||0,bad)}else{film.onloadedmetadata=function(){if(o.from)film.currentTime=o.from};film.src=url}
   loud();if(!o.paused)play()}
- else{photo.onerror=bad;photo.onload=function(){tell({t:'shown',k:o.k,n:o.n})};photo.src=url;$('back').style.backgroundImage='url("'+url+'")'}
+ else{photo.onerror=bad;photo.onload=function(){tell({t:'shown',k:o.k,n:o.n})};if(o.fill){$('back').hidden=true;photo.className='fill';pathWas=pathN;glide(o.path)}photo.src=url;if(!o.fill)$('back').style.backgroundImage='url("'+url+'")'}
+}
+var drift=null,pre=null,coming='',pathWas=''
+// The slow drift, pan or zoom the tablet gives a photo
+function glide(p){
+ if(drift){drift.cancel();drift=null}photo.removeAttribute('style');if(!p)return
+ photo.style.left=p.box[0]+'%';photo.style.top=p.box[1]+'%';photo.style.width=p.box[2]+'%';photo.style.height=p.box[3]+'%';photo.style.transformOrigin=p.origin
+ try{drift=photo.animate(p.keys.map(function(k){var x={transform:k.transform,easing:k.easing};if(k.offset!==null&&k.offset!==undefined)x.offset=k.offset;return x}),p.time)}catch(e){}
 }
 function play(){var p=film.play();if(p)p.catch(function(e){if(e.name==='NotAllowedError'&&!quiet){quiet=true;loud();say('Press OK on the remote for sound',true);film.play().catch(function(){})}})}
 function over(){var o=wanted;if(!o||shown!==o.k)return;if(o.loop){if(mimes[o.k]){shownN=-1;show()}else{film.currentTime=o.from||0;play()}}else tell({t:'done',k:o.k,n:o.n})}
@@ -140,7 +168,7 @@ setInterval(function(){tell({t:'here',k:shown,at:Math.round(film.currentTime*10)
 
 function full(){try{var f=document.documentElement.requestFullscreen;if(f&&!document.fullscreenElement)f.call(document.documentElement).catch(function(){})}catch(e){}}
 function start(){
- if(quiet){quiet=false;loud();say('')}if(tuned&&tune.paused)tune.play().then(function(){say('')}).catch(function(){})
+ if(quiet){quiet=false;loud();say('')}listenIn()
  if(started){full();return}started=true;$('go').hidden=true;full()
  $('help').textContent='On your phone, open the Family TV remote: Settings, Big TV. Type this code:'
  $('code').textContent=code.slice(0,4)+' '+code.slice(4);$('code').hidden=false;note('Checking this television…')
@@ -150,5 +178,5 @@ $('go').onclick=start;
 // Once a tablet has been here, the page gets going by itself when it's opened again
 try{if(localStorage.getItem('family-tv-big-met'))setTimeout(start,1500)}catch(e){}
 document.addEventListener('click',function(){if(started)start()});document.addEventListener('keydown',function(e){if(started&&(e.key==='Enter'||e.keyCode===13))start()});$('go').focus()
-window.bigScreen={get code(){return code},get line(){return !!line},get shown(){return shown},get wanted(){return wanted},get checks(){return checks},get have(){return order},tune:tune,get tuned(){return tuned},film:film}
+window.bigScreen={get code(){return code},get line(){return !!line},get shown(){return shown},get wanted(){return wanted},get checks(){return checks},get have(){return order},live:live,ears:ears,get liveUp(){return !!pc2&&pc2.connectionState==='connected'},film:film}
 })()

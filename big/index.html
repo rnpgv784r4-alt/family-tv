@@ -13,9 +13,10 @@ h1{font:700 6.4vh/1.2 Lora,serif;margin:0 0 3vh}p{font-size:3.4vh;line-height:1.
 #checks{font-size:2.6vh;color:#b9ad9a;margin-top:4vh}
 #show{position:fixed;top:0;right:0;bottom:0;left:0;background:#000}#back,#photo,#film{position:absolute;top:0;left:0;width:100%;height:100%}#photo,#film{object-fit:contain}
 #back{background:center/cover no-repeat;transform:scale(1.15);filter:blur(4vh) brightness(.45)}
+#show{overflow:hidden}#live{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:fill}#photo.fill{object-fit:cover}#coat{position:absolute;top:0;left:0;border:0;background:transparent;transform-origin:0 0;pointer-events:none}
 #say{position:fixed;left:4vw;bottom:5vh;padding:1.4vh 2.6vh;border-radius:1vh;background:rgba(15,12,9,.8);font-size:3vh}
 </style></head><body>
-<div id="show" hidden><div id="back"></div><img id="photo" alt="" hidden><video id="film" hidden playsinline></video></div>
+<div id="show" hidden><div id="back"></div><img id="photo" alt="" hidden><video id="film" hidden playsinline></video><video id="live" hidden playsinline muted autoplay></video><iframe id="coat" hidden sandbox="allow-same-origin" title=""></iframe></div>
 <div id="home"><h1>Family TV on the big screen</h1><p id="help">Press OK on the remote to begin.</p><button id="go" type="button" autofocus>Start</button><div id="code" hidden></div><p id="note" hidden></p><p id="checks"></p></div>
-<audio id="tune"></audio><div id="say" hidden></div>
-<script src="peer.js"></script><script src="big.js?v=4"></script></body></html>
+<audio id="ears" autoplay></audio><div id="say" hidden></div>
+<script src="peer.js"></script><script src="big.js?v=5"></script></body></html>
