@@ -11,7 +11,9 @@ let sayT;function say(t,ms=5000){clearTimeout(sayT);sayBox.textContent=t;sayBox.
 
 // --- Sound, made here, at the TV's own volume
 let ac,out;const level=()=>v.muted?0:Math.pow(loud/100,1.15)
-function beep(f,d=.09,type='triangle',vol=.3,to){try{if(!ac){ac=new AudioContext();out=ac.createGain();out.connect(ac.destination)}if(ac.state==='suspended')ac.resume().catch(()=>{});out.gain.value=level();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d)}catch{}}
+function audio(){try{if(!ac){ac=new AudioContext();out=ac.createGain();out.connect(ac.destination)}if(ac.state==='suspended')ac.resume().catch(()=>{});out.gain.value=level();return {ac,out}}catch{return null}}
+const band=window.gameMusic(audio)
+function beep(f,d=.09,type='triangle',vol=.3,to){try{if(!audio())return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d)}catch{}}
 const tune=(...n)=>n.forEach((f,i)=>setTimeout(()=>beep(f,.16),i*95))
 
 // --- Shared by our own games. The picture is always 600 tall and as wide as the screen, so it fills it edge to edge
@@ -35,25 +37,26 @@ const cover=(c,x,y,w,h)=>g.drawImage(c,x,y,w,h)
 const OWN={
 // Paddle and bricks
 bricks:{name:'Brick Bounce',how:'Bounce the ball and clear the bricks',pad:'Slide to move',flow:'slide',keys:()=>held_ball()?{left:'Left',right:'Right',a:'Launch'}:{left:'Left',right:'Right'},
- start(){Object.assign(this,{x:W/2,lives:3,wave:1});this.wall();this.rest()},
+ start(){Object.assign(this,{x:W/2,lives:3,wave:1,age:1.5,chips:[]});this.wall();this.rest()},
  wall(){this.b=[];const n=11,w=(W-112)/n,rows=Math.min(7,3+this.wave);for(let r=0;r<rows;r++)for(let i=0;i<n;i++)if((r+i*this.wave)%5||this.wave===1)this.b.push({x:56+i*w,y:84+r*43,w,h:33,n:r})},
  rest(){this.stuck=true;this.q={x:this.x,y:530,vx:0,vy:0}},
  press(k){if(k==='a'&&this.stuck){this.stuck=false;const s=330+this.wave*30;this.q.vx=(rand(1)<.5?-1:1)*s*.45;this.q.vy=-s;beep(520);tell()}},
  slide(dx){this.x=clamp(this.x+dx,75,W-75)},
- step(t){this.x=clamp(this.x+((held.right?1:0)-(held.left?1:0))*720*t,75,W-75);const q=this.q;if(this.stuck){q.x=this.x;return}
+ smash(b){for(let i=0;i<11;i++){const a=rand(7),v=70+rand(190),L=.45+rand(.3);this.chips.push({x:b.x+b.w*(.15+rand(.7)),y:b.y+b.h*rand(1),vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,a:rand(7),s:(rand(1)-.5)*14,r:3+rand(5),c:b.n%4,l:L,L})}},
+ step(t){this.age+=t;for(const c of this.chips){c.x+=c.vx*t;c.y+=c.vy*t;c.vy+=520*t;c.a+=c.s*t;c.l-=t}this.chips=this.chips.filter(c=>c.l>0);this.x=clamp(this.x+((held.right?1:0)-(held.left?1:0))*720*t,75,W-75);const q=this.q;if(this.stuck){q.x=this.x;return}
   for(let n=0;n<3;n++){const d=t/3;q.x+=q.vx*d;if(q.x<10||q.x>W-10){q.vx=q.x<10?Math.abs(q.vx):-Math.abs(q.vx);beep(300,.04)}q.y+=q.vy*d;if(q.y<46){q.vy=Math.abs(q.vy);beep(300,.04)}
    if(q.vy>0&&q.y>540&&q.y<562&&Math.abs(q.x-this.x)<84){const s=Math.min(760,Math.hypot(q.vx,q.vy)*1.02),a=clamp((q.x-this.x)/84,-1,1)*1.05;q.vx=Math.sin(a)*s;q.vy=-Math.cos(a)*s;beep(420,.05)}
-   const i=this.b.findIndex(b=>q.x>b.x-9&&q.x<b.x+b.w+9&&q.y>b.y-9&&q.y<b.y+b.h+9);if(i>=0){const b=this.b[i],side=Math.min(Math.abs(q.x-b.x),Math.abs(q.x-b.x-b.w))<Math.min(Math.abs(q.y-b.y),Math.abs(q.y-b.y-b.h));if(side)q.vx*=-1;else q.vy*=-1;this.b.splice(i,1);score+=10;beep(620+rand(200),.06)}}
+   const i=this.b.findIndex(b=>q.x>b.x-9&&q.x<b.x+b.w+9&&q.y>b.y-9&&q.y<b.y+b.h+9);if(i>=0){const b=this.b[i],side=Math.min(Math.abs(q.x-b.x),Math.abs(q.x-b.x-b.w))<Math.min(Math.abs(q.y-b.y),Math.abs(q.y-b.y-b.h));if(side)q.vx*=-1;else q.vy*=-1;this.b.splice(i,1);this.smash(b);score+=10;beep(620+rand(200),.06)}}
   if(!this.b.length){this.wave++;tune(523,659,784);this.wall();this.rest();tell()}
   else if(q.y>H+20){this.lives--;if(!this.lives)over('Out of balls');else{beep(180,.3,'sawtooth',.2,70);this.rest();tell()}}}},
 // A train that picks up presents and grows a wagon each time
 train:{cross:'Steer',name:'Long Train',how:'Pick up presents. Don’t hit your own wagons',pad:'Swipe to steer',flow:'swipe',keys:()=>({up:'Up',down:'Down',left:'Left',right:'Right'}),
- start(){this.c=Math.floor(W/40);this.r=this.rows;this.t=[{x:6,y:6},{x:5,y:6},{x:4,y:6}];this.d={x:1,y:0};this.turns=[];this.w=0;this.gift()},
+ start(){this.c=Math.floor(W/40);this.r=this.rows;this.t=[{x:6,y:6},{x:5,y:6},{x:4,y:6}];this.d={x:1,y:0};this.turns=[];this.w=0;this.gift();if(phase==='play')band.whistle()},
  gift(){do this.g={x:Math.floor(rand(this.c)),y:Math.floor(rand(this.r)),c:pick(['#e4573d','#4fae62','#3f8fd0','#b064c9'])};while(this.t.some(p=>p.x===this.g.x&&p.y===this.g.y))},
  press(k){const d={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}}[k],now=this.turns.at(-1)||this.d;if(d&&!d.x===!!now.x&&this.turns.length<3)this.turns.push(d)},
  step(t){this.w+=t;const wait=Math.max(.075,.17-this.t.length*.0022);if(this.w<wait)return;this.w=0;this.d=this.turns.shift()||this.d
   const h={x:(this.t[0].x+this.d.x+this.c)%this.c,y:(this.t[0].y+this.d.y+this.r)%this.r};if(this.t.slice(0,-1).some(p=>p.x===h.x&&p.y===h.y))return over('You ran into your train')
-  this.t.unshift(h);if(h.x===this.g.x&&h.y===this.g.y){score++;tune(660,880);this.gift()}else this.t.pop()}},
+  this.t.unshift(h);if(h.x===this.g.x&&h.y===this.g.y){score++;score%5?tune(660,880):band.whistle();this.gift()}else this.t.pop()}},
 // Your family photos, face down in pairs
 match:{cross:'Pick a card',name:'Photo Match',how:'Find the pairs of your own photos',pad:'Swipe to move, tap to turn over',flow:'swipe',low:true,unit:'tries',keys:()=>({up:'Up',down:'Down',left:'Left',right:'Right',a:'Turn over'}),
  async load(){const p=await photos(6,320,240);this.pics=p.length>=6?p:[...p,...drawn(6-p.length,320,240)]},
@@ -112,12 +115,12 @@ function paint(){
 }
 function size(){if(!cv)return;const k=Math.min(1.5,devicePixelRatio||1);cv.width=Math.round(innerWidth*k);cv.height=Math.round(innerHeight*k);W=H*innerWidth/innerHeight;if(phase!=='load')paint()}
 addEventListener('resize',size)
-function loop(t){raf=requestAnimationFrame(loop);const d=Math.min(.05,(t-last)/1000);last=t;if(phase==='play'&&!paused)game.step(d);if(phase!=='')paint()}
+function loop(t){raf=requestAnimationFrame(loop);const d=Math.min(.05,(t-last)/1000);last=t;if(phase==='play'&&!paused)game.step(d);if(phase!=='')paint();if(phase==='play'&&!paused&&!document.hidden)band.play(game.id);else band.stop()}
 async function openOwn(o){
  cv=document.createElement('canvas');g=cv.getContext('2d',{alpha:false});stage.replaceChildren(cv);game=o;phase='load';size();paint();const mine=o;try{await Promise.all([o.load?.(),look.load(o.id)])}catch{if(game===mine)fail('The pictures for this game didn’t load. Try again.');return}if(game!==mine||!cv)return
  score=0;game.start();phase='title';last=performance.now();raf=requestAnimationFrame(loop);tell()
 }
-function begin(){score=0;held={};paused=false;phase='play';game.start();tune(523,784);tell()}
+function begin(){kit.hush?.();score=0;held={};paused=false;phase='play';game.start();tune(523,784);tell()}
 
 // --- Snowball Crush, our own game too. It's fetched from beside this app, so it is always the newest one.
 // It runs shut in: nothing in it can reach any other company, so its shared score table and its tip about sharing stay off
@@ -173,7 +176,7 @@ function open(id){
  for(const d of document.querySelectorAll('dialog[open]'))d.close();window.steerTV?.hide?.();held={};paused=false;score=0;used=Date.now();room.hidden=false;leave.hidden=true;say('')
  o===SNOW?openSnow():o.cart?openCart(o):openOwn(o);awakeNow();clearInterval(idleT);idleT=setInterval(()=>{if(Date.now()-used>6e5)close()},5000);tell()
 }
-function shut(){cancelAnimationFrame(raf);if(game?.cart)carts.shut();clearInterval(snowT);openSnow.now=null;down_.clear();if(fr){try{w_()?.tvAudio?.close()}catch{}fr.remove();fr=null}stage.replaceChildren();for(const k of ['pics','pic','r','s','f'])if(game&&k in game)game[k]=null;cv=g=null;game=null;look.drop();phase='';held={};paused=false;say('',0)}
+function shut(){cancelAnimationFrame(raf);band.stop();if(game?.cart)carts.shut();clearInterval(snowT);openSnow.now=null;down_.clear();if(fr){try{w_()?.tvAudio?.close()}catch{}fr.remove();fr=null}stage.replaceChildren();for(const k of ['pics','pic','r','s','f'])if(game&&k in game)game[k]=null;cv=g=null;game=null;look.drop();phase='';held={};paused=false;say('',0)}
 // Ten minutes without a press also ends the game, so the pictures come back by themselves
 function close(resume=true){if(!game)return;shut();room.hidden=true;clearInterval(idleT);lock?.release().catch(()=>{});lock=null;if(ac)ac.suspend().catch(()=>{});const b=back;back=null;if(resume&&b){startChannel(b.at);if(b.nap>Date.now())nap=b.nap}tell()}
 function keys(){
@@ -215,10 +218,10 @@ addEventListener('keyup',e=>{const k={ArrowLeft:'left',ArrowRight:'right',ArrowU
 let leaveT;const showLeave=()=>{used=Date.now();leave.hidden=false;clearTimeout(leaveT);leaveT=setTimeout(()=>leave.hidden=true,5000)}
 room.addEventListener('pointerdown',showLeave,true);leave.onclick=e=>{e.stopPropagation();close()}
 let ear=()=>{};let told='';function tell(){const x=JSON.stringify(api.state);if(x!==told){told=x;ear()}}
-const api={get on(){return on()},get note(){return trouble},get level(){return level()},open,close,key,pad,free:let_,set onchange(f){ear=f},
+const api={band,get on(){return on()},get note(){return trouble},get level(){return level()},open,close,key,pad,free:let_,set onchange(f){ear=f},
  carts,get list(){return every().map(x=>({id:x.id,name:x.name,how:x.how,best:best[x.id],unit:x.unit,...(x.own?{own:1}:{})}))},
  get state(){return game?{id:game.id,name:game.name,busy:phase==='load',keys:keys(),pad:padNow(),cross:game.cross||(game===SNOW?'Steer':''),pause:canPause(),paused:game===SNOW?snowNow()?.state==='pause':paused}:null},
  // For the tests
- get peek(){return {game,phase,score,paused,held:{...held},snow:snowNow(),W,carts}}}
+ get peek(){return {game,phase,score,paused,held:{...held},snow:snowNow(),W,carts,band}}}
 return api
 })()

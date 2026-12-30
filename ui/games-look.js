@@ -4,7 +4,7 @@ window.gamesLook=k=>{
 const {rand,pick,clamp,text,box,disc}=k,TAU=Math.PI*2,H=600,base=(document.currentScript?.src||location.href).replace(/ui\/[^/]*$|[^/]*$/,'')+'games/'
 const AT={g2:[2,2,250,216],g1:[255,2,151,214],g3:[409,2,185,214],clock:[597,2,110,150],sauces:[710,2,190,148],rock1:[2,221,170,147],lander:[175,221,123,140],rock3:[301,221,150,138],ship:[454,221,167,116],rock4:[624,221,100,92],engine:[727,221,112,74],lamp:[842,221,67,68],car4:[912,221,76,64],car1:[2,371,76,63],car2:[81,371,76,63],car3:[160,371,71,61],cheese:[234,371,118,60],robber:[355,371,66,60],top:[424,371,114,58],car5:[541,371,72,56],lettuce:[616,371,120,56],tomato:[739,371,106,56],onion:[848,371,106,55],patty:[2,437,111,53],police:[116,437,150,53],crate:[269,437,52,50],bun:[324,437,112,50],bag:[439,437,38,44]}
 let pics={},stills={},cracked=null
-const need={lander:['sky-land'],rocks:['sky-rocks'],paddles:['table'],train:['meadow'],match:['card'],cops:['town']},TITLES=['duck','jelly','burger','cops','rover','garden','train','rocks','paddles','match','lander','bricks','slide']
+const need={bricks:['jewels'],lander:['sky-land'],rocks:['sky-rocks'],paddles:['table'],train:['meadow'],match:['card'],cops:['town']},TITLES=['duck','jelly','burger','cops','rover','garden','train','rocks','paddles','match','lander','bricks','slide']
 const font=new FontFace('Fredoka','url('+base+'fredoka.woff2)',{weight:'700'});document.fonts.add(font)
 async function load(id){
  await font.load().catch(()=>{});const l=[...(need[id]||[]),...(['lander','rocks','train','burger','cops'].includes(id)?['people']:[]),...(TITLES.includes(id)?['c-'+id]:[]),...(id==='match'||id==='slide'?['wood']:[])]
@@ -37,11 +37,19 @@ const smile=(x,y,r)=>{const g=k.g;g.fillStyle='#5a1410';g.beginPath();g.arc(x,y,
 const GEM=[['#f2645c','#d8393a','#9e1f26'],['#ff9a45','#f0701a','#b84a0c'],['#ffd95a','#f7b614','#c4860a'],['#7fd45c','#4db13b','#2c7d28'],['#6cc7ea','#2f93cc','#1d6494'],['#9d8cf0','#6a57d0','#443596'],['#e58ad0','#c053a8','#852f74']]
 
 const L={}
+// x, y, width, height in the sheet, then where the solid piece starts and how big it is
+const JEWEL=[[0, 0, 282, 114, 8.4, 6.5, 260, 91.2], [300, 0, 282, 114, 8.4, 6.6, 260, 91.4], [0, 125, 283, 115, 8.4, 6.6, 260, 92], [300, 125, 283, 115, 8.4, 6.6, 260, 92], [0, 260, 541, 105, 8, 6.3, 520, 83.1]],SPLINTER=[['#ff2346','#ffb3c4'],['#ff6a14','#ffd0a0'],['#ffd91f','#fff7b8'],['#19d53c','#c2ffc4']]
+const jewel=(i,x,y,w,h)=>{const q=JEWEL[i],a=w/q[6],b=h/q[7];if(pics.jewels)k.g.drawImage(pics.jewels,q[0],q[1],q[2],q[3],x-q[4]*a,y-q[5]*b,q[2]*a,q[3]*b)}
 L.bricks={gem:true,draw(){
  still('bricks',()=>{const g=k.g,W=k.W;g.fillStyle=grad(0,H,'#08384a','#052c3c');g.fillRect(0,0,W,H);burstDeco(48,350,24,.2);burstDeco(W-52,372,42,.1);burstDeco(82,505,62,.25);burstDeco(W-112,545,30,.4)})
- for(const b of this.b){const c=GEM[b.n%7],{x,y,w,h}=b,m=y+h*.52,e=h*.5;box(x+4,y+h-3,w-8,9,5,'#0005');path(c[1],[x,m],[x+e,y],[x+w-e*.55,y],[x+w,m],[x+w-e,y+h],[x+e*.55,y+h]);path(c[0],[x,m],[x+e,y],[x+w-e*.55,y],[x+w-e*1.5,m]);path(c[2],[x+w,m],[x+w-e,y+h],[x+w-e*2.2,y+h],[x+w-e*1.5,m])}
+ // Jewels and chrome paddle from the owner's picture. Each piece keeps its own shadow around the exact place the ball bounces on
+ for(const b of this.b)jewel(b.n%4,b.x,b.y,b.w,b.h)
+ // Now and then a glint runs across the wall
+ const sweep=(this.age%5.5)/1.1;if(sweep<1&&this.b.length){const g=k.g,X=-160+sweep*(k.W+320);g.save();g.beginPath();for(const {x,y,w,h} of this.b){const m=X+(300-y)*.5;if(x+w<m-60||x>m+60)continue;const e=w*.157;g.moveTo(x,y+h/2);g.lineTo(x+e,y);g.lineTo(x+w-e,y);g.lineTo(x+w,y+h/2);g.lineTo(x+w-e,y+h);g.lineTo(x+e,y+h);g.closePath()}g.clip();g.globalCompositeOperation='lighter';g.transform(1,0,-.5,1,150,0);const q=g.createLinearGradient(X-46,0,X+46,0);q.addColorStop(0,'#fff0');q.addColorStop(.5,'#ffffff8c');q.addColorStop(1,'#fff0');g.fillStyle=q;g.fillRect(X-46,0,92,H);g.restore()}
+ // Splinters of a jewel that just broke
+ for(const s of this.chips){const g=k.g,l=s.l/s.L;g.save();g.globalAlpha=Math.min(1,l*2);g.translate(s.x,s.y);g.rotate(s.a);path(SPLINTER[s.c][0],[-s.r,s.r*.5],[0,-s.r],[s.r*.8,s.r*.6]);path(SPLINTER[s.c][1],[-s.r,s.r*.5],[0,-s.r],[-s.r*.1,s.r*.5]);g.restore()}
  const q=this.q,g=k.g;if(!this.stuck){const s=Math.hypot(q.vx,q.vy)||1,x=q.x-q.vx/s*92,y=q.y-q.vy/s*92,t=g.createLinearGradient(q.x,q.y,x,y);t.addColorStop(0,'#fff1d699');t.addColorStop(1,'#fff1d600');const nx=-q.vy/s*10,ny=q.vx/s*10;path(t,[q.x+nx,q.y+ny],[q.x-nx,q.y-ny],[x,y])}
- disc(q.x,q.y,16,'#fff1d633');disc(q.x,q.y,11,'#fff4dd');disc(q.x-3,q.y-3,4,'#fff');box(this.x-75,552,150,20,10,'#0005');box(this.x-75,544,150,22,11,'#d63c3f');box(this.x-54,544,108,22,0,'#fbe6c3');box(this.x-54,544,108,6,0,'#fff6e2');hearts(this.lives)}}
+ disc(q.x,q.y,16,'#fff1d633');disc(q.x,q.y,11,'#fff4dd');disc(q.x-3,q.y-3,4,'#fff');jewel(4,this.x-75,543,150,24);hearts(this.lives)}}
 const WAGON=['#3f74d6','#f2702c','#8f4fb6','#2b9bad','#f0ad1e']
 L.train={rows:12,top:112,draw(){const g=k.g,W=k.W,w=W/this.c,m=112,h=40;still('train',()=>{whole('meadow');for(const [x,y,r] of [[92,470,24],[120,486,26],[148,494,20],[108,452,20]]){disc(x+3,y+5,r,'#2c5a1c');disc(x,y,r,'#3f7d2a');disc(x-5,y-6,r*.66,'#6aa636')}},false);const P=this.t.map(p=>[p.x*w+w/2,m+p.y*h+h/2]),dir=(a,b)=>{let x=b.x-a.x,y=b.y-a.y;if(Math.abs(x)>1)x=-Math.sign(x);if(Math.abs(y)>1)y=-Math.sign(y);return [x,y]}
  // Track under the train and one step ahead

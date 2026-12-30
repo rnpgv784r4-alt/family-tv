@@ -61,7 +61,10 @@ addEventListener('resize',()=>{send({off:1});fit()});$('padTurn').onclick=()=>{s
 $('padQuit').onclick=()=>{put=true;link.do('gameQuit');ctl.hidden=true;shown=false};$('padPause').onclick=()=>{send({k:'pause',d:1})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&shown)send({off:1});else awake()})
 let lock=null;async function awake(){try{if(shown&&!lock&&!document.hidden){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}}catch{lock=null}}
-function show(yes){if(yes===shown)return;shown=yes;ctl.hidden=!yes;if(yes){fit();document.activeElement?.blur?.();awake()}else{lock?.release().catch(()=>{});lock=null}}
+// When a press ends the game, the controller goes away under the finger. Lifting it must not press a button of the page below
+let fingers=0,deaf=0;addEventListener('pointerdown',()=>{fingers++;if(!shown)deaf=0},true);for(const n of ['pointerup','pointercancel'])addEventListener(n,()=>{fingers=Math.max(0,fingers-1);if(deaf===Infinity&&!fingers)deaf=Date.now()+400},true)
+addEventListener('click',e=>{if(Date.now()<deaf){e.preventDefault();e.stopImmediatePropagation()}},true)
+function show(yes){if(yes===shown)return;shown=yes;ctl.hidden=!yes;deaf=yes?0:fingers?Infinity:Date.now()+400;if(yes){fit();document.activeElement?.blur?.();awake()}else{lock?.release().catch(()=>{});lock=null}}
 
 // Game files of his own for the Cartridges shelf. They go straight to the TV and stay there
 let cartDone=null;const cartPick=document.createElement('input');cartPick.type='file';cartPick.id='cartFile';cartPick.multiple=true;cartPick.hidden=true;document.body.append(cartPick)
@@ -92,6 +95,7 @@ function paint(state,ok){
   const out=[];if(top){const b=card(top);b.classList.add('first');b.children[2].remove();const p=document.createElement('span');p.className='play';p.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500 20 12 6 20.500z"/></svg>Play';b.append(p);out.push(b)}
   for(const [n,l] of shelves){const s=document.createElement('section');s.className='shelf'+(l.length<3?' two':'');const h=document.createElement('button');h.type='button';h.className='shelfName';h.innerHTML='<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';h.firstChild.textContent=n;const r=document.createElement('div');r.className='row';r.append(...l.map(card));h.onclick=()=>r.scrollTo({left:r.scrollLeft+r.clientWidth>=r.scrollWidth-8?0:r.scrollLeft+r.clientWidth*.9,behavior:'smooth'});if(l.length<4)h.classList.add('short');s.append(h,r);if(n==='Cartridges')s.append(cartBox(l.filter(g=>g.own)));out.push(s)}
   $('gameList').replaceChildren(...out)}
+ $('tuneRow').hidden=!ok||state?.gameMusic===undefined;if(state?.gameMusic!==undefined)$('tuneOn').checked=state.gameMusic
  const was=game;game=ok?state?.game||null:shown?{...game,keys:{},pad:'',pause:false,lost:true}:null
  if(!game)put=false;$('gameBack').hidden=!game||shown||!put;show(!!game&&!put);if(!game)return
  const y=JSON.stringify(game);if(y===lights)return;lights=y;$('padName').textContent=game.name;$('padPause').disabled=!game.pause;$('padPause').textContent=game.paused?'Go on':'Pause'
@@ -99,6 +103,7 @@ function paint(state,ok){
  $('padTrack').classList.toggle('lit',!!game.pad);$('padTrack').querySelector('span').textContent=game.pad||'';const K=game.keys||{},W=[K.left,K.right,K.up,K.down].filter(x=>x&&!['Left','Right','Up','Down'].includes(x));$('crossSay').textContent=W.length?W.join('  ·  '):K.left||K.up?game.cross||'Move':''
  $('padSay').textContent=game.lost?'Finding the TV again…':game.busy?'Getting ready on the TV…':''
 }
+$('tuneOn').onchange=()=>link.do('gameMusic',$('tuneOn').checked)
 $('gameBack').onclick=()=>{put=false;paint(link.state,link.ok)}
 window.phoneGames={paint,heard:o=>cartDone?.(o)}
 fit()
