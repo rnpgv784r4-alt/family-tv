@@ -27,7 +27,7 @@ function paint(){
  window.phoneGames?.paint(state,on)
  if(!state){window.shell?.paint(null,on);return}
  setTimeout(()=>block($('pictureIt'),!line?.ok||!!line.far))
- $('tvName').textContent=state.tv;const c=state.channels[state.at]
+ $('tvName').textContent=state.tv;$('tvName').classList.toggle('logo',state.tv==='Family TV');const c=state.channels[state.at]
  $('ch').textContent=c?String(state.at+1).padStart(2,'0'):'--';$('now').textContent=state.game?'Playing '+state.game.name:!c?'The TV is on its menu':!state.powered?'Picture off':c.name
  $('power').setAttribute('aria-pressed',String(state.powered&&!!c))
  const off=!on||!c||!state.powered

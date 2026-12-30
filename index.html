@@ -6,9 +6,10 @@
 @font-face{font-family:DM Sans;src:url('ui/DMSans_400Regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
 @font-face{font-family:DM Sans;src:url('ui/DMSans_700Bold.ttf') format('truetype');font-style:normal;font-weight:700;font-display:swap}
 @font-face{font-family:Lora;src:url('remote/Lora-700.woff2') format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Yellowtail;src:url('ui/yellowtail.woff2') format('woff2');font-weight:400 700;font-display:swap}
 @font-face{font-family:DSEG7;src:url('remote/DSEG7.woff2') format('woff2');font-display:block}
 /* The same walnut, charcoal and brass as the phone remote */
-:root{color-scheme:dark;--espresso:#24211f;--deep:#171615;--surface:#2b2826;--edge:#4a4038;--brass:#c6a064;--shine:#e8ce93;--amber:#ffb344;--warm:#f1e7d2;--muted:#b9ad9a;--radius:12px;--serif:Lora,Georgia,serif;--leather:url(remote/charcoal.webp) 0 0/150px;--wood:linear-gradient(180deg,#0007,#0000 30%,#0000 70%,#0005),url(remote/walnut.webp) 30% 20%/1100px auto;--key:linear-gradient(#3a3733,#262422 16%,#1d1b1a 82%,#141312);--metal:repeating-radial-gradient(circle,#0000 0 1.1px,#4d350f1f 1.1px 1.7px,#fff3d212 1.7px 2.4px),conic-gradient(from 20deg,#b98f50,#f0dba6 28deg,#c39b5c 62deg,#a07a40 104deg,#d8b777 140deg,#8f6b36 188deg,#c6a064 222deg,#f3e0b0 262deg,#bb9153 304deg,#a88248 332deg,#b98f50);--font:'DM Sans',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+:root{color-scheme:dark;--espresso:#24211f;--deep:#171615;--surface:#2b2826;--edge:#4a4038;--brass:#c6a064;--shine:#e8ce93;--amber:#ffb344;--warm:#f1e7d2;--muted:#b9ad9a;--radius:12px;--serif:Lora,Georgia,serif;--script:Yellowtail,"Brush Script MT",cursive;--leather:url(remote/charcoal.webp) 0 0/150px;--wood:linear-gradient(180deg,#0007,#0000 30%,#0000 70%,#0005),url(remote/walnut.webp) 30% 20%/1100px auto;--key:linear-gradient(#3a3733,#262422 16%,#1d1b1a 82%,#141312);--metal:repeating-radial-gradient(circle,#0000 0 1.1px,#4d350f1f 1.1px 1.7px,#fff3d212 1.7px 2.4px),conic-gradient(from 20deg,#b98f50,#f0dba6 28deg,#c39b5c 62deg,#a07a40 104deg,#d8b777 140deg,#8f6b36 188deg,#c6a064 222deg,#f3e0b0 262deg,#bb9153 304deg,#a88248 332deg,#b98f50);--font:'DM Sans',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
 *{box-sizing:border-box}
 html{background:var(--espresso);min-height:100%;-webkit-text-size-adjust:100%;color:var(--warm)}
 body{margin:0;min-height:100vh;background:var(--espresso) var(--leather);font:16px var(--font);color:var(--warm)}
@@ -28,6 +29,8 @@ button.plain{background:transparent;text-decoration:underline;box-shadow:none;co
 .home-head{height:74px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0;padding:10px max(40px,env(safe-area-inset-right)) 0 max(38px,env(safe-area-inset-left));background:var(--wood);box-shadow:inset 0 -1px 0 #0009,inset 0 -2px 0 #ffffff14,0 3px 10px #000a;position:relative;z-index:1}
 .brand{display:flex;align-items:center;gap:14px;white-space:nowrap;min-width:0;flex:1 1 auto}
 .brand h1{font:700 29px/1.35 var(--serif);margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000b}
+/* The owner's logo. The letters stand on the lower edge of the wood; the tail of the y and the TV's frame hang below it. A TV with its own name shows that name instead */
+.brand h1.logo{--h:72px;width:calc(var(--h)*3.164);height:30px;flex:none;font-size:0;color:transparent;overflow:visible;text-shadow:none}.brand h1.logo::before{content:'';position:absolute;bottom:calc(var(--h)*-.3015);width:calc(var(--h)*3.164);height:var(--h);background:url(ui/logo.webp) 0 0/100% 100% no-repeat;filter:drop-shadow(0 2px 2px #0009);pointer-events:none}
 .home-meta{display:flex;align-items:center;justify-content:flex-end;gap:18px;min-width:0;flex:none;font-size:14px;color:#e7d6bd;text-align:right}
 #offline{margin:0;line-height:1.2;max-width:330px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #offline[data-ready="true"]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -43,8 +46,8 @@ button.plain{background:transparent;text-decoration:underline;box-shadow:none;co
 .tube{position:relative;flex:1;min-height:0;margin:8px 8px 0;border-radius:34px/30px;background:#0c0b0a;overflow:hidden;box-shadow:0 0 0 8px #1b1917,0 0 0 9px #0a0908,0 0 0 10px #ffffff1f,0 9px 16px 7px #0008;isolation:isolate}
 .tube::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(128deg,#ffffff24,#ffffff0a 22%,#fff0 36%);box-shadow:inset 0 0 26px 6px #000b,inset 0 0 3px 1px #000;pointer-events:none}
 .tube .led{position:absolute;right:18px;bottom:16px;z-index:1;background:#120d08d9;box-shadow:none}
-.tile-title{font:700 clamp(20px,2.5vw,26px)/1.2 var(--serif);text-align:center;padding:19px 4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile-title small{font:400 14px var(--font);color:var(--muted);margin-left:8px}
+.tile-title{font:400 clamp(27px,3.35vw,36px)/1.2 var(--script);-webkit-text-stroke:.5px currentColor;word-spacing:.12em;text-align:center;padding:12px 4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile-title small{-webkit-text-stroke:0;font:400 14px var(--font);color:var(--muted);margin-left:8px}
 .album-thumb{position:absolute;inset:0;display:grid;place-items:center;background-size:cover;background-position:50% 32%;opacity:0;transition:opacity 1.4s}
 .album-thumb.on{opacity:1}
 .album-thumb .icon{width:64px;height:64px;color:#c6a06499}.album-thumb.has-media .icon{opacity:0}
@@ -55,7 +58,7 @@ button.plain{background:transparent;text-decoration:underline;box-shadow:none;co
 .knob{position:absolute;inset:9%;border-radius:50%;background:repeating-conic-gradient(#5d4522 0 1.5deg,#e2c584 1.5deg 2.4deg,#94713a 2.4deg 3.6deg);box-shadow:0 12px 18px 1px #000c,0 3px 5px #0009}
 .knob::before{content:'';position:absolute;inset:5.5%;border-radius:50%;background:var(--metal);box-shadow:inset 0 0 0 1.5px #f3e0ae99,inset 0 0 0 3px #7a5a2c88,inset 0 -5px 12px #5b3f1955,inset 0 5px 9px #fff4d455}
 #tile-play .icon{position:relative;width:27%;height:27%;color:#2b1f10;filter:drop-shadow(0 1px 0 #fff0c488)}
-#play-name{font:700 20px/1.25 var(--serif);text-align:center;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#play-name{font:700 19px/1.25 var(--font);text-align:center;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 /* A row of keys, like the ones under the dial on the remote */
 .home-keys{flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:11px}
 .home-key{flex-direction:column;gap:9px;height:clamp(76px,15.5vh,104px);padding:8px 4px;border-radius:12px;font-size:17px;line-height:1.1;color:var(--warm)}
@@ -120,13 +123,14 @@ input[type=range]{accent-color:var(--brass);max-width:100%}
 #playlist select{width:100%;height:44px;font-size:16px}
 #playlist label{background:none;color:inherit;padding:8px 0}
 #playlist button{font-size:14px;padding:8px 13px;margin:3px 0}
-@media(max-height:510px) and (min-width:650px){.home-head{height:60px}.home-body{height:calc(100vh - 60px);height:calc(100svh - 60px);padding-block:13px;gap:12px}.brand h1{font-size:24px}.tile-title{font-size:19px;padding-top:15px}.home-key{height:66px;font-size:15px;gap:6px}.home-key .icon{width:25px;height:25px}.knob-side{width:clamp(120px,16vw,170px);gap:8px}.dialog-head h2{font-size:21px}dialog{max-height:calc(100vh - 16px)}#choices .scene-choice{min-height:107px}.channel-preview{height:64px}}
-@media(max-width:650px){#home{overflow:visible}.home-head{padding:0 16px;gap:8px;height:58px}.brand{gap:10px;white-space:normal}.brand h1{font-size:23px}.home-meta{gap:8px;font-size:12px}#offline{max-width:91px}.led b,#home-clock{font-size:17px}.home-body{height:auto;padding:16px}.home-front{grid-template-columns:1fr 1fr;gap:20px 16px}#tile-albums{grid-column:1/3}#tile-albums .tube{flex:none;height:210px}#tile-scenes .tube{flex:none;height:130px}.tile-title{font-size:20px}.knob-side{width:100%;gap:8px}#tile-play{width:130px}.home-keys{grid-template-columns:1fr 1fr}.home-key{height:84px}.home-key:last-child{grid-column:1/3}.channel-list,#choices{grid-template-columns:1fr 1fr}#choices .scene-choice{min-height:112px}dialog{width:calc(100% - 22px);max-height:calc(100vh - 18px)}.settings-grid{grid-template-columns:1fr}.times{gap:5px}input[type=time]{font-size:16px;padding:8px}.dialog-content p.small{font-size:13px}#bar button{font-size:13px;padding:8px 11px}}
+@media(max-height:510px) and (min-width:650px){.home-head{height:60px}.home-body{height:calc(100vh - 60px);height:calc(100svh - 60px);padding-block:13px;gap:12px}.brand h1{font-size:24px}.brand h1.logo{--h:60px}.tile-title{font-size:27px;padding-top:9px}.home-key{height:66px;font-size:15px;gap:6px}.home-key .icon{width:25px;height:25px}.knob-side{width:clamp(120px,16vw,170px);gap:8px}.dialog-head h2{font-size:21px}dialog{max-height:calc(100vh - 16px)}#choices .scene-choice{min-height:107px}.channel-preview{height:64px}}
+@media(max-width:650px){#home{overflow:visible}.home-head{padding:0 16px;gap:8px;height:58px}.brand{gap:10px;white-space:normal}.brand h1{font-size:23px}.brand h1.logo{--h:52px}.home-meta{gap:8px;font-size:12px}#offline{max-width:91px}.led b,#home-clock{font-size:17px}.home-body{height:auto;padding:16px}.home-front{grid-template-columns:1fr 1fr;gap:20px 16px}#tile-albums{grid-column:1/3}#tile-albums .tube{flex:none;height:210px}#tile-scenes .tube{flex:none;height:130px}.tile-title{font-size:20px}.knob-side{width:100%;gap:8px}#tile-play{width:130px}.home-keys{grid-template-columns:1fr 1fr}.home-key{height:84px}.home-key:last-child{grid-column:1/3}.channel-list,#choices{grid-template-columns:1fr 1fr}#choices .scene-choice{min-height:112px}dialog{width:calc(100% - 22px);max-height:calc(100vh - 18px)}.settings-grid{grid-template-columns:1fr}.times{gap:5px}input[type=time]{font-size:16px;padding:8px}.dialog-content p.small{font-size:13px}#bar button{font-size:13px;padding:8px 11px}}
 @media(max-width:374px){#offline{max-width:12px;text-overflow:clip}}
 @media(prefers-reduced-motion:reduce){button,.button,.album-thumb{transition:none}}
 .phone-pair{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}.phone-pair h3{margin-top:0}#phone-code canvas{display:block;border-radius:12px;max-width:100%}#phone-note{color:var(--brass);font-weight:700}#phone-forget{padding-left:0;font-size:14px}@media(max-width:560px){.phone-pair{grid-template-columns:1fr;justify-items:center}}
 .check{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:700}.check input{width:24px;height:24px;accent-color:var(--brass)}
-#join-code{font-size:15px;line-height:1.45;margin:10px 0 0}#join-code strong{display:inline-block;font-size:24px;letter-spacing:.08em;color:#ffb344;white-space:nowrap}</style>
+#join-code{font-size:15px;line-height:1.45;margin:10px 0 0}#join-code strong{display:inline-block;font-size:24px;letter-spacing:.08em;color:#ffb344;white-space:nowrap}#panel-title.script,#builtins-heading{font:400 34px/1.15 var(--script);-webkit-text-stroke:.5px currentColor;word-spacing:.12em}
+</style>
 <svg xmlns="http://www.w3.org/2000/svg" class="svg-defs" aria-hidden="true"><defs>
  <symbol id="i-tv" viewBox="0 0 48 48"><rect x="3" y="7" width="42" height="34" rx="10"/><rect x="8" y="12" width="26" height="24" rx="5" fill="#5f4d36" stroke="none"/><circle cx="39" cy="17" r="2" fill="currentColor" stroke="none"/><circle cx="39" cy="27" r="2" fill="currentColor" stroke="none"/></symbol>
  <symbol id="i-photo" viewBox="0 0 48 48"><rect x="6" y="9" width="36" height="30" rx="1" stroke-width="2.5"/><path d="m9 34 11-12 8 7 5-5 6 7" stroke-width="2.5"/><circle cx="32" cy="18" r="4" fill="currentColor" stroke="none"/></symbol>
@@ -141,7 +145,7 @@ input[type=range]{accent-color:var(--brass);max-width:100%}
 </defs></svg>
 <main id="home" aria-label="Family TV home">
  <header class="home-head">
-  <div class="brand"><span class="lamp" aria-hidden="true"></span><h1 id="tv-name">Family TV</h1></div>
+  <div class="brand"><span class="lamp" aria-hidden="true"></span><h1 id="tv-name" class="logo">Family TV</h1></div>
   <div class="home-meta"><p id="offline" role="status">Offline setup unavailable</p><span class="led"><time id="home-clock" aria-label="Current time"></time><span id="home-half"></span></span></div>
  </header>
  <p id="install" hidden></p>
@@ -742,7 +746,7 @@ function tvName(who){who=who.trim().replace(/\s+/g,' ').replace(/\s*TV$/i,'').re
 if(!who||/^(the )?family$/i.test(who))return 'Family TV'
 if(/ family$/i.test(who))return who+' TV'
 return who+(/^the .*s$/i.test(who)?'\u2019':'\u2019s')+' TV'}
-function fitName(){const h=$('tv-name');h.style.fontSize='';for(let n=parseFloat(getComputedStyle(h).fontSize);(h.scrollWidth>h.clientWidth||h.offsetHeight>50)&&n>13;)h.style.fontSize=--n+'px'}
+function fitName(){const h=$('tv-name');h.style.fontSize='';h.classList.toggle('logo',h.textContent==='Family TV');if(h.classList.contains('logo'))return;for(let n=parseFloat(getComputedStyle(h).fontSize);(h.scrollWidth>h.clientWidth||h.offsetHeight>50)&&n>13;)h.style.fontSize=--n+'px'}
 function showName(){const n=tvName($('owner').value);$('tv-name').textContent=$('owner-sample').textContent=document.title=n;const m=document.querySelector('meta[name=apple-mobile-web-app-title]');if(m)m.content=n;fitName()}
 try{$('owner').value=localStorage.getItem('family-tv-name')||''}catch(e){}
 $('owner').oninput=()=>{showName();try{localStorage.setItem('family-tv-name',$('owner').value.trim())}catch(e){}}
@@ -805,7 +809,7 @@ const modalOpen=d=>{if(!d.open){if(d.showModal)d.showModal();else d.setAttribute
 const modalClose=d=>{if(d.open){if(d.close)d.close();else d.removeAttribute('open')}}
 function openPanel(mode){
  if(mode!=='add')$('clear').textContent='Remove all channels'
- panelMode=mode;const title={albums:'Family albums',videos:'Videos',all:'All channels',scenes:'Living pictures',add:'Add media',times:'Sleep timer',settings:'Settings',remote:'Phone remote'}[mode]||'Family TV';$('panel-title').textContent=title
+ panelMode=mode;const title={albums:'Family albums',videos:'Videos',all:'All channels',scenes:'Living pictures',add:'Add media',times:'Sleep timer',settings:'Settings',remote:'Phone remote'}[mode]||'Family TV';$('panel-title').textContent=title;$('panel-title').classList.toggle('script',mode==='albums'||mode==='scenes')
  for(const id of panelIds)$(id).hidden=true
  const library=['albums','videos','all'].includes(mode),living=scenes.length&&['scenes','all'].includes(mode)
  if(library){$('panel-library').hidden=false;renderLibrary()}

@@ -2,6 +2,7 @@
 @font-face{font-family:"DM Sans";src:url("../ui/DMSans_400Regular.ttf") format("truetype");font-weight:400 500;font-display:swap}
 @font-face{font-family:"DM Sans";src:url("../ui/DMSans_700Bold.ttf") format("truetype");font-weight:600 900;font-display:swap}
 @font-face{font-family:"Lora";src:url("Lora-700.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Yellowtail;src:url('../ui/yellowtail.woff2') format('woff2');font-weight:400 700;font-display:swap}
 @font-face{font-family:"DSEG7";src:url("DSEG7.woff2") format("woff2");font-display:block}
 :root{color-scheme:dark;--walnut:#533525;--char:#24211f;--black:#171615;--brass:#c6a064;--shine:#e8ce93;--ivory:#f1e7d2;--amber:#ffb344;--red:#a83225;--green:#65cb62;--sub:#b9ad9a;--rule:#4a4038;--serif:"Lora",Georgia,serif;--top:env(safe-area-inset-top);--foot:env(safe-area-inset-bottom);--nav:58px;--mast:54px}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -37,7 +38,7 @@ main[data-page-now=remote]{padding-bottom:0}
 .glass{position:absolute;inset:0;background:linear-gradient(128deg,#ffffff1c,#ffffff08 24%,#fff0 38%);pointer-events:none}
 .led{position:absolute;z-index:1;right:4.5%;bottom:8%;display:flex;align-items:baseline;gap:7px;padding:6px 10px 6px 9px;border-radius:5px;background:#120d08d9;color:var(--amber);line-height:1}.led small{font-size:clamp(9px,6cqh,12px);font-weight:700;letter-spacing:.6px}.led b{font:400 clamp(15px,11cqh,22px)/1 "DSEG7",monospace;text-shadow:0 0 6px #ff9b1f55}
 #shotKind,#volShow{position:absolute;z-index:1;left:5%;font-size:11.5px;color:#efe4cf;background:#0f0c09c4;padding:3px 7px;border-radius:4px}#shotKind{top:8%}#volShow{bottom:8%;font-size:15px;font-weight:700;color:var(--amber);padding:6px 10px}
-#now{font:700 clamp(19px,2.9dvh,25px)/1.2 var(--serif);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.2em}
+#now{font:700 clamp(19px,2.9dvh,25px)/1.2 var(--sans,"DM Sans",sans-serif);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.2em}
 #jogModes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.chip{min-height:44px;padding:0 4px;border:0;background:none;color:var(--sub);font-size:14px;font-weight:600;position:relative}.chip::after{content:'';position:absolute;left:22%;right:22%;bottom:7px;height:2px;border-radius:1px;background:#0000}.chip[aria-pressed=true]{color:var(--ivory)}.chip[aria-pressed=true]::after{background:var(--brass)}
 .deck{display:grid;grid-template-columns:62px 1fr 62px;align-items:center;justify-items:center;gap:14px}
 .rocker{align-self:center;width:62px;height:min(100%,176px);min-height:132px;display:flex;flex-direction:column;border-radius:20px;background:linear-gradient(90deg,#1a1917,#2b2926 45%,#1b1a18);box-shadow:0 0 0 1px #0a0908,0 0 0 2px #ffffff14,0 6px 9px #000a,inset 0 1px 0 #ffffff24,inset 0 -2px 3px #0008;transition:transform .09s;transform:perspective(320px)}
@@ -247,3 +248,8 @@ details.inner{border:1px solid #6e573766;border-radius:10px;background:#1c1a18;p
 /* Upright, Line up sits where the opening is as wide as the phone, so the frame never covers it */
 .framed:not(.side):not(.land) #padNudge{left:calc(16px + var(--along));top:calc(396px + var(--lift));width:366px;height:146px;min-height:0;border-radius:14px;padding:4px;gap:5px;align-content:center;z-index:3}.framed:not(.side):not(.land) #padNudge p{margin:0;font-size:14px;line-height:1.2}.framed:not(.side):not(.land) #padNudge button{min-height:44px;padding-block:0}
 #copyBox{border-top:1px solid #ffffff14;margin:14px 0;padding-top:6px}#copyFrom{display:grid;gap:10px}#copyBar{width:100%;height:10px;accent-color:#d5a13f}#copyStop,#copyGo{margin-top:10px}
+
+/* The owner's logo: the letters stand on the lower edge of the wood. A TV with its own name shows that name */
+.mast h1.logo{--h:56px;width:calc(var(--h)*3.164);height:30px;flex:none;font-size:0;color:transparent;overflow:visible;text-shadow:none}.mast h1.logo[hidden]{display:none}.mast h1.logo::before{content:'';position:absolute;bottom:calc(var(--h)*-.3015);width:calc(var(--h)*3.164);height:var(--h);background:url(../ui/logo.webp) 0 0/100% 100% no-repeat;filter:drop-shadow(0 2px 2px #0009);pointer-events:none}
+#channelsPage>.rule:first-child,#ambientRule{font:400 33px/1.2 Yellowtail,"Brush Script MT",cursive;-webkit-text-stroke:.4px currentColor;word-spacing:.12em;letter-spacing:0}
+@media (max-width:374px){.mast h1.logo{--h:44px}}
