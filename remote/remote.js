@@ -283,12 +283,15 @@ function showThumbs(list){
 // Whole photo, or just the people in it
 let folk=false,cutAt=null
 const part=()=>folk?fixing.fix.p||{}:fixing.fix
-const slides=()=>{const auto=fixing.fix.auto??fixing.auto,x=part();for(const r of document.querySelectorAll('[data-fix]')){r.value=x[r.dataset.fix]||0;r.style.setProperty('--fill',(+r.value+100)/2+'%')}$('fixAuto').setAttribute('aria-pressed',String(auto));$('fixNone').setAttribute('aria-pressed',String((folk||!auto)&&!['b','c','w','s'].some(k=>x[k])))
+const slides=()=>{const auto=fixing.fix.auto??fixing.auto,x=part();for(const r of document.querySelectorAll('[data-fix]')){r.value=x[r.dataset.fix]||0;r.style.setProperty('--fill',(+r.value+100)/2+'%')}$('fixAuto').setAttribute('aria-pressed',String(auto));$('fixWand').setAttribute('aria-pressed',String(wanded()));$('fixNone').setAttribute('aria-pressed',String((folk||!auto)&&!['b','c','w','s'].some(k=>x[k])))
  $('cutWho').hidden=!!fixing.movie||!state?.canCut;$('cutAll').setAttribute('aria-pressed',String(!folk));$('cutPeople').setAttribute('aria-pressed',String(folk));$('cutBox').hidden=!folk;$('fixAuto').hidden=!!fixing.movie||folk;$('fixNone').textContent=folk?'Leave them as they were':'Original'}
 function sendFix(now){const x=fixing,go=()=>{fixWait=0;say('fix',{ch:x.ch,n:x.n,fix:x.fix})};slides();if(now){clearTimeout(fixWait);go()}else if(!fixWait)fixWait=setTimeout(go,90)}
 for(const r of document.querySelectorAll('[data-fix]'))r.oninput=()=>{const v=Math.abs(r.value)<5?0:+r.value;fixing.fix=folk?{...fixing.fix,p:{...fixing.fix.p,[r.dataset.fix]:v}}:{...fixing.fix,[r.dataset.fix]:v};sendFix()}
 $('fixAuto').onclick=()=>{fixing.fix={...keepFolk(),auto:true};sendFix(true)};$('fixNone').onclick=()=>{fixing.fix=folk?{...fixing.fix,p:{}}:{...keepFolk(),auto:false};sendFix(true)}
 const keepFolk=()=>({...(fixing.fix.p?{p:fixing.fix.p}:{}),...(fixing.fix.off?{off:fixing.fix.off}:{})})
+// The magic wand: one tap sets the four sliders, a second one puts back what was there. The sliders can be moved afterwards
+const WAND={b:52,c:20,w:48,s:0},before=new WeakMap(),wanded=()=>{const x=part();return ['b','c','w','s'].every(k=>(x[k]||0)===WAND[k])}
+$('fixWand').onclick=()=>{const k=folk?'p':'all',old=before.get(fixing)||{};if(wanded()){fixing.fix=old[k]||(folk?{...fixing.fix,p:{}}:keepFolk());delete old[k]}else{old[k]={...fixing.fix};fixing.fix=folk?{...fixing.fix,p:{...WAND}}:{...fixing.fix,...WAND}}before.set(fixing,old);sendFix(true)}
 $('cutAll').onclick=()=>{folk=false;slides()}
 $('cutPeople').onclick=()=>{folk=true;slides();if(cutAt===fixing&&!$('cutPic').hidden)return;cutAt=fixing;$('cutPic').hidden=true;$('cutNote').textContent='Finding the people… The first time takes a little longer.';line?.say({t:'folk',ch:fixing.ch,n:fixing.n,off:fixing.fix.off})}
 $('cutPic').onclick=e=>{const b=$('cutPic').getBoundingClientRect();$('cutNote').textContent='One moment…';line?.say({t:'folk-tap',ch:fixing.ch,n:fixing.n,off:fixing.fix.off,x:+((e.clientX-b.left)/b.width).toFixed(3),y:+((e.clientY-b.top)/b.height).toFixed(3)})}

@@ -11,7 +11,7 @@
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="symbols" aria-hidden="true"><defs>
-<symbol id="i-photo" viewBox="0 0 24 24"><rect x="2.3" y="3.7" width="19.4" height="16.6" rx="2"/><circle cx="16.4" cy="8.8" r="2.1"/><path d="M3 18l6.3-7 5.2 5.1 3.3-3.6 3.5 4.1"/></symbol>
+<symbol id="i-wand" viewBox="0 0 24 24"><path d="M4 20 14.500 9.500M16.500 2.500l1 2.600 2.600 1-2.600 1-1 2.600-1-2.600-2.600-1 2.600-1zM7 4l.7 1.700 1.700.7-1.700.7L7 8.800l-.7-1.700-1.700-.7 1.700-.7zM19.500 13.500l.6 1.500 1.500.6-1.500.6-.6 1.500-.6-1.500-1.500-.6 1.500-.6z" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-photo" viewBox="0 0 24 24"><rect x="2.3" y="3.7" width="19.4" height="16.6" rx="2"/><circle cx="16.4" cy="8.8" r="2.1"/><path d="M3 18l6.3-7 5.2 5.1 3.3-3.6 3.5 4.1"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 2.8L22 12 6 21.2z"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="3" width="5" height="18" rx="1.1" fill="currentColor" stroke="none"/><rect x="14" y="3" width="5" height="18" rx="1.1" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-remote" viewBox="0 0 24 24"><rect x="5.7" y="1.7" width="12.6" height="20.6" rx="3"/><circle cx="12" cy="7" r="2" fill="currentColor"/><circle cx="12" cy="12.5" r="1.5"/><path d="M9 17.5h6"/></symbol>
@@ -116,9 +116,9 @@
    <div id="sliders" hidden>
     <div class="two-buttons" id="cutWho" role="group" aria-label="What to change" hidden><button type="button" class="chip" id="cutAll" aria-pressed="true">Whole photo</button><button type="button" class="chip" id="cutPeople" aria-pressed="false">Just the people</button></div>
     <div id="cutBox" hidden><div id="cutFrame"><img id="cutPic" alt="The people that will change" hidden></div><p class="help" id="cutNote" role="status"></p></div>
-    <div class="two-buttons"><button type="button" class="sage control" id="fixAuto">Auto</button><button type="button" class="brown control" id="fixNone">Original</button></div>
+    <div class="two-buttons"><button type="button" class="sage control" id="fixAuto">Auto</button><button type="button" class="brown control" id="fixWand" aria-pressed="false" aria-label="Magic wand: bright and warm"><svg class="icon" aria-hidden="true"><use href="#i-wand"/></svg></button><button type="button" class="brown control" id="fixNone">Original</button></div>
     <label>Brightness<input type="range" min="-100" max="100" value="0" data-fix="b"></label><label>Contrast<input type="range" min="-100" max="100" value="0" data-fix="c"></label><label>Warmth<input type="range" min="-100" max="100" value="0" data-fix="w"></label><label>Color<input type="range" min="-100" max="100" value="0" data-fix="s"></label>
-    <p class="help">Watch the TV while you slide. It saves by itself, and the original isn’t changed.</p>
+    <p class="help">The wand makes it bright and warm. Change it below if you like, or tap the wand again to take it off.</p><p class="help">Watch the TV while you slide. It saves by itself, and the original isn’t changed.</p>
    </div>
     </div></details>
     <button type="button" class="line" id="zoomNow" hidden><strong>Position and close-up</strong><span id="sumZoom"></span><svg class="icon"><use href="#i-go"/></svg></button>

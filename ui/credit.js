@@ -38,7 +38,7 @@ const said=f=>{const o=of(f);return o?o.title+(o.by?' · '+o.by:''):''}
 const covers=new Map(),shelf=new Promise(ok=>{try{const q=indexedDB.open('family-tv-covers',1);q.onupgradeneeded=()=>q.result.createObjectStore('covers');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}})
 const loaded=shelf.then(db=>db&&new Promise(ok=>{const q=db.transaction('covers').objectStore('covers').openCursor();q.onsuccess=()=>{const c=q.result;if(!c)return ok();covers.set(c.key,c.value);c.continue()};q.onerror=()=>ok()})).catch(()=>{})
 async function cover(k,pic){
- if(pic!==null&&!(typeof pic==='string'&&pic.startsWith('data:image/jpeg;base64,')&&pic.length<3e5))return false;await loaded;if(pic)covers.set(k,pic);else covers.delete(k);const db=await shelf;last=null;paint();if(!db)return false
+ if(pic!==null&&!(typeof pic==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(pic)&&pic.length<3e5))return false;await loaded;if(pic)covers.set(k,pic);else covers.delete(k);const db=await shelf;last=null;paint();if(!db)return false
  return new Promise(ok=>{const t=db.transaction('covers','readwrite'),o=t.objectStore('covers');pic?o.put(pic,k):o.delete(k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)})
 }
 const artOf=f=>covers.get(musicTV.songKey(f))||learn(f).art||null
@@ -46,19 +46,21 @@ const artOf=f=>covers.get(musicTV.songKey(f))||learn(f).art||null
 const NOTE='<circle cx="50" cy="50" r="44"/><path d="M40.5 38.2a2.6 2.6 0 0 1 2-2.5l24.3-6.3a2.6 2.6 0 0 1 3.2 2.5V62h-4V39.6L44.5 45.2V67h-4z"/><ellipse cx="34.8" cy="66.8" rx="9.7" ry="7.9"/><ellipse cx="61.2" cy="62" rx="8.8" ry="7.3"/>'
 function note(){const g=document.createElementNS('http://www.w3.org/2000/svg','svg');g.setAttribute('viewBox','0 0 100 100');g.setAttribute('class','note');g.setAttribute('aria-hidden','true');g.innerHTML='<g class="edge">'+NOTE+'</g><g>'+NOTE+'</g>';return g}
 let url='',turn=0
+// Whether a cover has see-through parts. Those get no box and no square shadow
+function seeThrough(i){try{const c=document.createElement('canvas');c.width=c.height=24;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0,24,24);const d=g.getImageData(0,0,24,24).data;let n=0;for(let k=3;k<d.length;k+=4)if(d[k]<200)n++;return n>10}catch{return false}}
 async function paint(){
  const f=musicTV.file,on=f&&!s.hidden&&powered&&flag('credit')
  // A moment to read the file first, so the cover and the right name come up together
  if(on){learn(f);const k=musicTV.songKey(f);if(waitFor!==k){waitFor=k;since=Date.now();$('credit').classList.remove('on')}if(!done.has(k)&&Date.now()-since<1500)return}
  const o=on?of(f):null,art=on?artOf(f):null,t=on?[musicTV.songKey(f),o.title,o.by,!!art].join('|'):'';if(t===last)return;last=t;clearTimeout(hide);const mine=++turn,e=$('credit');if(!on){e.classList.remove('on');e.replaceChildren();return}
  const i=new Image();i.alt='';let made='';if(art){made=typeof art==='string'?'':URL.createObjectURL(art);i.src=made||art;try{await i.decode()}catch{if(made)URL.revokeObjectURL(made);made='';i.removeAttribute('src')}}if(mine!==turn){if(made)URL.revokeObjectURL(made);return}
- const a=document.createElement('strong'),b=document.createElement('span');a.textContent=o.title;b.textContent=o.by;b.hidden=!o.by;i.className='cover';e.replaceChildren(i.getAttribute('src')?i:note(),a,b);if(url)URL.revokeObjectURL(url);url=made
+ const a=document.createElement('strong'),b=document.createElement('span');a.textContent=o.title;b.textContent=o.by;b.hidden=!o.by;i.className='cover'+(i.getAttribute('src')&&seeThrough(i)?' cut':'');e.replaceChildren(i.getAttribute('src')?i:note(),a,b);if(url)URL.revokeObjectURL(url);url=made
  e.classList.add('on');hide=setTimeout(()=>e.classList.remove('on'),8000)
 }
 setInterval(paint,400)
 // A small square of the cover for the song list on the phone. It goes straight to the phone, nowhere else
 async function thumb(f){
- await loaded;learn(f);await busy;const a=artOf(f);if(!a)return '';const u=typeof a==='string'?a:URL.createObjectURL(a),i=new Image();try{i.src=u;await i.decode();const n=Math.min(i.naturalWidth,i.naturalHeight),c=document.createElement('canvas');c.width=c.height=132;c.getContext('2d').drawImage(i,(i.naturalWidth-n)/2,(i.naturalHeight-n)/2,n,n,0,0,132,132);return c.toDataURL('image/jpeg',.78)}catch{return ''}finally{if(u!==a)URL.revokeObjectURL(u)}
+ await loaded;learn(f);await busy;const a=artOf(f);if(!a)return '';const u=typeof a==='string'?a:URL.createObjectURL(a),i=new Image();try{i.src=u;await i.decode();const n=Math.min(i.naturalWidth,i.naturalHeight),c=document.createElement('canvas');c.width=c.height=132;c.getContext('2d').drawImage(i,(i.naturalWidth-n)/2,(i.naturalHeight-n)/2,n,n,0,0,132,132);return seeThrough(i)?c.toDataURL('image/webp',.8):c.toDataURL('image/jpeg',.78)}catch{return ''}finally{if(u!==a)URL.revokeObjectURL(u)}
 }
 window.creditTV={raw:k=>({by:mine[k]||'',name:named[k]||'',art:covers.get(k)||null}),of,said,cover,thumb,named:k=>named[k]||'',name(k,t){t=String(t||'').trim().slice(0,120);if(t)named[k]=t;else delete named[k];try{localStorage.setItem(NAMES,JSON.stringify(named))}catch{}paint()},art:f=>covers.has(musicTV.songKey(f))?'mine':learn(f).art?'file':'',ready(){for(const f of musicTV.songs)learn(f);return Promise.all([busy,loaded])},set(k,t){t=String(t||'').trim().slice(0,80);if(t)mine[k]=t;else delete mine[k];try{localStorage.setItem(KEY,JSON.stringify(mine))}catch{}paint()}}
 })()
