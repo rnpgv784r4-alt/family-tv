@@ -27,8 +27,9 @@ function draw(){
  if(!set.c||s.hidden||!powered||isScene()||!url){if(box)off();return}
  if(s.classList.contains('settling'))return;const l=rects();if(!l){if(box)off();late=true;return}if(!l.length)return off()
  const now=JSON.stringify([l,set,innerWidth,innerHeight]);if(now===sig&&box?.isConnected)return;const was=box,W=innerWidth,H=innerHeight,n=Math.max(2,Math.round(H*WIDE[set.w])),b=document.createElement('div');b.id='edges';b.setAttribute('aria-hidden','true')
- // Between two pictures each one carries half. Along the outside of the screen there is only a line when that was asked for
- for(const [x,y,w,h] of l){const d=document.createElement('div'),e=edge=>edge<=2.5?set.o?n:0:n/2;d.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px;border:solid ${set.c};border-width:${e(y)}px ${e(W-x-w)}px ${e(H-y-h)}px ${e(x)}px`;b.append(d);if(set.s)shine(b,x,y,w,h,e(y),e(W-x-w),e(H-y-h),e(x))}
+ // Between two pictures both draw the whole line, one on top of the other. Two halves side by side left a dark hairline on screens that don't count in whole dots. Along the outside of the screen there is only a line when that was asked for
+ for(const q of l){const d=document.createElement('div'),near=[q[0],q[1],W-q[0]-q[2],H-q[1]-q[3]].map(e=>e<=2.5),e=near.map(x=>x?set.o?n:0:n),o=near.map(x=>x?0:n/2),x=q[0]-o[0],y=q[1]-o[1],w=q[2]+o[0]+o[2],h=q[3]+o[1]+o[3]
+  d.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px;border:solid ${set.c};border-width:${e[1]}px ${e[2]}px ${e[3]}px ${e[0]}px`;b.append(d);if(set.s)shine(b,x,y,w,h,e[1],e[2],e[3],e[0])}
  $('was').before(b);if(late&&!was)b.animate([{opacity:0},{opacity:1}],{duration:400});late=false;was?.remove();box=b;sig=now
 }
 setInterval(draw,300)
