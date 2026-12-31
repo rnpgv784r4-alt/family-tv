@@ -25,6 +25,7 @@ const block=(e,x)=>{const i=e.tagName==='LABEL'?e.querySelector('input'):e;i.dis
 if(guest)Object.assign(HELP,{finding:['Joining the match…','Keep Saturday Soccer open on the TV.'],quiet:['The TV isn’t answering yet','Keep Saturday Soccer open on the TV. This phone keeps trying.'],'tv-off':['No match is open','Open Saturday Soccer on the TV. This phone joins by itself.'],no:['This code is out of date','Scan the code on the TV again.'],full:['Someone else is player 2','Two phones are playing already. Try again when one has left.']})
 function help(why){$('guestCard').hidden=!guest||!!why&&!away;$('help').hidden=!why;$('isTV').hidden=why!=='none';document.body.classList.toggle('unpaired',why==='none');if(why){[$('helpTitle').textContent,$('helpText').textContent]=HELP[why];$('farGo').hidden=why!=='blocked'||!window.familySecond?.on;$('farOn').checked=farOK();$('retry').hidden=why==='none'||why==='no'||why==='finding'}}
 function paint(){
+ paintTVs()
  const on=!!line?.ok;document.body.classList.toggle('far',!!(on&&line.far));$('farNote').hidden=!(on&&line.far);$('statusText').textContent=on?'Connected':trying?'Connecting to the TV…':'Not connected';$('status').classList.toggle('demo',on)
  document.body.classList.toggle('live',on);for(const b of document.querySelectorAll('#power,[data-do],[data-nap]'))block(b,!on)
  window.phoneGames?.paint(state,on)

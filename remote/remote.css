@@ -259,3 +259,4 @@ details.inner{border:1px solid #6e573766;border-radius:10px;background:#1c1a18;p
 
 /* Page titles, in the script of the front page */
 .mast h1#pageName{font:400 34px/1.25 Yellowtail,"Brush Script MT",cursive;-webkit-text-stroke:.4px currentColor;word-spacing:.12em;padding-right:8px}
+.mast h1#pageName{flex:none;overflow:visible}#status{min-width:0}

@@ -27,7 +27,8 @@ window.tvKey=(k,d,again)=>{
  else if(!again&&(k==='ok'||k==='play'))$('pause').onclick()
 }
 // Pictures, a game, or a phone or tablet that was busy with this TV in the last half minute (sending photos, say): then the television's own screen saver has to wait
-window.tvBusy=()=>!s.hidden&&powered||!!window.tvGames?.on||!!window.phoneBusy?.()
+// So does copying from another TV, also in the pause before it tries again: once the screen saver is on, this page is asleep and nothing goes on
+window.tvBusy=()=>!!window.copyHere?.awake||!s.hidden&&powered||!!window.tvGames?.on||!!window.phoneBusy?.()
 // Put away on purpose, so it doesn't count as a crash
 window.tvAway=()=>{try{localStorage.setItem('family-tv-bye',Date.now())}catch{}}
 // The screen saver starts with the pictures, without sound. The phone can switch the sound on

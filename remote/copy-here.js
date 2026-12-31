@@ -25,7 +25,7 @@ async function hand(o,line){
 }
 
 // --- The TV that gets them
-let job=null,now=null,line=null,run=0,timer,tries=0;try{job=JSON.parse(localStorage.getItem(KEY))}catch{}if(job&&!good(job))job=null
+let job=null,now=null,line=null,run=0,timer,tries=0,moved=Date.now();try{job=JSON.parse(localStorage.getItem(KEY))}catch{}if(job&&!good(job))job=null
 const keep=()=>{try{job?localStorage.setItem(KEY,JSON.stringify(job)):localStorage.removeItem(KEY)}catch{}}
 // One open line to the other TV. Questions wait for their answer; silence for 45 seconds counts as gone
 async function dial(o){
@@ -46,8 +46,8 @@ async function open(l,k){
  l.say({t:'shelf-open',k});const h=await l.next('shelf-open');if(!h.ok)return null;const items=[];while(items.length<h.total)items.push(...(await l.next('shelf-items')).l);return {a:h.a||{},items}
 }
 async function take(l,k,x){
- let parts=[],small=[],held=0,size=0;l.eat=b=>{small.push(b);held+=b.byteLength;size+=b.byteLength;if(now)now.part=size;if(held>4e6){parts.push(new Blob(small));small=[];held=0}}
- l.say({t:'shelf-take',k,key:x.key});try{const a=await l.next('shelf-file','shelf-none');if(a.t==='shelf-none')return null;const z=await l.next('shelf-end','shelf-none');if(z.t==='shelf-none'||size!==x.size)return null;return new File([...parts,...small],x.m.name,{type:x.m.type})}finally{l.eat=null;if(now)now.part=0}
+ let parts=[],small=[],held=0,size=0,fed=Date.now();/* The other TV can still be talking while the file stands still */const still=setInterval(()=>{if(Date.now()-fed>(window.FAMILY_TV_STILL||4e4))l.end()},2000);l.eat=b=>{small.push(b);held+=b.byteLength;size+=b.byteLength;fed=moved=Date.now();if(now)now.part=size;if(held>4e6){parts.push(new Blob(small));small=[];held=0}}
+ l.say({t:'shelf-take',k,key:x.key});try{const a=await l.next('shelf-file','shelf-none');if(a.t==='shelf-none')return null;const z=await l.next('shelf-end','shelf-none');if(z.t==='shelf-none'||size!==x.size)return null;return new File([...parts,...small],x.m.name,{type:x.m.type})}finally{clearInterval(still);l.eat=null;if(now)now.part=0}
 }
 // The album here that belongs to one over there: brought by this copier, or by the copy button in the other TV's own Settings (copy-tv.js), or sent to both by the same phone
 const hash=t=>{let h=5381;for(const c of String(t))h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)}
@@ -96,9 +96,9 @@ async function go(){
 }
 function begin(o){
  if(!good(o)||!Array.isArray(o.albums))return;const a=o.albums.slice(0,300).map(x=>({k:String(x.k),name:String(x.name).slice(0,60),n:+x.n||0,size:+x.size||0}));if(!a.length&&!o.songs)return
- run++;line?.end();now=null;tries=0;job={id:o.id,key:o.key,name:String(o.name||'').slice(0,40),albums:a,songs:!!o.songs,pick:[],n:a.reduce((n,x)=>n+x.n,0)+(+o.sn||0),size:a.reduce((n,x)=>n+x.size,0)+(+o.ss||0)};keep();go()
+ run++;line?.end();now=null;tries=0;moved=Date.now();job={id:o.id,key:o.key,name:String(o.name||'').slice(0,40),albums:a,songs:!!o.songs,pick:[],n:a.reduce((n,x)=>n+x.n,0)+(+o.sn||0),size:a.reduce((n,x)=>n+x.size,0)+(+o.ss||0)};keep();go()
 }
-window.copyHere={get busy(){return !!(job&&now&&now.busy)},
+window.copyHere={get busy(){return !!(job&&now&&now.busy)},get awake(){return !!job&&Date.now()-moved<18e5},
  get state(){return !now?job?{name:job.name,n:0,of:job.n,p:0}:null:now.over?{over:true,ok:now.ok,text:now.text}:{name:now.name,album:now.album,n:now.n,of:now.of,p:now.all?Math.min(99,Math.floor((now.size+now.part)/now.all*100)):0,note:now.note}},
  hear(o,l){
   if(['shelf','shelf-open','shelf-take'].includes(o.t)){if(!l.far)hand(o,l).catch(()=>{});return true}
