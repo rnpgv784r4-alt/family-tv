@@ -180,7 +180,7 @@ window.albumTV={/* A saved twin takes over the number and the small picture */he
   // Only the people: who was found, and tapping someone out or back in
   if(o.t==='folk'||o.t==='folk-tap'){const c=list[o.ch],f=c&&(c.files?c.files[o.n]:c);if(!f||!photoFile(f)){line.say({t:'folk',ok:false});return true}
    (async()=>{let off=o.off||f.fix?.off||[];if(o.t==='folk-tap')off=await cutTV.tap(Object.assign(new File([f],f.name,{type:f.type}),{fix:{off}}),o.x,o.y);const like=Object.assign(new File([f],f.name,{type:f.type}),{fix:{off}}),r=await cutTV.show(like);if(f.fix?.p)setFix(c,f,{...f.fix,off:off.length?off:[]});line.say({t:'folk',ok:true,ch:o.ch,n:o.n,off,...r})})().catch(()=>line.say({t:'folk',ok:false,why:cutTV.note||'That didn’t work. Try again.'}));return true}
-  if(o.t==='song-art'){creditTV.cover(String(o.k),o.pic??null).then(ok=>{line.say({...songList(),...(ok?{}:{trouble:'art'})})});return true}
+  if(o.t==='song-art'){/* A phone app that isn't up to date still sends see-through pictures on black */(o.pic&&!o.v?creditTV.unblack(o.pic).catch(()=>'').then(x=>x||o.pic):Promise.resolve(o.pic??null)).then(p=>creditTV.cover(String(o.k),p)).then(ok=>{line.say({...songList(),...(ok?{}:{trouble:'art'})})});return true}
   if(o.t==='song-name'){creditTV.name(String(o.k),o.name);tell?.();line.say(songList());return true}
   if(o.t==='song-thumb'){const f=musicTV.songs.find(f=>musicTV.songKey(f)===o.k);(f?creditTV.thumb(f):Promise.resolve('')).then(pic=>line.say({t:'song-thumb',k:o.k,pic}));return true}
   if(o.t==='song-by'){creditTV.set(o.k,o.by);tell?.();line.say(songList());return true}

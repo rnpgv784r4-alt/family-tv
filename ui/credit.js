@@ -41,6 +41,18 @@ async function cover(k,pic){
  if(pic!==null&&!(typeof pic==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(pic)&&pic.length<3e5))return false;await loaded;if(pic)covers.set(k,pic);else covers.delete(k);const db=await shelf;last=null;paint();if(!db)return false
  return new Promise(ok=>{const t=db.transaction('covers','readwrite'),o=t.objectStore('covers');pic?o.put(pic,k):o.delete(k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)})
 }
+// A see-through picture that an older version saved on black: the black around it, from the edges inwards, becomes see-through again. '' when it isn't one
+async function unblack(pic){
+ const i=new Image();i.src=pic;await i.decode();const W=i.naturalWidth,H=i.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0);const p=g.getImageData(0,0,W,H),d=p.data,N=W*H,m=new Uint8Array(N),out=new Uint8Array(N),q=[]
+ for(let k=0;k<N;k++)m[k]=Math.max(d[k*4],d[k*4+1],d[k*4+2]);const add=k=>{if(!out[k]&&m[k]<=16){out[k]=1;q.push(k)}};let rim=0,dark=0
+ for(let x=0;x<W;x++)for(const y of [0,H-1]){rim++;dark+=m[y*W+x]<=16;add(y*W+x)}for(let y=0;y<H;y++)for(const x of [0,W-1]){rim++;dark+=m[y*W+x]<=16;add(y*W+x)}
+ if(dark<rim*.985)return '';while(q.length){const k=q.pop(),x=k%W;if(x)add(k-1);if(x<W-1)add(k+1);if(k>=W)add(k-W);if(k<N-W)add(k+W)}
+ const n=out.reduce((a,b)=>a+b,0);if(n<N*.1||n>N*.93)return ''
+ for(let k=0;k<N;k++){if(out[k]){d[k*4+3]=0;continue}const x=k%W,y=k/W|0;if(x<2||y<2||x>W-3||y>H-3)continue;let near=false,top=m[k];for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++){const j=k+b*W+a;if(out[j])near=true;else if(m[j]>top)top=m[j]}if(!near)continue;let lone=0;for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++)lone+=out[k+b*W+a];if(lone>=19&&top<60){d[k*4+3]=0;continue}const a=Math.min(1,Math.max(.05,m[k]/top));for(let z=0;z<3;z++)d[k*4+z]=Math.min(255,d[k*4+z]/a);d[k*4+3]=Math.round(a*255)}
+ g.putImageData(p,0,0);return c.toDataURL('image/webp',.9)
+}
+// Once, for the covers that were already here
+loaded.then(async()=>{const K='family-tv-covers-clear';try{if(localStorage.getItem(K))return}catch{return}for(const [k,v] of [...covers])if(typeof v==='string'&&v.startsWith('data:image/jpeg')){const x=await unblack(v).catch(()=>'');if(x&&covers.get(k)===v)await cover(k,x)}try{localStorage.setItem(K,'1')}catch{}})
 const artOf=f=>covers.get(musicTV.songKey(f))||learn(f).art||null
 // Lower left on the TV: the cover, under it the song, under that who made it. No box behind it. A song without a cover gets a white note in a ring, see-through around it
 const NOTE='<circle cx="50" cy="50" r="44"/><path d="M40.5 38.2a2.6 2.6 0 0 1 2-2.5l24.3-6.3a2.6 2.6 0 0 1 3.2 2.5V62h-4V39.6L44.5 45.2V67h-4z"/><ellipse cx="34.8" cy="66.8" rx="9.7" ry="7.9"/><ellipse cx="61.2" cy="62" rx="8.8" ry="7.3"/>'
@@ -62,5 +74,5 @@ setInterval(paint,400)
 async function thumb(f){
  await loaded;learn(f);await busy;const a=artOf(f);if(!a)return '';const u=typeof a==='string'?a:URL.createObjectURL(a),i=new Image();try{i.src=u;await i.decode();const n=Math.min(i.naturalWidth,i.naturalHeight),c=document.createElement('canvas');c.width=c.height=132;c.getContext('2d').drawImage(i,(i.naturalWidth-n)/2,(i.naturalHeight-n)/2,n,n,0,0,132,132);return seeThrough(i)?c.toDataURL('image/webp',.8):c.toDataURL('image/jpeg',.78)}catch{return ''}finally{if(u!==a)URL.revokeObjectURL(u)}
 }
-window.creditTV={raw:k=>({by:mine[k]||'',name:named[k]||'',art:covers.get(k)||null}),of,said,cover,thumb,named:k=>named[k]||'',name(k,t){t=String(t||'').trim().slice(0,120);if(t)named[k]=t;else delete named[k];try{localStorage.setItem(NAMES,JSON.stringify(named))}catch{}paint()},art:f=>covers.has(musicTV.songKey(f))?'mine':learn(f).art?'file':'',ready(){for(const f of musicTV.songs)learn(f);return Promise.all([busy,loaded])},set(k,t){t=String(t||'').trim().slice(0,80);if(t)mine[k]=t;else delete mine[k];try{localStorage.setItem(KEY,JSON.stringify(mine))}catch{}paint()}}
+window.creditTV={unblack,raw:k=>({by:mine[k]||'',name:named[k]||'',art:covers.get(k)||null}),of,said,cover,thumb,named:k=>named[k]||'',name(k,t){t=String(t||'').trim().slice(0,120);if(t)named[k]=t;else delete named[k];try{localStorage.setItem(NAMES,JSON.stringify(named))}catch{}paint()},art:f=>covers.has(musicTV.songKey(f))?'mine':learn(f).art?'file':'',ready(){for(const f of musicTV.songs)learn(f);return Promise.all([busy,loaded])},set(k,t){t=String(t||'').trim().slice(0,80);if(t)mine[k]=t;else delete mine[k];try{localStorage.setItem(KEY,JSON.stringify(mine))}catch{}paint()}}
 })()

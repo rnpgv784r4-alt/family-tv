@@ -31,6 +31,7 @@ function paint(){
  window.phoneGames?.paint(state,on)
  if(!state){window.shell?.paint(null,on);return}
  setTimeout(()=>block($('pictureIt'),!line?.ok||!!line.far))
+ window.showBorder?.();
  $('tvName').textContent=state.tv;$('tvName').classList.toggle('logo',state.tv==='Family TV');const c=state.channels[state.at]
  $('ch').textContent=c?String(state.at+1).padStart(2,'0'):'--';$('now').textContent=state.game?'Playing '+state.game.name:!c?'The TV is on its menu':!state.powered?'Picture off':c.name
  $('power').setAttribute('aria-pressed',String(state.powered&&!!c))
@@ -388,4 +389,11 @@ async function newer(){
 }
 document.addEventListener('visibilitychange',newer);setTimeout(newer,1500);setInterval(newer,5*60e3)
 showTimes();showLight();paint();connect()
+// Borders around the pictures. The colors are only the start: the last one opens the phone's own color picker
+{const LIST=[['','None'],['#ffffff','White'],['#f4ead6','Cream'],['#111111','Black'],['#c9a45c','Gold'],['#a8323a','Red'],['#2f6b4f','Green'],['#27456e','Navy'],['#e7a9b8','Pink']],name=c=>LIST.find(x=>x[0]===c)?.[1]||'Your color';let mine=null,mineT
+ const now=()=>mine||state?.border||{c:'',w:'medium'},set=x=>{mine={...now(),...x};clearTimeout(mineT);mineT=setTimeout(()=>{mine=null;show()},2500);say('border',mine);show()}
+ const show=()=>{const b=state?.border;$('adjBorder').hidden=!b;if(!b)return;const x=now();$('sumBorder').textContent=name(x.c);for(const e of $('borderColors').children)e.setAttribute('aria-pressed',String(e.dataset.c===x.c));for(const e of $('borderWide').children){e.setAttribute('aria-pressed',String(e.dataset.wide===x.w));e.disabled=!x.c}$('borderOwn').classList.toggle('on',!!x.c&&!LIST.some(l=>l[0]===x.c))}
+ $('borderColors').replaceChildren(...LIST.map(([c,n])=>{const e=document.createElement('button'),i=document.createElement('i'),t=document.createElement('span');e.type='button';e.dataset.c=c;t.textContent=n;if(c)i.style.background=c;else i.className='none';e.append(i,t);e.onclick=()=>set({c});return e}))
+ for(const e of $('borderWide').children)e.onclick=()=>set({w:e.dataset.wide});let t=0;$('borderAny').oninput=()=>{clearTimeout(t);t=setTimeout(()=>set({c:$('borderAny').value.toLowerCase()}),120)}
+ window.showBorder=show}
 })()
