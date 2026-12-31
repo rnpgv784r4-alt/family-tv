@@ -163,10 +163,22 @@ const me2=()=>{try{let w=sessionStorage.getItem('family-tv-guest');if(!w)session
 function leave(){away=true;clearTimeout(retryTimer);line?.end();state=null;paint();help();$('guestSay').textContent='You left the match. Thanks for playing!';$('guestJoin').hidden=false}
 $('guestApp').onclick=()=>{away=true;line?.end();location.href=location.pathname+'?app'}
 $('guestJoin').onclick=()=>{away=false;$('guestJoin').hidden=true;$('guestSay').textContent='The controller comes up when Saturday Soccer is open on the TV.';connect()}
+// A guest should be playing within seconds, whatever network the phone is on. So both ways are tried: the direct line, and shortly after it the internet line (buttons only, locked with the match code).
+// The first one wins; from the internet line it moves over to the direct one by itself as soon as that works
+let joining=0
+async function join(){
+ trying=true;const n=++joining,mine=()=>n===joining&&!away;if(!state)help('finding');paint();let got=null,left=2,why=[]
+ const take=(l,far)=>{if(!mine()){l.end();return}if(got){if(far||!got.far){l.end();return}const old=line;line=null;got=l;adopt(l);old?.end();return}got=l;adopt(l);if(far){clearTimeout(farT);farT=setTimeout(nearer,30000)}}
+ const lose=e=>{why.push(e?.message);if(--left||got||!mine())return;trying=false;help(why.includes('tv-off')?'tv-off':why.every(x=>x==='offline')?'offline':'quiet');paint();if(!document.hidden)retryTimer=setTimeout(connect,1200)}
+ familyLink.call(tv.id,12000,tv.key,6000).then(l=>take(l,false),lose)
+ await new Promise(r=>setTimeout(r,window.familySecond?.on?2500:0));if(got||!mine())return
+ if(!window.familySecond?.on)return lose(Error('offline'));familyLink.longWay(tv.id,tv.key).then(l=>take(l,true),lose)
+}
 async function connect(){
  clearTimeout(retryTimer);if(away)return
  if(line||trying)return
  tv=read();if(!tv){help('none');paint();return}
+ if(guest)return join()
  trying=true;if(lostAt&&$('help').hidden)help('finding');else if(!lostAt)help();paint();let l
  try{l=await familyLink.call(tv.id,8000+Math.min(2,rings++%3)*6000,tv.key,farOK()?4000:9000)}catch(e){trying=false;lostAt||=Date.now();const why=HELP[e.message]?e.message:'offline';if(why==='blocked'){if(farOK())return goFar();help(why);paint();if(!document.hidden)retryTimer=setTimeout(connect,6000);return}help(why!=='offline'&&Date.now()-lostAt<(why==='tv-off'?PATIENCE/2:PATIENCE)?'finding':why);if(!$('help').hidden&&$('helpTitle').textContent===HELP.finding[0]&&SO[why])$('helpText').textContent='It connects by itself. '+SO[why];paint();if(!document.hidden)retryTimer=setTimeout(connect,1500);return}
  adopt(l)

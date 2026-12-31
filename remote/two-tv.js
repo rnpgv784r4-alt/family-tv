@@ -3,8 +3,11 @@
 (()=>{
 const two=()=>window.tvGames?.two;if(!two())return
 let id='',key='',made=0,ear=null,line=null,idle=0
+// The same code for half a day, also after a restart or an update of the TV, so a phone that scanned it finds its way back
+const KEEP='family-tv-two';try{const x=JSON.parse(localStorage.getItem(KEEP));if(/^[0-9a-f]{12}$/.test(x?.id)&&/^[0-9a-f]{16}$/.test(x.key)&&Date.now()-x.made<12*36e5&&x.made<=Date.now()){id=x.id;key=x.key;made=x.made}}catch{}
 function code(){
- if(!id||Date.now()-made>3*36e5&&!line){id=familyLink.secret(6);key=familyLink.secret(8);made=Date.now();draw()}
+ if(!id||Date.now()-made>12*36e5&&!line){id=familyLink.secret(6);key=familyLink.secret(8);made=Date.now();try{localStorage.setItem(KEEP,JSON.stringify({id,key,made}))}catch{}}
+ draw()
 }
 const address=()=>new URL('remote/',location.href.split('#')[0].replace(/[^/]*$/,'')).href+'#p2='+id+'.'+key
 function draw(){const q=qrcode(0,'M');q.addData(address());q.make();const n=q.getModuleCount(),c=document.createElement('canvas'),k=10;c.width=c.height=k*(n+6);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#000';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))g.fillRect((x+3)*k,(y+3)*k,k,k);c.link=address();two().invite=c}
