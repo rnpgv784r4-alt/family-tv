@@ -122,6 +122,7 @@ const kit={rand,pick,clamp,mix,text,box,disc,beep,tune,over,tell:()=>tell(),get 
 Object.assign(OWN,window.moreGames(kit));const look=kit.look=window.gamesLook(kit);for(const id in look.L)Object.assign(OWN[id],look.L[id])
 // Rock Storm grew into a game with loot and bosses, see games-rocks.js
 if(window.rockStorm){Object.assign(OWN.rocks,window.rockStorm(kit));if(best.rocks>26000){best.rocks=26000;keepBest()}}
+if(window.monsterDiner)Object.assign(OWN.burger,window.monsterDiner(kit,{...OWN.burger}))
 for(const k in OWN)OWN[k].id=k
 const SNOW={id:'snow',name:'Snowball Crush',how:'Roll downhill, grow huge and smash everything'}
 const carts=window.tvCarts(kit),every=()=>[...all,...carts.free,...carts.mine]
@@ -131,7 +132,7 @@ function paint(){
  g.setTransform(cv.height/H,0,0,cv.height/H,0,0);const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,game.sky?.[0]||'#1c2f52');sky.addColorStop(1,game.sky?.[1]||SKY);g.fillStyle=sky;g.fillRect(0,0,W,H)
  if(phase==='load')return text('Getting ready…',W/2,H/2,34)
  const {words}=look
- if(phase==='title'){const c=look.cover(game.id);if(c)look.whole('c-'+game.id,game.id==='rocks');else game.draw();const v=g.createLinearGradient(0,150,0,H);v.addColorStop(0,'#14080400');v.addColorStop(.45,'#140804c0');v.addColorStop(1,'#140804f2');g.fillStyle=v;g.fillRect(0,0,W,H);words(game.name,W/2,352,92);words(game.how,W/2,428,30,'#f3dfbd');if(best[game.id]!==undefined)words('Best '+best[game.id]+(game.unit?' '+game.unit:''),W/2,472,28,GOLD);const p=1+Math.sin(performance.now()/330)*.02;g.save();g.translate(W/2,532);g.scale(p,p);box(-215,-27,430,54,27,'#d8362f');box(-215,-27,430,25,20,'#ffffff1c');words(window.tvByRemote?.()?'Press OK on the remote':'Press A on your phone',0,1,28);g.restore();if(game.two)seat2(words);return}
+ if(phase==='title'){const c=look.cover(game.id);if(c)look.whole('c-'+game.id,game.id==='rocks');else game.draw();const v=g.createLinearGradient(0,150,0,H);v.addColorStop(0,'#14080400');v.addColorStop(.45,'#140804c0');v.addColorStop(1,'#140804f2');g.fillStyle=v;g.fillRect(0,0,W,H);words(game.name,W/2,352,92);words(game.how,W/2,428,30,'#f3dfbd');if(best[game.id]!==undefined)words('Best '+best[game.id]+(game.unit?' '+game.unit:''),W/2,472,28,GOLD);const p=1+Math.sin(performance.now()/330)*.02;g.save();g.translate(W/2,532);g.scale(p,p);box(-215,-27,430,54,27,'#d8362f');box(-215,-27,430,25,20,'#ffffff1c');words(window.tvByRemote?.()?'Press OK on the remote':'Press A on your phone',0,1,28);g.restore();if(game.alt)words(window.tvByRemote?.()?game.alt+': press down':'Press B for '+game.alt.toLowerCase(),W/2,581,24,'#d9b8ff');if(game.two)seat2(words);return}
  game.draw();if(phase==='play'&&game.id!=='paddles'&&game.id!=='slide')game.hud?game.hud(score,best[game.id]):words('Score '+score,58,game.hudY||38,34,undefined,'left')
  if(paused||phase==='over'){const peek=phase==='over'&&game.id==='slide';g.fillStyle=peek?'#14080455':'#140804b0';g.fillRect(0,0,W,H);const l=paused?['Paused']:lines.split('|'),y=peek?330:160;box(W/2-330,y,660,262,28,'#c79a4e');box(W/2-326,y+4,652,254,25,'#2b1812f5');words(l[0],W/2,y+70,Math.min(56,1050/l[0].length+16));if(l[1])words(l[1],W/2,y+134,36,GOLD);else if(!paused&&best[game.id]!==undefined)words((game.low?'':'Score '+score+'   ')+'Best '+best[game.id],W/2,y+134,32,'#f3dfbd');for(const [x,k,c,s] of [[W/2-240,'A','#d8362f',paused?'Carry on':'Play again'],[W/2+90,'B','#4a4442','Quit']]){disc(x,y+205,24,c);words(k,x,y+207,28);words(s,x+38,y+207,29,undefined,'left')}}
  if(phase==='over'&&game.two)seat2(words)
@@ -141,7 +142,7 @@ addEventListener('resize',size)
 function loop(t){raf=requestAnimationFrame(loop);const d=Math.min(.05,(t-last)/1000);last=t;if(phase==='play'&&!paused)game.step(d);if(phase!=='')paint();if(phase==='play'&&!paused&&!document.hidden)band.play(game.id);else band.stop()}
 async function openOwn(o){
  cv=document.createElement('canvas');g=cv.getContext('2d',{alpha:false});stage.replaceChildren(cv);game=o;phase='load';size();paint();const mine=o;try{await Promise.all([o.load?.(),look.load(o.id)])}catch{if(game===mine)fail('The pictures for this game didn’t load. Try again.');return}if(game!==mine||!cv)return
- score=0;game.start();phase='title';last=performance.now();raf=requestAnimationFrame(loop);tell()
+ score=0;if(game.alt)game.mode=false;game.start();phase='title';last=performance.now();raf=requestAnimationFrame(loop);tell()
 }
 // The code for a second player: big on the first screen, small beside the result
 function seat2(words){
@@ -219,7 +220,7 @@ function close(resume=true){if(!game)return;shut();room.hidden=true;clearInterva
 function keys(){
  if(!game||phase==='load')return {};if(game===SNOW)return snowKeys()
  if(game.cart)return paused?{a:'Carry on',b:'Quit'}:{up:'Up',down:'Down',left:'Left',right:'Right',a:'Fire',b:'Start'}
- if(phase==='title')return {a:'Start'};if(phase==='over')return {a:'Play again',b:'Quit'};if(paused)return {a:'Carry on',b:'Quit'};return game.keys()
+ if(phase==='title')return {a:'Start',...(game.alt?{b:game.alt}:{})};if(phase==='over')return {a:'Play again',b:'Quit'};if(paused)return {a:'Carry on',b:'Quit'};return game.keys()
 }
 const padNow=()=>{if(!game||phase==='load')return '';if(game===SNOW){const k=snowKeys();return k.up&&k.left?'Slide and hold to roll':k.left&&snowNow()?.state!=='home'?'Slide and hold to steer':''}if(game.cart)return paused?'':'Slide and hold to move';return phase==='play'&&!paused?game.pad:''}
 const canPause=()=>game===SNOW?['play','pause'].includes(snowNow()?.state):phase==='play'
@@ -231,7 +232,7 @@ function key(k,d){
  if(game===SNOW){snowPress(k,d);setTimeout(tell,30);return}
  if(game.cart){if(!d){if(!paused)carts.press(k,false);return}if(!keys()[k])return;if(paused)return k==='b'?close():k==='a'?cartPause(false):0;return carts.press(k,true)}
  if(!d){delete held[k];return}if(!keys()[k])return
- if(phase==='title')return begin();if(phase==='over'){if(performance.now()<again)return;return k==='b'?close():begin()}if(paused){if(k==='b')return close();paused=false;tell();return}
+ if(phase==='title'){if(game.alt)game.mode=k==='b';return begin()}if(phase==='over'){if(performance.now()<again)return;return k==='b'?close():begin()}if(paused){if(k==='b')return close();paused=false;tell();return}
  held[k]=true;game.press(k)
 }
 // The track pad. x and y are how far the finger went, as a share of the pad's height; hx and hy how far it is from where it came down

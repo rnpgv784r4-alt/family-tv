@@ -13,18 +13,18 @@ const say=(x,y,t,c='#fff4dd')=>bits.push({x,y,vx:0,vy:-46,l:1,c,t}),fly=t=>{if(s
 const showShout=()=>{const q=shout_;if(!q)return;if(q.l<=0){shout_=null;return}const g=k.g,size=Math.min(54,1500/q.t.length),w=Math.min(k.W-60,q.t.length*size*.56+110),h=size+44;g.save();g.globalAlpha=Math.min(1,q.l*5);box(k.W/2-w/2-6,q.y-h/2-6,w+12,h+12,30,'#fff4dd');box(k.W/2-w/2,q.y-h/2,w,h,25,q.good?'#1f7a3d':'#b3261c');text(q.t,k.W/2,q.y+3,size,'#ffffff');g.restore()}
 const showBits=()=>{const g=k.g;for(const b of bits){g.globalAlpha=Math.min(1,b.l*2.2);b.t?label(b):disc(b.x,b.y,b.r,b.c)}g.globalAlpha=1;showShout()}
 const label=b=>{const g=k.g;g.save();g.font='700 36px Fredoka,"DM Sans",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=9;g.strokeStyle='#1c0f08';g.strokeText(b.t,b.x,b.y);g.restore();text(b.t,b.x,b.y,36,'#fff4dd')}
-k.bits=showBits;k.hush=()=>shout_=null
+k.bits=showBits;k.shout=shout;k.hush=()=>shout_=null
 const move=(o,a,b,v,t)=>{o.x=clamp(o.x+((k.held.right?1:0)-(k.held.left?1:0))*v*t,a,b)}
 
 const G={},L_=()=>k.look
 // ---------------------------------------------------------------- Burgers to order
 const FOOD=['bun','patty','cheese','lettuce','tomato','onion','top']
 G.burger={cross:'Pick',name:'Burger Rush',how:'Build each burger just like its ticket, bottom bun first',sky:['#ffdfae','#f6b26b'],pad:'Swipe to pick, tap to add',flow:'swipe',tapA:true,ink:'#4a2413',keys:()=>({left:'Left',right:'Right',a:'Add',b:'Bin it'}),
- start(){Object.assign(this,{i:0,plate:[],hearts:3,served:0,t:0,next:0,guests:[null,null,null],grill:[{t:3},{t:1.4},{t:0}],shake:0});bits=[]},
+ start(){Object.assign(this,{food:FOOD,i:0,plate:[],hearts:3,served:0,t:0,next:0,guests:[null,null,null],grill:[{t:3},{t:1.4},{t:0}],shake:0});bits=[]},
  order(){const n=Math.min(4,1+Math.floor(this.served/3)+(rand(1)<.4?1:0)),m=['patty'];for(let i=1;i<n;i++)m.push(pick(['cheese','lettuce','tomato','onion',this.served>6?'patty':'cheese']));const l=mix(m);if(l[0]!=='patty'&&rand(1)<.7){l.splice(l.indexOf('patty'),1);l.unshift('patty')}return ['bun',...l,'top']},
- press(q){if(q==='left')this.i=(this.i+6)%7;if(q==='right')this.i=(this.i+1)%7;if(q==='left'||q==='right')return beep(330,.03)
+ press(q){if(q==='left')this.i=(this.i+this.food.length-1)%this.food.length;if(q==='right')this.i=(this.i+1)%this.food.length;if(q==='left'||q==='right')return beep(330,.03)
   if(q==='b'){if(this.plate.length){this.plate=[];beep(170,.15,'sawtooth',.15,80)}return}
-  if(q!=='a')return;const f=FOOD[this.i];if(!this.plate.length&&f!=='bun'){this.shake=.3;shout('Start with a bottom bun',false,330);return beep(150,.12,'square',.12)}
+  if(q!=='a')return;const f=this.food[this.i];if(!this.plate.length&&f!=='bun'){this.shake=.3;shout('Start with a bottom bun',false,330);return beep(150,.12,'square',.12)}
   if(f==='patty'){const p=this.grill.filter(p=>p.t>=2.6&&p.t<8).sort((a,b)=>b.t-a.t)[0];if(!p){this.shake=.3;shout('That patty is still cooking',false,330);return beep(150,.12,'square',.12)}p.t=0}
   if(this.plate.length>=8)return;this.plate.push(f);beep(420+this.plate.length*50,.07);if(f==='top')this.serve()},
  serve(){const s=this.plate.join(),i=this.guests.map((q,i)=>[q,i]).filter(([q])=>q&&!q.gone&&q.o.join()===s).sort((a,b)=>a[0].p-b[0].p)[0];if(i){const [q,n]=i,tip=10+Math.round(q.p/q.full*15)+q.o.length*2;k.score+=tip;this.served++;q.gone=.8;q.happy=true;tune(660,880,1100);shout('Served! +$'+tip,true,330);burst(k.W/2,380,'#ffc63d',14)}else{this.lose('Nobody ordered that burger')}this.plate=[]},

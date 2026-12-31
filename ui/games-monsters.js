@@ -1,0 +1,42 @@
+// Burger Rush after dark: the same diner and the same three regulars, now monsters, ordering the burgers a young designer made up.
+// It opens by itself after eight burgers, or right away with B on the title. Every five burgers the menu changes. games.js hands over its tools in k
+window.monsterDiner=(k,day)=>{
+const {rand,pick,mix,text,box,disc,shout}=k,H=600,L=k.look
+const AT={"m1":[2,2,256,327],"m3":[261,2,274,319],"m2":[538,2,305,304],"pumpkin":[846,2,194,184],"finger":[1043,2,149,176],"potion":[2,332,168,176],"stalk":[173,332,90,176],"claw":[266,332,135,176],"maw":[404,332,125,176],"pod":[532,332,115,176],"fists":[650,332,86,176],"ear":[739,332,138,176],"imp":[880,332,170,176],"snake":[1053,332,138,176],"mustache":[2,511,104,176],"fire":[109,511,176,172],"fin":[288,511,176,165],"thistle":[467,511,176,164],"brain":[646,511,194,161],"ogler":[843,511,176,158],"patty":[2,690,194,154],"celery":[199,690,176,152],"horns":[378,690,176,144],"ivy":[557,690,176,143],"brainEye":[736,690,176,142],"swirl":[915,690,92,142],"wink":[1010,690,168,135],"hut":[2,847,176,134],"spider":[181,847,176,133],"worm":[360,847,176,133],"eye":[539,847,176,130],"bun":[718,847,194,129],"fangtop":[915,847,194,127],"top":[2,984,194,124],"candy":[199,984,176,123],"grump":[378,984,176,102],"hugger":[557,984,176,60],"bacon":[736,984,176,44]}
+const NAME={bun:'Soul Bun',patty:'Jaw Patty',top:'Soul Top Bun',finger:'Monkey Finger',eye:'Eye',ivy:'Poison Ivy',horns:'Devil’s Horns',potion:'Potion',pumpkin:'Pumpkin Bun',ogler:'Eyeball',stalk:'Wriggler',spider:'Spider',thistle:'Thistle',claw:'Claw',brain:'Brain Bun',brainEye:'Brain Eye',maw:'Big Maw',candy:'Candy Horns',fin:'Fin',swirl:'Swirl',fangtop:'Fang Bun',fire:'Fire Mouth',bacon:'Bacon',worm:'Worm',ear:'Ear',fists:'Fists',imp:'Imp Bun',snake:'Snake Eye',celery:'Celery',grump:'Grump',hugger:'Hugger',wink:'Winkers',pod:'Claw Pod',hut:'Hut',mustache:'Mustache'}
+// The labeled burger first, then his other monsters, in the end a bit of everything
+const MENUS=[['top','finger','eye','ivy','horns','potion'],['pumpkin','ogler','stalk','spider','thistle','claw'],['brain','brainEye','maw','candy','fin','swirl'],['fangtop','fire','bacon','worm','ear','fists'],['imp','snake','celery','grump','hugger','wink']]
+const TOPS=MENUS.map(m=>m[0]),REST=['pod','hut','mustache'],ALL=[...MENUS.flatMap(m=>m.slice(1)),...REST]
+const NIGHT=8,EACH=5
+const pic=()=>L.pic('monsters'),raw={}
+const tint=(n,c)=>raw[n+c]||=(()=>{const [a,b,w,h]=AT[n],o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d');x.drawImage(pic(),a,b,w,h,0,0,w,h);x.globalCompositeOperation='source-atop';x.fillStyle=c;x.fillRect(0,0,w,h);return o})()
+// One cut-out, standing on x, y, inside w by h. sq presses it flat, as food is when it lies in a burger
+const put=(n,x,y,w,h,{c,sq=1,wide}={})=>{const q=AT[n],s=Math.min(w/q[2],h/(q[3]*sq)),W=wide?w:q[2]*s,D=wide?h:q[3]*s*sq;if(!pic())return 0;c?k.g.drawImage(tint(n,c),x-W/2,y-D,W,D):k.g.drawImage(pic(),q[0],q[1],q[2],q[3],x-W/2,y-D,W,D);return D}
+// How high each layer is, and how much of it the next one leaves free. A slim topping lies there two or three times, so the burger stays wide
+const HIGH=50,step=f=>f==='bun'?17:f==='patty'?35:f==='bacon'||f==='hugger'?26:39
+const layer=(f,x,y,s,top)=>{if(f==='bun')return put('bun',x,y,150*s,62*s,{wide:1});if(f==='patty')return put('patty',x,y,138*s,54*s,{wide:1});if(f==='top')return put(top,x,y,(top==='pumpkin'||top==='imp'?128:146)*s,(top==='pumpkin'||top==='imp'?84:64)*s,{wide:1})
+ const q=AT[f],w=Math.min(132,HIGH*q[2]/q[3]),n=w>92?1:w>44?2:3;for(let i=0;i<n;i++)put(f,x+(i-(n-1)/2)*Math.min(w*1.05,(136-w)/Math.max(1,n-1))*s,y,w*s,HIGH*s)}
+const tall=(l,top)=>l.reduce((a,f)=>a+(f==='top'?top==='pumpkin'||top==='imp'?84:64:step(f)),l.includes('top')?0:18)
+const pile=(l,x,y,s,top)=>{let h=0;for(const f of l){layer(f,x,y-h*s,s,top);h+=step(f)}}
+const DAY=['bun','patty','cheese','lettuce','tomato','onion','top']
+return {alt:'Monsters',NAME,MENUS,ALL,TOPS,NIGHT,EACH,pileAt:pile,
+ start(){day.start.call(this);this.night=0;this.menu=null;this.food=DAY;this.due=0;this.fed=0;if(this.mode)this.dark(1)},
+ // Night n: 1 is the labeled menu
+ dark(n){this.night=n;const m=MENUS[n-1]||[pick(TOPS),...(n===MENUS.length+1?[...REST,...mix([...ALL].filter(f=>!REST.includes(f))).slice(0,2)]:mix([...ALL]).slice(0,5))];this.menu=m;this.food=['bun','patty',...m.slice(1),'top'];this.guests=[null,null,null];this.plate=[];this.i=0;this.fed=0;this.next=n===1&&this.mode?0:1.6},
+ order(){if(!this.night)return day.order.call(this);const n=Math.min(3,1+Math.floor(this.served/4)+(rand(1)<.35?1:0)),l=mix(this.menu.slice(1)).slice(0,n);l.splice(rand(1)<.75?0:Math.floor(rand(n+1)),0,'patty');return ['bun',...l,'top']},
+ serve(){const was=this.served;day.serve.call(this);if(this.served>was){this.fed++;if(!this.due&&this.fed>=(this.night?EACH:NIGHT))this.due=1.1}},
+ step(t){if(this.due>0&&(this.due-=t)<=0){this.due=0;const n=this.night+1;this.dark(n);k.tune(...(n===1?[330,311,294,220]:[523,659,784]));shout(n===1?'Night falls. Here come the monsters!':'New menu: '+NAME[this.menu[0]],true,330)}day.step.call(this,t);if(this.night)for(const q of this.guests)if(q&&!q.set){q.set=1;q.p=q.full=Math.max(20,38-this.served*.5)}},
+ late:p=>p.p<p.full*.3&&!p.happy,
+ hud(n){this.night?L.words('Score '+n,58,30,27,undefined,'left'):L.words('Score '+n,58,38,34,undefined,'left')},
+ draw(){if(!this.night)return day.draw.call(this);const g=k.g,W=k.W,{words,line,oval,still,spr}=L,bg=L.pic('diner-night'),q=bg?Math.max(W/bg.width,H/bg.height):.638,bar=612*q
+  still('night',()=>{if(bg)k.g.drawImage(bg,(W-bg.width*q)/2,0,bg.width*q,bg.height*q)},false)
+  this.guests.forEach((p,n)=>{if(!p)return;const late=this.late(p),m=AT['m'+(n+1)],h=[214,200,220][n],x=W*[.15,.42,.685][n]+(late?Math.sin(this.t*30)*2:0),y=bar+(1-p.in)*230+(p.happy?-Math.abs(Math.sin(this.t*12))*10:0)+(p.happy?10:0);put('m'+(n+1),x,y,h*m[2]/m[3],h)})
+  this.guests.forEach((p,n)=>{if(!p||p.in<1)return;const late=this.late(p),X=W*[.29,.555,.822][n],s=Math.min(.92,150/tall(p.o,this.menu[0]));box(X-91,42,184,196,26,'#0006');box(X-93,38,184,196,26,'#fdeed3');k.look.path('#fdeed3',[X-76,226],[X-46,232],[X-94,262]);pile(p.o,X-1,203,s,this.menu[0]);const r=k.clamp(p.p/p.full,0,1);box(X-52,210,124,13,6.5,'#a99b86');box(X-52,210,124*r,13,6.5,r>.5?'#4aa836':r>.25?'#f0b01c':'#e23a2e');disc(X-70,216,9,'#2a1c14');disc(X-70,216,6,'#fdeed3');line('#2a1c14',2,[X-70,216],[X-70,212]);if(late)words('!',X+74,66,44,'#e23a2e')})
+  still('nightbar',()=>{const g=k.g;if(bg){const y=610*q;g.drawImage(bg,0,610,bg.width,bg.height-610,(W-bg.width*q)/2,y,bg.width*q,(bg.height-610)*q)}g.fillStyle='#3a0d10';g.fillRect(0,488,W,112);box(0,486,W,5,0,'#e07a3c')
+   const p=(c,...z)=>k.look.path(c,...z);p('#c9cfe6',[18,402],[330,402],[318,484],[-6,484]);p('#8e93ad',[18,402],[330,402],[329,409],[17,409]);p('#201d2b',[34,412],[314,412],[303,476],[10,476]);for(let i=0;i<15;i++)line('#3b364a',4,[42+i*19,414],[26+i*19.5,474]);spr('sauces',W-100,490,172,{foot:true})},false)
+  const sx=W*.53+(this.shake?Math.sin(this.t*70)*7:0)
+  this.grill.forEach((p,i)=>{const x=78+i*92,y=469,rare=p.t<2.6,b=p.t>=8;oval(x,y-3,42,9,b?'#ff3b1a55':'#ff8a2a88');put('patty',x,y,86,52,{sq:.72,c:rare?'#f2b3b3b8':b?'#0b0908c8':undefined});if(!rare&&!b){disc(x+36,y-46,11,'#fdeed3');disc(x+36,y-46,8.5,'#43b04a');line('#fff',2.5,[x+32,y-46],[x+35,y-43],[x+40.5,y-49.5])}g.save();g.globalAlpha=.3;for(let s=0;s<2;s++){const u=(this.t*.6+s*.5+i*.3)%1;g.strokeStyle='#c9ff9a';g.lineWidth=4*(1-u)+1;g.beginPath();g.moveTo(x-10+s*20,y-50-u*22);g.quadraticCurveTo(x-2+s*20,y-58-u*22,x-10+s*20,y-66-u*26);g.stroke()}g.restore()})
+  oval(sx,476,122,16,'#0005');oval(sx,468,120,19,'#d8cfe0');oval(sx,464,118,17,'#fbf6ff');oval(sx,463,82,10,'#e2d9ea');pile(this.plate,sx,472,Math.min(1,150/Math.max(1,tall(this.plate,this.menu[0]))),this.menu[0])
+  const c=this.food.length,w=(W-40)/c;this.food.forEach((f,i)=>{const x=20+i*w,on=i===this.i,y=on?493:499,n=f==='top'?this.menu[0]:f;if(on){g.save();g.shadowColor='#ffc531';g.shadowBlur=22;box(x+1,y-4,w-2,98,18,'#ffc531');g.restore()}box(x+5,y+1,w-10,88,14,'#fdeed3');put(n,x+w/2,y+61,w-26,54);const t=NAME[n];g.save();g.font='700 20px Fredoka,"DM Sans",sans-serif';const z=Math.min(20,20*(w-18)/g.measureText(t).width);g.restore();text(t,x+w/2,y+75,z,'#3a1a10')})
+  for(let i=0;i<this.hearts;i++)L.heart(74+i*38,70,1.05);k.bits()}}
+}
