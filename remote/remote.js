@@ -3,13 +3,15 @@
 const $=id=>document.getElementById(id),KEY='family-tv-phone'
 let tv=null,line=null,state=null,trying=false,pages='remote',picked=[],batches=[],pumping=false,waits=new Map(),lock=null,retryTimer
 // The code on the TV opens this page with the TV's address after the #. It never leaves the phone.
-const read=()=>{const p=new URLSearchParams(location.hash.slice(1)),id=p.get('tv'),key=p.get('key');if(/^familytv-[0-9a-f]{24}$/.test(id||'')&&/^[0-9a-f]{32}$/.test(key||'')){const h={id,key},l=tvs();if(!l.some(t=>t.id===id)&&!(l.length&&gone().includes(id)))return h}const l=tvs(),was=l.find(t=>t.id===pickNow());if(was)return {id:was.id,key:was.key};try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}}
+// A guest: this phone scanned the code of one match. It gets the second controller and nothing else, and nothing about that TV is kept here
+const guest=(()=>{const m=/^#p2=([0-9a-f]{12})\.([0-9a-f]{16})$/.exec(location.hash);return m?{id:'familytv-two-'+m[1],key:m[2]}:null})();let away=false;if(guest)document.body.classList.add('guest')
+const read=()=>{if(guest)return guest;const p=new URLSearchParams(location.hash.slice(1)),id=p.get('tv'),key=p.get('key');if(/^familytv-[0-9a-f]{24}$/.test(id||'')&&/^[0-9a-f]{32}$/.test(key||'')){const h={id,key},l=tvs();if(!l.some(t=>t.id===id)&&!(l.length&&gone().includes(id)))return h}const l=tvs(),was=l.find(t=>t.id===pickNow());if(was)return {id:was.id,key:was.key};try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}}
 // Every TV this phone knows, and the one it's working with
 function tvs(){try{return JSON.parse(localStorage.getItem('family-tv-tvs'))||[]}catch{return []}}
 function pickNow(){try{return localStorage.getItem('family-tv-pick')}catch{return null}}
 // The Home Screen icon still opens with the first TV's address, so a TV that was forgotten is remembered as forgotten
 function gone(){try{return JSON.parse(localStorage.getItem('family-tv-gone'))||[]}catch{return []}}
-function keepTVs(l,pick){try{localStorage.setItem('family-tv-tvs',JSON.stringify(l.slice(-12)));if(pick)localStorage.setItem('family-tv-pick',pick)}catch{}}
+function keepTVs(l,pick){if(guest)return;try{localStorage.setItem('family-tv-tvs',JSON.stringify(l.slice(-12)));if(pick)localStorage.setItem('family-tv-pick',pick)}catch{}}
 const HELP={
  none:['No TV yet','On the TV, open Family TV and tap Remote. Then point your phone’s camera at the code and tap the link.'],
  finding:['Finding the TV…','It connects by itself, so you don’t have to do anything. Family TV has to be open on the TV.'],
@@ -20,7 +22,8 @@ const HELP={
  no:['This code is out of date','Scan the code on the TV again.']}
 // A real iPhone switch inside each main button gives the little tick, so those are labels. This turns either kind off and on
 const block=(e,x)=>{const i=e.tagName==='LABEL'?e.querySelector('input'):e;i.disabled=x;e.classList.toggle('off',x)},label=(e,t)=>e.querySelector('input').setAttribute('aria-label',t),onTap=(e,f)=>{if(e.tagName==='LABEL')e.querySelector('input').onchange=f;else e.onclick=f}
-function help(why){$('help').hidden=!why;$('isTV').hidden=why!=='none';document.body.classList.toggle('unpaired',why==='none');if(why){[$('helpTitle').textContent,$('helpText').textContent]=HELP[why];$('farGo').hidden=why!=='blocked'||!window.familySecond?.on;$('farOn').checked=farOK();$('retry').hidden=why==='none'||why==='no'||why==='finding'}}
+if(guest)Object.assign(HELP,{finding:['Joining the match…','Keep Saturday Soccer open on the TV.'],quiet:['The TV isn’t answering yet','Keep Saturday Soccer open on the TV. This phone keeps trying.'],'tv-off':['No match is open','Open Saturday Soccer on the TV. This phone joins by itself.'],no:['This code is out of date','Scan the code on the TV again.'],full:['Someone else is player 2','Two phones are playing already. Try again when one has left.']})
+function help(why){$('guestCard').hidden=!guest||!!why&&!away;$('help').hidden=!why;$('isTV').hidden=why!=='none';document.body.classList.toggle('unpaired',why==='none');if(why){[$('helpTitle').textContent,$('helpText').textContent]=HELP[why];$('farGo').hidden=why!=='blocked'||!window.familySecond?.on;$('farOn').checked=farOK();$('retry').hidden=why==='none'||why==='no'||why==='finding'}}
 function paint(){
  const on=!!line?.ok;document.body.classList.toggle('far',!!(on&&line.far));$('farNote').hidden=!(on&&line.far);$('statusText').textContent=on?'Connected':trying?'Connecting to the TV…':'Not connected';$('status').classList.toggle('demo',on)
  document.body.classList.toggle('live',on);for(const b of document.querySelectorAll('#power,[data-do],[data-nap]'))block(b,!on)
@@ -102,7 +105,7 @@ function lookPicker(box,pick){
 window.lookPicker=lookPicker;lookPicker($('askLook'),x=>askLook=x);lookPicker($('nowLook'),x=>say('look',x));$('askLook').mark(askLook)
 const say=(d,value)=>line?.ok&&line.say({t:'do',do:d,value})
 jog.turn=(k,n)=>state?.steer?say('steer',{turn:n}):say(k,n);jog.side=d=>{if(!state?.steer)return false;say('steer',{go:d<0?'left':'right'});return true}
-window.phoneLink={do:say,files:n=>files(n),page,closeAdjust:()=>{$('adjLight').open=false},songsFor(id){songsFor=id;choosing=Date.now();$('songs').click()},send:o=>line?.ok&&line.say(o),drop:()=>line?.end(),get state(){return state},get ok(){return !!line?.ok},get far(){return !!line?.far}}
+window.phoneLink={guest:!!guest,leave,do:say,files:n=>files(n),page,closeAdjust:()=>{$('adjLight').open=false},songsFor(id){songsFor=id;choosing=Date.now();$('songs').click()},send:o=>line?.ok&&line.say(o),drop:()=>line?.end(),get state(){return state},get ok(){return !!line?.ok},get far(){return !!line?.far}}
 // It keeps ringing by itself. Only after a minute and a half without the TV does it ask for help
 const SO={'tv-off':'Right now Family TV isn’t open on the TV, or its Wi-Fi is off.',quiet:'The TV is there, but hasn’t picked up yet.',blocked:'The TV answered. Still working on the connection.'};let lostAt=0,rings=0;const PATIENCE=window.FAMILY_TV_PATIENCE??20e3
 // The internet line: only after a yes, which is remembered. While it's in use the phone looks for the direct line now and then, and moves over by itself
@@ -156,8 +159,12 @@ $('tvAdd').onclick=async()=>{
   const all=tvs().filter(t=>t.id!==o.id);all.push({id:o.id,key:o.key,name:String(o.name||'').slice(0,40),kind:o.kind==='tv'?'big TV':''});keepTVs(all);$('tvCode').value='';say('Added. The phone is switching to it now.');useTV(o.id)
  }catch{say('No TV with that code. Keep the Remote page open on that TV, on the same Wi-Fi, and check the letters.')}finally{$('tvAdd').disabled=false;try{l?.end()}catch{}}
 }
+const me2=()=>{try{let w=sessionStorage.getItem('family-tv-guest');if(!w)sessionStorage.setItem('family-tv-guest',w=familyLink.secret(8));return w}catch{return 'one'}}
+function leave(){away=true;clearTimeout(retryTimer);line?.end();state=null;paint();help();$('guestSay').textContent='You left the match. Thanks for playing!';$('guestJoin').hidden=false}
+$('guestApp').onclick=()=>{away=true;line?.end();location.href=location.pathname+'?app'}
+$('guestJoin').onclick=()=>{away=false;$('guestJoin').hidden=true;$('guestSay').textContent='The controller comes up when Saturday Soccer is open on the TV.';connect()}
 async function connect(){
- clearTimeout(retryTimer)
+ clearTimeout(retryTimer);if(away)return
  if(line||trying)return
  tv=read();if(!tv){help('none');paint();return}
  trying=true;if(lostAt&&$('help').hidden)help('finding');else if(!lostAt)help();paint();let l
@@ -166,11 +173,11 @@ async function connect(){
 }
 function adopt(l){
  line=l;const answer=setTimeout(()=>{if(!l.ok)l.end()},9000)
- l.onclose=()=>{clearTimeout(answer);const was=l.ok;if(line!==l)return;line=null;trying=false;$('adjLight').open=false;fixing=null;for(const f of waits.values())f({t:'gone'});waits.clear();paint();window.phoneAlbums?.lost();window.shell?.lost();window.phoneSave?.lost();draw();if(l.refused)help('no');else if(!document.hidden){lostAt||=Date.now();help('finding');retryTimer=setTimeout(connect,was?800:3000)}}
+ l.onclose=()=>{clearTimeout(answer);const was=l.ok;if(line!==l)return;line=null;trying=false;$('adjLight').open=false;fixing=null;for(const f of waits.values())f({t:'gone'});waits.clear();paint();window.phoneAlbums?.lost();window.shell?.lost();window.phoneSave?.lost();draw();if(away)return;if(l.refused)help(l.refused);else if(!document.hidden){lostAt||=Date.now();help('finding');retryTimer=setTimeout(connect,was?800:3000)}}
  l.onbytes=b=>{if(!window.phoneAlbums?.bytes(b))window.phoneSave?.bytes(b)}
  l.onwords=o=>{
-  if(o.t==='no'){l.refused=true;l.end();return}
-  if(o.t==='welcome'){l.ok=true;trying=false;lostAt=rings=0;clearTimeout(answer);try{localStorage.setItem(KEY,JSON.stringify(tv))}catch{}{const l=tvs();keepTVs(l.some(t=>t.id===tv.id)?l:[...l,{...tv,name:''}],tv.id)}help();paint();pump()}
+  if(o.t==='no'){l.refused=o.why==='full'?'full':'no';l.end();return}
+  if(o.t==='welcome'){l.ok=true;trying=false;lostAt=rings=0;clearTimeout(answer);if(!guest)try{localStorage.setItem(KEY,JSON.stringify(tv))}catch{}{const l=tvs();keepTVs(l.some(t=>t.id===tv.id)?l:[...l,{...tv,name:''}],tv.id)}help();paint();pump()}
   if(o.t==='state'){state=o;{const l=tvs(),t=l.find(t=>t.id===tv?.id);if(t&&t.name!==o.tv){t.name=o.tv;keepTVs(l)}}paintTVs();paint();window.phoneAlbums?.paint()}else if(!window.shell?.match(o)&&!window.phoneSave?.hear(o)&&!window.shell?.hear(o))window.phoneAlbums?.hear(o)
   if(o.t==='folk')heardCut(o)
   if(o.t==='copy-list')heardCopy(o)
@@ -180,7 +187,7 @@ function adopt(l){
   if(['send','got','bad'].includes(o.t)){const f=waits.get(o.id);waits.delete(o.id);f?.(o)}
   if(o.t==='saved'){const b=batches.find(b=>b.id===o.album);if(b){for(const i of b.items)if(o.ids.includes(i.id)){i.done='saved';i.file=null}b.full=o.full;draw()}waits.get('save'+o.album)?.(o);waits.delete('save'+o.album)}
  }
- l.say({t:'hello',key:tv.key})
+ l.say({t:'hello',key:tv.key,...(guest?{who:me2()}:{})})
 }
 // Photos are made TV-sized first, so they send fast and the tablet fills slowly. Videos go as they are.
 async function shrink(file){
@@ -348,7 +355,7 @@ $('tvUpdate').onclick=()=>{if(batches.some(b=>!b.stop&&b.items.some(i=>!i.done||
 for(const b of $('naps').children)b.onclick=()=>say('sleep',Number(b.dataset.nap))
 onTap($('power'),()=>say('power'));jog.press=()=>say(state?.steer?'choose':'pause');$('retry').onclick=connect
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!line)lostAt=lostAt?Date.now():0;connect()}})
-addEventListener('online',connect);addEventListener('hashchange',()=>{const id=new URLSearchParams(location.hash.slice(1)).get('tv');try{localStorage.setItem('family-tv-gone',JSON.stringify(gone().filter(x=>x!==id)))}catch{}if(tvs().some(t=>t.id===id))keepTVs(tvs(),id);line?.end();connect()})
+addEventListener('online',connect);addEventListener('hashchange',()=>{if(guest||location.hash.startsWith('#p2='))return location.reload();const id=new URLSearchParams(location.hash.slice(1)).get('tv');try{localStorage.setItem('family-tv-gone',JSON.stringify(gone().filter(x=>x!==id)))}catch{}if(tvs().some(t=>t.id===id))keepTVs(tvs(),id);line?.end();connect()})
 addEventListener('beforeunload',e=>{if(batches.some(b=>!b.stop&&b.items.some(i=>!i.done||i.done==='got')))e.preventDefault()})
 // Looks for a newer version when the app opens or comes back, and switches to it unless something is being sent
 let looked=0

@@ -12,7 +12,7 @@ const ctl=$('pad5');ctl.innerHTML='<header><button type="button" id="padQuit" cl
  '<div id="padAB">'+['b','a'].map(k=>'<div class="round" data-k="'+k+'"><b>'+k.toUpperCase()+'</b><span></span><input type="checkbox" switch class="feel" tabindex="-1" aria-hidden="true"></div>').join('')+'</div><p id="padSay" role="status"></p>'
 let game=null,shown=false,turned=false,wide=false,put=false,asked=0
 // Where the games run: on the TV, or on this phone all by itself. On the phone they need no TV and no Wi-Fi line, and the picture stands in the middle of the controller
-const PLAY='family-tv-play';let mine=false;try{mine=localStorage.getItem(PLAY)==='phone'}catch{}
+const PLAY='family-tv-play';let mine=false;try{mine=!link.guest&&localStorage.getItem(PLAY)==='phone'}catch{}
 const box5=document.createElement('div');box5.id='padView';box5.hidden=true;ctl.append(box5);let pocket=null,last5=[null,false];const own=()=>{try{return mine&&pocket?.contentWindow?.tvGames||null}catch{return null}}
 function ready5(){if(pocket||!mine)return;pocket=document.createElement('iframe');pocket.title='The game';pocket.allow='autoplay';pocket.tabIndex=-1;pocket.src='../pocket.html';pocket.onload=()=>{const g=pocket.contentWindow.tvGames;if(g){g.onchange=()=>paint(...last5);paint(...last5)}};box5.append(pocket)}
 const send=o=>{const g=own();if(!mine)return link.send({t:'pad',...o});if(!g)return;if(typeof o.k==='string')g.key(o.k,!!o.d);else if(o.off)g.free(document.hidden);else g.pad(o)}
@@ -97,7 +97,8 @@ new ResizeObserver(()=>view5()).observe($('padTrack'))
 addEventListener('orientationchange',()=>setTimeout(fit,60))
 $('padLine').onclick=()=>{send({off:1});nudge.hidden=!nudge.hidden}
 addEventListener('resize',()=>{send({off:1});fit()});$('padTurn').onclick=()=>{send({off:1});turned=!turned;frame.side=turned;keepFrame()}
-$('padQuit').onclick=()=>{put=true;tell5('gameQuit');show(false)};$('padPause').onclick=()=>{send({k:'pause',d:1})}
+if(link.guest)$('padQuit').textContent='Leave'
+$('padQuit').onclick=()=>{if(link.guest){show(false);return link.leave()}put=true;tell5('gameQuit');show(false)};$('padPause').onclick=()=>{send({k:'pause',d:1})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&shown){fingers=0;letGoAll();send({off:1})}else awake()})
 let lock=null;async function awake(){try{if(shown&&!lock&&!document.hidden){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}}catch{lock=null}}
 // When a press ends the game, the controller goes away under the finger. Lifting it must not press a button of the page below

@@ -253,3 +253,9 @@ details.inner{border:1px solid #6e573766;border-radius:10px;background:#1c1a18;p
 .mast h1.logo{--h:56px;width:calc(var(--h)*3.164);height:30px;flex:none;font-size:0;color:transparent;overflow:visible;text-shadow:none}.mast h1.logo[hidden]{display:none}.mast h1.logo::before{content:'';position:absolute;bottom:calc(var(--h)*-.3015);width:calc(var(--h)*3.164);height:var(--h);background:url(../ui/logo.webp) 0 0/100% 100% no-repeat;filter:drop-shadow(0 2px 2px #0009);pointer-events:none}
 #channelsPage>.rule:first-child,#ambientRule{font:400 33px/1.2 Yellowtail,"Brush Script MT",cursive;-webkit-text-stroke:.4px currentColor;word-spacing:.12em;letter-spacing:0}
 @media (max-width:374px){.mast h1.logo{--h:44px}}
+
+/* A guest sees the second controller and one card, nothing of the remote */
+.guest .plate,.guest .page,.guest nav,.guest #power,.guest #kick,.guest #isTV,.guest #soloPlay,.guest #sendBar,.guest #padHelp,.guest #farNote{display:none!important}#guestCard{margin:18px 16px;padding:18px}#guestCard strong{font-size:22px}#guestCard details{margin-top:14px}#guestJoin{margin:8px 0}
+
+/* Page titles, in the script of the front page */
+.mast h1#pageName{font:400 34px/1.25 Yellowtail,"Brush Script MT",cursive;-webkit-text-stroke:.4px currentColor;word-spacing:.12em;padding-right:8px}

@@ -36,9 +36,9 @@ function pipe(conn){ // one open line. Words are sent as JSON and file pieces as
 // The moment Wi-Fi comes back it signs in again, even if the old line still looks fine. Phones already connected stay connected.
 // The same pass is shown every time. After a crash the helper still knows the old TV for a minute, and with this pass it lets the new one in right away
 function pass(){try{let p=localStorage.getItem('family-tv-pass');if(!p)localStorage.setItem('family-tv-pass',p=secret(10));return p}catch{return secret(10)}}
-function listen(id,arrive,status_,stuck,secret){
+function listen(id,arrive,status_,stuck,secret,extra){
  // Ready as long as one of the two introducers knows this TV
- let one='',second=null;const paint=()=>{listen.ways=(one==='ready'?1:0)+(second?.up?1:0);status_(one==='ready'||second?.up?'ready':one)},status=x=>{one=x;paint()}
+ let one='',second=null;const paint=()=>{if(!extra)listen.ways=(one==='ready'?1:0)+(second?.up?1:0);status_(one==='ready'||second?.up?'ready':one)},status=x=>{one=x;paint()}
  let peer,timer,stopped=false,wait=3000,sure,slack=4000;const live=new Set()
  const take=c=>{if(met.has(c)){repeats++;return}met.add(c);live.add(c);c.on('close',()=>live.delete(c));c.peerConnection?.addEventListener('connectionstatechange',()=>{if(['failed','closed'].includes(c.peerConnection?.connectionState))live.delete(c)});arrive(pipe(c))}
  if(secret&&window.familySecond?.on)second=familySecond.listen(id,secret,take,paint)

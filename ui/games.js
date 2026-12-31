@@ -99,21 +99,23 @@ paddles:{cross:'Move',name:'Paddle Duel',how:'First to 7 points against the TV',
 }
 const held_ball=()=>OWN.bricks.stuck
 // Saturday Soccer: four a side against the TV. The match itself is the game in games/soccer, which runs out of sight in its own page. Here its picture is drawn, big, and the buttons are passed on
-OWN.soccer={cross:'Run',name:'Saturday Soccer',how:'Four a side. First to three goals wins',pad:'Slide and hold to run',flow:'stick',sky:['#18292c','#18292c'],hud(){},
+// The second player, on a phone that scanned the code on the first screen (remote/two-tv.js). Nobody there: the TV plays the Rockets
+const p2={on:false,held:{},sx:0,sy:0,b:'',invite:null,ready:false}
+OWN.soccer={two:true,cross:'Run',name:'Saturday Soccer',how:'Four a side. First to three goals wins',pad:'Slide and hold to run',flow:'stick',sky:['#18292c','#18292c'],hud(){},
  keys:()=>{const mine=OWN.soccer.own===0;return {up:'Up',down:'Down',left:'Left',right:'Right',a:mine?'Shoot':'Tackle',b:mine?'Pass':'Next player'}},
  api(){try{return this.f?.contentWindow?.SaturdaySoccer||null}catch{return null}},
  load(){return new Promise((ok,no)=>{const f=document.createElement('iframe');f.setAttribute('aria-hidden','true');f.tabIndex=-1;f.style.cssText='opacity:0;pointer-events:none';const t=setTimeout(no,15000);f.onload=()=>{clearTimeout(t);this.f=f;this.api()?ok():no()};f.onerror=()=>{clearTimeout(t);no()};f.src=here+'soccer/index.html';stage.append(f)})},
- start(){this.sx=this.sy=0;this.own=null;this.bAs='';this.said='';this.goals='0-0';this.on=phase==='play';if(this.on)this.api()?.startSolo()},
+ start(){this.sx=this.sy=0;this.own=null;this.bAs='';this.said='';this.goals='0-0';this.on=phase==='play';p2.held={};p2.sx=p2.sy=0;if(this.on)p2.on?this.api()?.start():this.api()?.startSolo()},
  stick(x=0,y=0){this.sx=clamp(x/.16,-1,1);this.sy=clamp(y/.16,-1,1)},
  press(k){if(k==='b')this.bAs=this.own===0?'pass':'switch'},
  step(){const a=this.api();if(!a||!this.on)return
   const x=(held.right?1:0)-(held.left?1:0)||this.sx||0,y=(held.down?1:0)-(held.up?1:0)||this.sy||0
-  a.setInput(1,{x,y,kick:!!held.a,pass:!!held.b&&this.bAs==='pass',switch:!!held.b&&this.bAs==='switch'});a.tick(performance.now())
+  a.setInput(1,{x,y,kick:!!held.a,pass:!!held.b&&this.bAs==='pass',switch:!!held.b&&this.bAs==='switch'});if(p2.on){const h=p2.held;a.setInput(2,{x:(h.right?1:0)-(h.left?1:0)||p2.sx,y:(h.down?1:0)-(h.up?1:0)||p2.sy,kick:!!h.a,pass:!!h.b&&p2.b==='pass',switch:!!h.b&&p2.b==='switch'})}a.tick(performance.now())
   const q=a.getState(),own=q.owner,goals=q.score.join('-')
   if(q.notice!==this.said){this.said=q.notice;if(q.notice==='SHOT!')beep(240,.09,'square',.14,90);else if(q.notice==='PASS!')beep(520,.05,'triangle',.14)}
-  if(goals!==this.goals){const me=q.score[0]>+this.goals.split('-')[0];this.goals=goals;me?tune(523,659,784,1047):tune(392,330,262)}
+  if(goals!==this.goals){const me=q.score[0]>+this.goals.split('-')[0];this.goals=goals;me||p2.on?tune(523,659,784,1047):tune(392,330,262)}
   if(own!==this.own){this.own=own;tell()}
-  if(!q.live&&q.ended){this.on=false;const [me,tv]=q.score;over(me>tv?'You win '+me+' to '+tv+'!':me<tv?'The Rockets win '+tv+' to '+me:'A draw, '+me+' all')}},
+  if(!q.live&&q.ended){this.on=false;const [me,tv]=q.score;over(p2.on&&me!==tv?(me>tv?'Comets win ':'Rockets win ')+Math.max(me,tv)+' to '+Math.min(me,tv)+'!':me>tv?'You win '+me+' to '+tv+'!':me<tv?'The Rockets win '+tv+' to '+me:'A draw, '+me+' all')}},
  draw(){const c=this.f?.contentDocument?.querySelector('canvas');g.fillStyle='#18292c';g.fillRect(0,0,W,H);if(!c)return;const k=Math.min(W/c.width,H/c.height),s=g.imageSmoothingEnabled;g.imageSmoothingEnabled=false;g.drawImage(c,(W-c.width*k)/2,(H-c.height*k)/2,c.width*k,c.height*k);g.imageSmoothingEnabled=s}}
 // The newer games are in games-more.js. They get the same tools
 const kit={rand,pick,clamp,mix,text,box,disc,beep,tune,over,tell:()=>tell(),get g(){return g},get W(){return W},get held(){return held},get score(){return score},set score(x){score=x},get phase(){return phase},on(x,f){const old=g;g=x;try{f()}finally{g=old}}}
@@ -129,9 +131,10 @@ function paint(){
  g.setTransform(cv.height/H,0,0,cv.height/H,0,0);const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,game.sky?.[0]||'#1c2f52');sky.addColorStop(1,game.sky?.[1]||SKY);g.fillStyle=sky;g.fillRect(0,0,W,H)
  if(phase==='load')return text('Getting ready…',W/2,H/2,34)
  const {words}=look
- if(phase==='title'){const c=look.cover(game.id);if(c)look.whole('c-'+game.id,game.id==='rocks');else game.draw();const v=g.createLinearGradient(0,150,0,H);v.addColorStop(0,'#14080400');v.addColorStop(.45,'#140804c0');v.addColorStop(1,'#140804f2');g.fillStyle=v;g.fillRect(0,0,W,H);words(game.name,W/2,352,92);words(game.how,W/2,428,30,'#f3dfbd');if(best[game.id]!==undefined)words('Best '+best[game.id]+(game.unit?' '+game.unit:''),W/2,472,28,GOLD);const p=1+Math.sin(performance.now()/330)*.02;g.save();g.translate(W/2,532);g.scale(p,p);box(-215,-27,430,54,27,'#d8362f');box(-215,-27,430,25,20,'#ffffff1c');words(window.tvByRemote?.()?'Press OK on the remote':'Press A on your phone',0,1,28);g.restore();return}
+ if(phase==='title'){const c=look.cover(game.id);if(c)look.whole('c-'+game.id,game.id==='rocks');else game.draw();const v=g.createLinearGradient(0,150,0,H);v.addColorStop(0,'#14080400');v.addColorStop(.45,'#140804c0');v.addColorStop(1,'#140804f2');g.fillStyle=v;g.fillRect(0,0,W,H);words(game.name,W/2,352,92);words(game.how,W/2,428,30,'#f3dfbd');if(best[game.id]!==undefined)words('Best '+best[game.id]+(game.unit?' '+game.unit:''),W/2,472,28,GOLD);const p=1+Math.sin(performance.now()/330)*.02;g.save();g.translate(W/2,532);g.scale(p,p);box(-215,-27,430,54,27,'#d8362f');box(-215,-27,430,25,20,'#ffffff1c');words(window.tvByRemote?.()?'Press OK on the remote':'Press A on your phone',0,1,28);g.restore();if(game.two)seat2(words);return}
  game.draw();if(phase==='play'&&game.id!=='paddles'&&game.id!=='slide')game.hud?game.hud(score,best[game.id]):words('Score '+score,58,game.hudY||38,34,undefined,'left')
  if(paused||phase==='over'){const peek=phase==='over'&&game.id==='slide';g.fillStyle=peek?'#14080455':'#140804b0';g.fillRect(0,0,W,H);const l=paused?['Paused']:lines.split('|'),y=peek?330:160;box(W/2-330,y,660,262,28,'#c79a4e');box(W/2-326,y+4,652,254,25,'#2b1812f5');words(l[0],W/2,y+70,Math.min(56,1050/l[0].length+16));if(l[1])words(l[1],W/2,y+134,36,GOLD);else if(!paused&&best[game.id]!==undefined)words((game.low?'':'Score '+score+'   ')+'Best '+best[game.id],W/2,y+134,32,'#f3dfbd');for(const [x,k,c,s] of [[W/2-240,'A','#d8362f',paused?'Carry on':'Play again'],[W/2+90,'B','#4a4442','Quit']]){disc(x,y+205,24,c);words(k,x,y+207,28);words(s,x+38,y+207,29,undefined,'left')}}
+ if(phase==='over'&&game.two)seat2(words)
 }
 function size(){if(!cv)return;const k=Math.min(1.5,devicePixelRatio||1);cv.width=Math.round(innerWidth*k);cv.height=Math.round(innerHeight*k);W=H*innerWidth/innerHeight;if(phase!=='load')paint()}
 addEventListener('resize',size)
@@ -140,6 +143,20 @@ async function openOwn(o){
  cv=document.createElement('canvas');g=cv.getContext('2d',{alpha:false});stage.replaceChildren(cv);game=o;phase='load';size();paint();const mine=o;try{await Promise.all([o.load?.(),look.load(o.id)])}catch{if(game===mine)fail('The pictures for this game didn’t load. Try again.');return}if(game!==mine||!cv)return
  score=0;game.start();phase='title';last=performance.now();raf=requestAnimationFrame(loop);tell()
 }
+// The code for a second player: big on the first screen, small beside the result
+function seat2(words){
+ const big=phase==='title',w=big?224:146,x=W-w-(big?44:18),y=big?26:176,q=big?188:122
+ if(p2.on){box(x,y,w,big?104:96,18,'#c79a4e');box(x+4,y+4,w-8,(big?104:96)-8,15,'#1f4d6b');words('Player 2 is in!',x+w/2,y+(big?38:34),big?28:19);words('The Rockets, in blue',x+w/2,y+(big?72:64),big?20:14,'#cfe9ff');return}
+ if(!p2.invite||!p2.ready)return
+ box(x,y,w,q+(big?84:62),18,'#c79a4e');box(x+4,y+4,w-8,q+(big?76:54),15,'#2b1812');g.drawImage(p2.invite,x+(w-q)/2,y+14,q,q);words('Player 2',x+w/2,y+q+(big?35:29),big?26:18,GOLD);words('Scan with a phone',x+w/2,y+q+(big?62:49),big?20:13)
+}
+const own2=()=>game?.two&&game.own===1,keys2=()=>phase==='load'?{}:phase==='title'?{a:'Start'}:phase==='over'?{a:'Play again'}:paused?{a:'Carry on'}:{up:'Up',down:'Down',left:'Left',right:'Right',a:own2()?'Shoot':'Tackle',b:own2()?'Pass':'Next player'}
+const two={get can(){return !!game?.two},set invite(c){p2.invite=c},get invite(){return p2.invite},set ready(x){p2.ready=!!x},get on(){return p2.on},get held(){return {...p2.held}},
+ seat(on){if(p2.on===on)return;p2.on=on;p2.held={};p2.sx=p2.sy=0;if(!game?.two)return;if(phase==='play'){game.api()?.setSolo(!on);say(on?'Player 2 is in and takes over the Rockets':'Player 2 left. The TV plays the Rockets now',3500)}if(on)tune(659,784,988);tell()},
+ key(k,d){used=Date.now();if(!game?.two)return;if(!d){delete p2.held[k];return}if(!keys2()[k])return;if(phase==='title')return begin();if(phase==='over'){if(performance.now()>=again)begin();return}if(paused){paused=false;tell();return}p2.held[k]=true;if(k==='b')p2.b=own2()?'pass':'switch'},
+ pad(o){used=Date.now();const n=v=>clamp((Number(v)||0)/.16,-1,1);p2.sx=o.up?0:n(o.hx);p2.sy=o.up?0:n(o.hy)},
+ free(){p2.held={};p2.sx=p2.sy=0},
+ get state(){return game?.two?{id:game.id,name:'Player 2',busy:phase==='load',keys:keys2(),pad:phase==='play'&&!paused?game.pad:'',cross:game.cross,pause:false,paused}:null}}
 function begin(){kit.hush?.();score=0;held={};paused=false;phase='play';game.start();tune(523,784);tell()}
 
 // --- Snowball Crush, our own game too. It's fetched from beside this app, so it is always the newest one.
@@ -238,7 +255,7 @@ addEventListener('keyup',e=>{const k={ArrowLeft:'left',ArrowRight:'right',ArrowU
 let leaveT;const showLeave=()=>{used=Date.now();leave.hidden=false;clearTimeout(leaveT);leaveT=setTimeout(()=>leave.hidden=true,5000)}
 room.addEventListener('pointerdown',showLeave,true);leave.onclick=e=>{e.stopPropagation();close()}
 let ear=()=>{};let told='';function tell(){const x=JSON.stringify(api.state);if(x!==told){told=x;ear()}}
-const api={band,get on(){return on()},get note(){return trouble},get level(){return level()},get sound(){const w=game===SNOW?w_():null;return w?.tvAudio?{ctx:w.tvAudio,node:w.tvRaw}:game&&!w&&ac?{ctx:ac,node:raw}:null},open,close,key,pad,wake(){audio();try{w_()?.tvAudio?.resume()}catch{}},free:let_,set onchange(f){ear=f},
+const api={band,two,get on(){return on()},get note(){return trouble},get level(){return level()},get sound(){const w=game===SNOW?w_():null;return w?.tvAudio?{ctx:w.tvAudio,node:w.tvRaw}:game&&!w&&ac?{ctx:ac,node:raw}:null},open,close,key,pad,wake(){audio();try{w_()?.tvAudio?.resume()}catch{}},free:let_,set onchange(f){ear=f},
  carts,get list(){return every().map(x=>({id:x.id,name:x.name,how:x.how,best:best[x.id],unit:x.unit,...(x.own?{own:1}:{})}))},
  get state(){return game?{id:game.id,name:game.name,busy:phase==='load',keys:keys(),pad:padNow(),cross:game.cross||(game===SNOW?'Steer':''),pause:canPause(),paused:game===SNOW?snowNow()?.state==='pause':paused}:null},
  // For the tests
