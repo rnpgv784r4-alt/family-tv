@@ -1,7 +1,7 @@
 // Lets the phone move a gold frame over the TV's menu, its panels and the time wheels, and choose what's in it.
 // Leaves out what needs a finger or a keyboard on the tablet (picking files, typing) and what removes things.
 window.steerTV=(()=>{
-const css=document.createElement('style');css.textContent='.oneframe :focus-visible:not(.steered){outline:none!important}.steered{outline:4px solid #ffbf4d!important;outline-offset:3px!important;box-shadow:0 0 22px 4px #ffb34499!important}#timeBox .steered,.dialog-head .steered,.channel-choice.steered,#home .steered{outline-offset:1px!important}';document.head.append(css)
+const css=document.createElement('style');css.textContent='.oneframe :focus-visible:not(.steered){outline:none!important}.steered{outline:4px solid #ffbf4d!important;outline-offset:3px!important;box-shadow:0 0 22px 4px #ffb34499!important}#timeBox .steered,.dialog-head .steered,.channel-choice.steered,#home .steered{outline-offset:1px!important}#home #tile-play.steered,#home .tile.steered{outline:none!important;box-shadow:none!important}#home .tile.steered .tube{outline:4px solid #ffbf4d;outline-offset:8px}';document.head.append(css)
 const NOT='#clear,#pl-clear,#pl-add,#phone-forget',spots=new Map();let cur=null,shown=false
 const scope=()=>{const open=[...document.querySelectorAll('dialog[open]')];return document.querySelector('#timeBox[open]')||document.querySelector('#playlist[open]')||open.pop()||(s.hidden?$('home'):null)}
 const items=w=>[...w.querySelectorAll('button,summary,select,input[type=range],input[type=checkbox],.wheel')].filter(e=>!e.disabled&&!e.matches(NOT)&&e.getClientRects().length&&(e.checkVisibility?.({visibilityProperty:true})??true))

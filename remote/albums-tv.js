@@ -162,7 +162,7 @@ async function sound(o,f){
  if(!f||!movieFile(f))return {ok:false};const g=Math.max(-15,Math.min(15,Math.round(+o.g||0))),clean=Math.max(0,Math.min(4,Math.round(+o.clean||0)));if(g||clean)f.snd={g,clean};else delete f.snd
  levelTV.refresh();stayUntil=o.keep?0:Date.now()+45e3;if(o.keep){await store(owner(f));return {ok:stored,snd:f.snd||null}}return {ok:true,snd:f.snd||null}
 }
-window.albumTV={idOf,shift,async addSong(id,k,line){if(await tune(id,[...(channel(id)?.songs||[]),k]))line.say(songsOf(id))},
+window.albumTV={/* A saved twin takes over the number and the small picture */heir(f,g){if(ids.has(f))ids.set(g,ids.get(f));if(small.has(f))small.set(g,small.get(f))},idOf,shift,async addSong(id,k,line){if(await tune(id,[...(channel(id)?.songs||[]),k]))line.say(songsOf(id))},
  // Returns true when the message was one of ours
  hear(o,line,tell){
   const find=id=>{for(const c of list){const f=c.files?c.files.find(f=>idOf(f)===id):idOf(c)===id?c:null;if(f)return f}}

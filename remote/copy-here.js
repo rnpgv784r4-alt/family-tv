@@ -15,7 +15,7 @@ async function hand(o,line){
   if(o.k==='songs'){await creditTV.ready();const l=mineSongs();line.say({t:'shelf-open',k:o.k,ok:true,total:l.length});for(const f of l){const k=musicTV.songKey(f),r=creditTV.raw(k),art=typeof r.art==='string'&&r.art.length<2e5?r.art:null;line.say({t:'shelf-items',k:o.k,l:[{key:k,size:f.size,m:{name:f.name,type:f.type},tag:musicTV.tagOf(f),rest:musicTV.resting(k),by:r.by,title:r.name,art}]})}return}
   const c=o.k==='singles'?null:list.find(c=>c.files&&!c.recent&&'s'+slots.get(c)===o.k),l=filesOf(o.k),keys=named(l);if(!l.length)return line.say({t:'shelf-open',k:o.k,ok:false})
   line.say({t:'shelf-open',k:o.k,ok:true,total:l.length,a:{name:c?c.name:'Single pictures',from:c?.from,look:c?.look,glide:c?.glide,songs:c?.songs,loops:c?.loops,demo:c?.demo}})
-  for(let i=0;i<l.length;i+=15)line.say({t:'shelf-items',k:o.k,l:l.slice(i,i+15).map((f,j)=>{const {data,...m}=pack(f);return {key:keys[i+j],size:f.size,m,geo:placesTV.of(f)||undefined}})});return
+  for(let i=0;i<l.length;i+=15)line.say({t:'shelf-items',k:o.k,l:l.slice(i,i+15).map((f,j)=>{/* A lighter copy of a video is a file of its own and can't travel in words; the other TV makes one itself if it needs it */const {data,light,lightRate,...m}=pack(f);return {key:keys[i+j],size:f.size,m,geo:placesTV.of(f)||undefined}})});return
  }
  if(o.t==='shelf-take'){
   const l=o.k==='songs'?mineSongs():filesOf(o.k),keys=o.k==='songs'?l.map(musicTV.songKey):named(l),f=l[keys.indexOf(o.key)],mine=line.taking=(line.taking||0)+1;if(!f)return line.say({t:'shelf-none',key:o.key})
@@ -52,13 +52,13 @@ async function take(l,k,x){
 // The album here that belongs to one over there: brought by this copier, or by the copy button in the other TV's own Settings (copy-tv.js), or sent to both by the same phone
 const hash=t=>{let h=5381;for(const c of String(t))h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)}
 const home=(k,a)=>{const l=[a.loops?'loops':a.demo?'demo':''].filter(Boolean),own='tv:'+job.id.slice(-10)+':'+k;return list.find(c=>c.files&&!c.recent&&c.from===own)||l.length&&list.find(c=>c[l[0]])||list.find(c=>c.files&&!c.recent&&c.from&&(c.from===a.from||c.from===(k==='singles'?'copy-singles':'copy-'+hash(a.name))))||null}
-const EDITS=['fix','cut','zoom','glide','soft','hushed','snd','deep','mood','light','lightRate','added']
+const EDITS=['fix','cut','zoom','glide','soft','hushed','snd','deep','mood','added']
 // Puts what arrived into its album and saves it. False: there is no room, and everything is put back to what was saved
 async function put(k,a,fresh){
  if(!fresh.length)return true;await remembered;const from='tv:'+job.id.slice(-10)+':'+k,scene=current(),kind=a.loops?'loops':a.demo?'demo':'';let c=home(k,a);const had=c&&[...c.files],was=list
  if(c){c.files=[...c.files,...fresh];list=[...list]}
  else{let name=String(a.name||'Album').slice(0,40),base=name,n=2;while(list.some(c=>c.name===name))name=base+' '+n++;c={name,look:a.look,from,...(a.glide?{glide:a.glide}:{}),...(Array.isArray(a.songs)?{songs:a.songs}:{}),...(kind?{[kind]:true}:{}),files:fresh};list=[...list,c]}
- if(scene)at=list.length+scenes.indexOf(scene);await store(c);if(stored)return true
+ if(scene)at=list.length+scenes.indexOf(scene);await store(c);if(stored){await window.oddTV?.fromSaved(fresh).catch(()=>{});return true}
  const sc=current();if(had){c.files=had;list=[...list]}else list=list.filter(x=>x!==c);if(sc)at=list.length+scenes.indexOf(sc);stored=true;count(', saved');return false
 }
 const end=(text,ok)=>{job=null;keep();now={text,ok,over:true};line?.end();line=null}
@@ -76,7 +76,7 @@ async function go(){
     // Already here, brought another way and without its changes: then only the changes are needed
     const i=loose.findIndex(f=>f.name===x.m.name&&f.size===x.size);if(i>=0){const f=loose.splice(i,1)[0];for(const k of EDITS)if(x.m[k]!==undefined&&x.m[k]!==null&&(k==='added'||f[k]===undefined))f[k]=x.m[k];if(x.geo)placesTV.set(f,x.geo);touched=true;now.n++;now.size+=x.size;continue}
     const f=await take(l,s.k,x);if(off())return;now.n++;now.size+=x.size;if(!f){missed++;continue}
-    const {name,type,...m}=x.m;for(const k in m)if(m[k]!==undefined&&m[k]!==null)f[k]=m[k];if(x.geo)placesTV.set(f,x.geo);fresh.push(f);big+=f.size
+    const {name,type,light,lightRate,...m}=x.m;for(const k in m)if(m[k]!==undefined&&m[k]!==null)f[k]=m[k];if(x.geo)placesTV.set(f,x.geo);fresh.push(f);big+=f.size
     if(fresh.length>=25||big>15e7){const l2=fresh;fresh=[];big=0;if(!await put(s.k,got.a,l2))return end('This TV is out of room. What was copied so far is saved.',false)}
    }
    if(!await put(s.k,got.a,fresh))return end('This TV is out of room. What was copied so far is saved.',false)
