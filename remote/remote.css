@@ -249,8 +249,8 @@ details.inner{border:1px solid #6e573766;border-radius:10px;background:#1c1a18;p
 .framed:not(.side):not(.land) #padNudge{left:calc(16px + var(--along));top:calc(396px + var(--lift));width:366px;height:146px;min-height:0;border-radius:14px;padding:4px;gap:5px;align-content:center;z-index:3}.framed:not(.side):not(.land) #padNudge p{margin:0;font-size:14px;line-height:1.2}.framed:not(.side):not(.land) #padNudge button{min-height:44px;padding-block:0}
 #copyBox{border-top:1px solid #ffffff14;margin:14px 0;padding-top:6px}#copyFrom{display:grid;gap:10px}#copyBar{width:100%;height:10px;accent-color:#d5a13f}#copyStop,#copyGo{margin-top:10px}
 
-/* The owner's logo: the letters stand on the lower edge of the wood. A TV with its own name shows that name */
-.mast h1.logo{--h:56px;width:calc(var(--h)*3.164);height:30px;flex:none;font-size:0;color:transparent;overflow:visible;text-shadow:none}.mast h1.logo[hidden]{display:none}.mast h1.logo::before{content:'';position:absolute;bottom:calc(var(--h)*-.3015);width:calc(var(--h)*3.164);height:var(--h);background:url(../ui/logo.webp) 0 0/100% 100% no-repeat;filter:drop-shadow(0 2px 2px #0009);pointer-events:none}
+/* The owner's logo: its little TV ends just above the lower edge of the wood, as on the television. A TV with its own name shows that name */
+.mast h1.logo{--h:50px;width:calc(var(--h)*3.164);height:30px;flex:none;font-size:0;color:transparent;overflow:visible;text-shadow:none}.mast h1.logo[hidden]{display:none}.mast h1.logo::before{content:'';position:absolute;bottom:calc(4px - var(--h)*.082);width:calc(var(--h)*3.164);height:var(--h);background:url(../ui/logo.webp) 0 0/100% 100% no-repeat;filter:drop-shadow(0 2px 2px #0009);pointer-events:none}
 #channelsPage>.rule:first-child,#ambientRule{font:400 33px/1.2 Yellowtail,"Brush Script MT",cursive;-webkit-text-stroke:.4px currentColor;word-spacing:.12em;letter-spacing:0}
 @media (max-width:374px){.mast h1.logo{--h:44px}}
 
