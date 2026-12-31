@@ -39,7 +39,7 @@ function guide(){
   $('channels').replaceChildren(...rows.filter((_,i)=>l[i].kind!=='scene'&&!l[i].loops&&!l[i].demo&&!l[i].recent));$('ambient').replaceChildren(...rows.filter((_,i)=>l[i].kind==='scene'));$('ambientRule').hidden=!$('ambient').children.length
   if(!$('channels').children.length)$('channels').innerHTML='<p class="help">No albums on the TV yet. Add photos in Library.</p>'
  }
- strip(l,'loops','loop','Loop ',state?.canLoop,'Tap one and it plays over and over.','Pick a video in any album, tap Copy or Move, and choose Loops. It then plays over and over from here.')
+ strip(l,'loops','loop','Loop ',state?.canLoop,'They play one after another, over and over. Tap one to start there. Uncheck the ones to skip.','Pick a video in any album, tap Copy or Move, and choose Loops. They play one after another, over and over.')
  strip(l,'demo','demo','Clip ',state?.canDemo,'Shows off what the TV can do, with your own videos in between.','Shows off what the TV can do. To add your own videos and photos, open an album, tap Copy or Move, and choose Demo.')
  $('demoGo').hidden=!state?.canDemo;$('demoEdit').hidden=!state?.canMore;$('demoEdit').disabled=!on;recents(l);drawClips();$('demoGo').disabled=!on||!!state?.demo;$('demoGo').textContent=state?.demo?'The demo is playing':'Play the demo'
  for(const r of document.querySelectorAll('.chan')){const i=+r.querySelector('.num').textContent-1,b=r.querySelector('.tune');b.disabled=!on;b.setAttribute('aria-pressed',String(i===state?.at));const m=r.querySelector('.more');if(m)m.disabled=!on}

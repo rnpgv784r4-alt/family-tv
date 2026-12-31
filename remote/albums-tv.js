@@ -202,6 +202,6 @@ window.albumTV={/* A saved twin takes over the number and the small picture */he
   if(o.t==='zoom'){zoom(find(o.f),o.points,o.soft,o.fine).catch(()=>({ok:false})).then(r=>line.say({t:'zoomed',f:o.f,...r}));return true}
   if(o.t==='shift'){shift({...o,files:[].concat(o.files||[])}).catch(()=>({ok:false})).then(r=>{tell?.();line.say({t:'shifted',...r})});return true}
   if(o.t==='cut'){cut(o).catch(()=>({ok:false})).then(r=>line.say({t:'cut',f:o.f,...r}));return true}
-  if(o.t==='show-file'){const has=c=>c.files?c.files.some(f=>idOf(f)===o.f):idOf(c)===o.f,i=o.recent?list.findIndex(c=>c.recent):list.findIndex(c=>!c.recent&&has(c));if(i>=0){const c=list[i];if(c.demo){if(!powered)power(true);if(s.hidden)startChannel(i);demoTV.start(c.files.find(f=>idOf(f)===o.f));return true}if(c.files){place.set(c,c.files.findIndex(f=>idOf(f)===o.f));if(c.loops)keepLoops([c.files[place.get(c)]]);shown.get(c)?.clear()}if(!powered)power(true);s.hidden?startChannel(i):show(i)}return true}
+  if(o.t==='show-file'){const has=c=>c.files?c.files.some(f=>idOf(f)===o.f):idOf(c)===o.f,i=o.recent?list.findIndex(c=>c.recent):list.findIndex(c=>!c.recent&&has(c));if(i>=0){const c=list[i];if(c.demo){if(!powered)power(true);if(s.hidden)startChannel(i);demoTV.start(c.files.find(f=>idOf(f)===o.f));return true}if(c.files){place.set(c,c.files.findIndex(f=>idOf(f)===o.f));if(c.loops)loopTo(c,c.files[place.get(c)]);shown.get(c)?.clear()}if(!powered)power(true);s.hidden?startChannel(i):show(i)}return true}
  }}
 })()

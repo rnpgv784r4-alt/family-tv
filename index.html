@@ -399,14 +399,18 @@ function tune(){
 // Folder channels: each photo stays 8 seconds, each video plays to its end, and each folder keeps its place
 const PHOTO=8000,place=new Map();let slide,hold=false
 const inFolder=()=>list[at]&&list[at].files&&list[at].files.length>1
-// In the Loops album the chosen video plays over and over, and the choice is remembered
-const LOOPKEY='family-tv-loop',looping=()=>!!list[at]?.loops,demo=()=>!!window.demoTV?.on
+// In the Loops album the videos take turns, over and over. The ones that were unchecked are skipped, and that is remembered
+const LOOPKEY='family-tv-loop-off',looping=()=>!!list[at]?.loops,demo=()=>!!window.demoTV?.on
 const keyOf=f=>f.name+'|'+f.size
-// Which loops are ticked. One plays over and over; several take turns, over and over
-function loopsOn(c){let l=[];try{const x=localStorage.getItem(LOOPKEY);if(x)l=x[0]==='['?JSON.parse(x):[x]}catch{}return c.files.filter(f=>l.includes(keyOf(f)))}
-function keepLoops(l){try{localStorage.setItem(LOOPKEY,JSON.stringify(l.map(keyOf)))}catch{}}
+// Everything in Loops is checked until someone unchecks it. With only one left, that one plays over and over
+function loopsOn(c){let l=[];try{l=JSON.parse(localStorage.getItem(LOOPKEY))||[]}catch{}const on=c.files.filter(f=>!l.includes(keyOf(f)));return on.length?on:[...c.files]}
+function keepLoops(c,l){const on=new Set(l.map(keyOf));try{localStorage.setItem(LOOPKEY,JSON.stringify(c.files.map(keyOf).filter(k=>!on.has(k))))}catch{}}
 function loopPick(c){return Math.max(0,c.files.indexOf(loopsOn(c)[0]))}
-function setLoops(c,l){const f=c.files[place.get(c)||0];if(!l.length)l=[f];keepLoops(l);if(s.hidden||list[at]!==c)place.delete(c);else if(l.includes(f))v.loop=l.length<2&&!trimmed;else{place.set(c,c.files.indexOf(l[0]));load()}}
+// One that was skipped is asked for: it joins the round, or takes the place of a single one
+function loopTo(c,f){const l=loopsOn(c);if(!l.includes(f))keepLoops(c,l.length<2?[f]:[...l,f])}
+function setLoops(c,l){const f=c.files[place.get(c)||0];if(!l.length)l=[f];keepLoops(c,l);if(s.hidden||list[at]!==c)place.delete(c);else if(l.includes(f))v.loop=l.length<2&&!trimmed;else{place.set(c,c.files.indexOf(l[0]));load()}}
+// A video that was put into Loops while one played by itself joins in too
+setInterval(()=>{if(looping()&&!s.hidden&&!demo()&&!v.hidden)v.loop=loopsOn(list[at]).length<2&&!trimmed},2000)
 function loopAgain(){const c=list[at],l=loopsOn(c);if(l.length<2){v.currentTime=trimmed?.from||0;play();return}place.set(c,c.files.indexOf(l[(l.indexOf(c.files[place.get(c)||0])+1)%l.length]));load()}
 function later(ms=PHOTO){clearTimeout(slide);if(inFolder()&&!looping()&&!demo()&&powered&&!hold&&!parkT)slide=setTimeout(()=>window.bigTV?.wait()?later(600):advance(),ms)}
 // Every time an album starts over it gets a new random order. The saved album keeps its own order
@@ -426,8 +430,10 @@ function meet(l){for(const a of l)for(const b of l)if(a!==b){if(!met.has(a))met.
 // Remembers what was shown, so going back brings up the same pictures and going forward again retraces the way
 const trails=new Map();function trail(c){let t=trails.get(c);if(!t)trails.set(c,t={l:[],i:-1});if(t.l.some(f=>!c.files.includes(f))){const f=t.l[t.i];t.l=t.l.filter(f=>c.files.includes(f));t.i=t.l.lastIndexOf(f)}return t}
 function visited(c,f){const t=trail(c);if(t.l[t.i]===f)return;t.l.splice(t.i+1);t.l.push(f);if(t.l.length>400)t.l.shift();t.i=t.l.length-1}
-function forward(c){const t=trail(c);if(t.i<t.l.length-1)place.set(c,c.files.indexOf(t.l[++t.i]));else{pick(c);visited(c,c.files[place.get(c)])}}
-function backward(c){const t=trail(c);if(t.i>0)t.i--;else{const d=deck(c),f=c.files[place.get(c)||0];t.l.unshift(d[(d.indexOf(f)-1+d.length)%d.length]);t.i=0}place.set(c,c.files.indexOf(t.l[t.i]))}
+// Next and back in Loops go round the checked ones
+function loopStep(c,d){const l=c.loops?loopsOn(c):[];if(l.length<2)return false;const i=l.indexOf(c.files[place.get(c)||0]);place.set(c,c.files.indexOf(l[(i+d+l.length)%l.length]));return true}
+function forward(c){if(loopStep(c,1))return;const t=trail(c);if(t.i<t.l.length-1)place.set(c,c.files.indexOf(t.l[++t.i]));else{pick(c);visited(c,c.files[place.get(c)])}}
+function backward(c){if(loopStep(c,-1))return;const t=trail(c);if(t.i>0)t.i--;else{const d=deck(c),f=c.files[place.get(c)||0];t.l.unshift(d[(d.indexOf(f)-1+d.length)%d.length]);t.i=0}place.set(c,c.files.indexOf(t.l[t.i]))}
 function advance(){forward(list[at]);load()}
 // The phone's dial: n clicks forward, or back when n is below zero. A photo or video that isn't in an album goes to the next channel
 function step(n){n=Math.max(-50,Math.min(50,Math.trunc(n)||0));if(!n)return;if(s.hidden)return startChannel(n>0?0:list.length+scenes.length-1);if(!powered)power(true);if(demo())return demoTV.next(n);if(!inFolder())return show(at+Math.sign(n));const c=list[at];for(let i=Math.abs(n);i;i--)n>0?forward(c):backward(c);load()}
@@ -728,7 +734,7 @@ let warm=null,warmT;function peek(c){if(!c?.files)return null;const t=trail(c);i
 const cool=()=>{clearTimeout(warmT);if(warm&&warm.url!==url)URL.revokeObjectURL(warm.url);warm=null}
 function warmUp(c){clearTimeout(warmT);warmT=setTimeout(async()=>{const f=peek(c);if(!f||s.hidden||warm?.f===f||f===c.files[place.get(c)||0])return;cool();if(movieFile(f)){const b=f.light||f;try{await b.slice(0,3e6).arrayBuffer();await b.slice(-3e6).arrayBuffer()}catch{}return}
  const im=new Image(),w={f,url:URL.createObjectURL(f),im};warm=w;im.src=w.url;try{await im.decode();if(warm===w&&im.naturalWidth&&(f.fix?.auto??autoColor)&&!tones.has(f)){im.file=f;tint_(im,f)}}catch{}},1600)}
-function load(){freeze();held=false;clearTimeout(slide);shutdownScene(!isScene()&&flag('songs'));clearMedia();clearWall();if(isScene()){window.moodTV?.none();mountScene();return}const c=list[at];if(c.loops&&!place.has(c))place.set(c,loopPick(c));if(c.files&&!place.has(c)&&flag('shuffle')){const d=deck(c),done=doneOf(c);place.set(c,c.files.indexOf(d.find(f=>!done.has(f))||d[0]))};const f=c.files?c.files[place.get(c)||0]:c;sought=null;if(c.loops&&!loopsOn(c).includes(f))keepLoops([f]);if(c.files)visited(c,f);const ready=warm?.f===f?warm:null;url=ready?ready.url:URL.createObjectURL(f.light instanceof Blob?f.light:f);if(ready)warm={...ready,f:null};else cool();warmUp(c);const movie=f.type.startsWith('video/')||/\.(mp4|webm|m4v|mov)$/i.test(f.name);img.hidden=movie;v.hidden=!movie;v.loop=(!inFolder()||looping()&&loopsOn(c).length<2)&&!demo()
+function load(){freeze();held=false;clearTimeout(slide);shutdownScene(!isScene()&&flag('songs'));clearMedia();clearWall();if(isScene()){window.moodTV?.none();mountScene();return}const c=list[at];if(c.loops&&!place.has(c))place.set(c,loopPick(c));if(c.files&&!place.has(c)&&flag('shuffle')){const d=deck(c),done=doneOf(c);place.set(c,c.files.indexOf(d.find(f=>!done.has(f))||d[0]))};const f=c.files?c.files[place.get(c)||0]:c;sought=null;if(c.loops&&!loopsOn(c).includes(f))loopTo(c,f);if(c.files)visited(c,f);const ready=warm?.f===f?warm:null;url=ready?ready.url:URL.createObjectURL(f.light instanceof Blob?f.light:f);if(ready)warm={...ready,f:null};else cool();warmUp(c);const movie=f.type.startsWith('video/')||/\.(mp4|webm|m4v|mov)$/i.test(f.name);img.hidden=movie;v.hidden=!movie;v.loop=(!inFolder()||looping()&&loopsOn(c).length<2)&&!demo()
 keepTrim(null);filmTint(movie?f:null);if(movie){sound();v.src=url;levelTV.play(f);window.smoothTV?.play(f);keepTrim(f);play()}else{img.src=url;later()}s.classList.add('settling');fillScreen(c,f,movie);if(movie){watchBars(c,f);if(['closeup','mix'].includes(lookOf(c))&&c.files)watchPeople(c,f)}songRun=movie?0:songFor===c?songFile===f?songRun:songRun+1:1;soundtrack();window.moodTV?.show(f,movie?v:null,c.files?(l=>{const i=l.indexOf(f);return [l[i+1],l[i+2]].filter(x=>x&&photoFile(x))})(deck(c)):[]);nextSong(c,f)}
 // In a row of photos the kind of picture doesn't change the song either, apart from the first one
 window.songHeld=()=>fullSongs()||(songEvery<0&&songRun>1||songEvery>1&&songSeen>0)&&!s.hidden&&!isScene()
