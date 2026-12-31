@@ -33,7 +33,7 @@ async function thumb(f){
 const picDB=()=>new Promise((ok,no)=>{const q=indexedDB.open('family-tv-thumbs',1);q.onupgradeneeded=()=>q.result.createObjectStore('pics');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})
 async function kept(k){try{const d=await picDB();try{return await new Promise(ok=>{const q=d.transaction('pics').objectStore('pics').get(k);q.onsuccess=()=>ok(q.result||'');q.onerror=()=>ok('')})}finally{d.close()}}catch{return ''}}
 async function keepPic(k,x){try{const d=await picDB();const t=d.transaction('pics','readwrite');t.objectStore('pics').put(x,k);t.oncomplete=t.onabort=()=>d.close()}catch{}}
-const copyOf=f=>{const c=new File([f],f.name,{type:f.type});if(f.fix)c.fix={...f.fix};if(f.cut)c.cut={...f.cut};if(f.zoom)c.zoom=f.zoom.map(p=>({...p}));if(f.glide)c.glide={...f.glide};if(f.soft)c.soft=true;if(f.hushed)c.hushed=true;if(f.snd)c.snd={...f.snd};if(f.deep)c.deep=true;if(f.mood)c.mood=f.mood;if(f.light){c.light=f.light;c.lightRate=f.lightRate}c.added=f.added;return c}
+const copyOf=f=>{const c=new File([f],f.name,{type:f.type});if(f.fix)c.fix={...f.fix};if(f.cut)c.cut={...f.cut};if(f.zoom)c.zoom=f.zoom.map(p=>({...p}));if(f.glide)c.glide={...f.glide};if(f.soft)c.soft=true;if(f.fine)c.fine=true;if(f.hushed)c.hushed=true;if(f.snd)c.snd={...f.snd};if(f.deep)c.deep=true;if(f.mood)c.mood=f.mood;if(f.light){c.light=f.light;c.lightRate=f.lightRate}c.added=f.added;return c}
 // Puts the picture and the counters right after files came or went
 function settle(scene,playing,cur,file){
  if(scene)at=list.length+scenes.indexOf(scene);else{const i=list.indexOf(cur);at=i>=0?i:Math.min(at,list.length+scenes.length-1)}
@@ -123,7 +123,7 @@ function spots(f,line){
    }else{el=new Image();u=URL.createObjectURL(f);el.src=u;await el.decode();W=el.naturalWidth;H=el.naturalHeight}
   }catch(e){return no('bad')}finally{if(u)URL.revokeObjectURL(u)}
   if(stop())return;const main=W*q.w/(H*q.h);room=roomFor(main,wide);shape=room?wide-main:wide;used.set(f,q)
-  line.say({t:'spots',f:idOf(f),n:times.length,main,shape,wide,room,own:!!f.zoom,soft:!!f.soft,movie,span,canPan:!movie&&!room});for(let i=0;i<times.length;i++)queue(()=>one(i).catch(()=>{}))
+  line.say({t:'spots',f:idOf(f),n:times.length,main,shape,wide,room,own:!!f.zoom,soft:!!f.soft,fine:!!f.fine,movie,span,canPan:!movie&&!room});for(let i=0;i<times.length;i++)queue(()=>one(i).catch(()=>{}))
  })
 }
 // One more picture from a video, for a moment the phone asks for
@@ -132,10 +132,10 @@ function spotAt(f,at,id,line){
  queue(async()=>{if(!line.open)return;try{const x=await openFilm(f);if(!x.good)return no();const el=x.el,W=el.videoWidth,H=el.videoHeight;if(!await toTime(el,at)&&!await toTime(el,at))return no();line.say({t:'spot-pic',f:idOf(f),id,at,pic:cropped(el,W,H,used.get(f)||FULL,520).toDataURL('image/jpeg',.72)})}catch{no()}})
 }
 const okPan=p=>{const n=(x,a,b)=>Math.max(a,Math.min(b,+x||0)),w=n(p.w,.12,.95),h=n(p.h,.12,.95);return {w,h,x:n(p.x,0,1-w),y:n(p.y,0,1-h)}}
-async function zoom(f,points,soft){
- const c=f&&owner(f);if(!c)return {ok:false,why:'gone'};const before=f.zoom,wasSoft=f.soft,q=used.get(f)||FULL,num=(x,a,b)=>Math.max(a,Math.min(b,+x||0));let l=null
+async function zoom(f,points,soft,fine){
+ const c=f&&owner(f);if(!c)return {ok:false,why:'gone'};const before=f.zoom,wasSoft=f.soft,wasFine=f.fine,q=used.get(f)||FULL,num=(x,a,b)=>Math.max(a,Math.min(b,+x||0));let l=null
  if(Array.isArray(points)&&points.length)l=points.slice(0,40).map(p=>({t:num(p.at,0,1e6),x:q.x+num(p.x,0,1)*q.w,y:q.y+num(p.y,0,1)*q.h,w:num(p.w,.02,1)*q.w,h:num(p.h,.02,1)*q.h,full:!!p.full,...(p.pan&&!movieFile(f)?{pan:okPan(p.pan)}:{})})).sort((a,b)=>a.t-b.t)
- setZoom(c,f,l,!!soft);await store(c);if(stored)return {ok:true,own:!!l};setZoom(c,f,before,wasSoft);return {ok:false,why:'full'}
+ if(fine!==undefined){if(fine)f.fine=true;else delete f.fine}setZoom(c,f,l,!!soft);await store(c);if(stored)return {ok:true,own:!!l};if(wasFine)f.fine=true;else delete f.fine;setZoom(c,f,before,wasSoft);return {ok:false,why:'full'}
 }
 let wantFrame=0,wantAlbum=0
 // Songs for one album. They play only there. No list means the shared songs, an empty list means no music
@@ -199,7 +199,7 @@ window.albumTV={/* A saved twin takes over the number and the small picture */he
   if(o.t==='spots-done'){noBeat(line);wantSpots++;queue(closeFilm);return true}
   if(o.t==='erase'||o.t==='unerase'){(o.t==='erase'?erase([].concat(o.files||[])):unerase()).catch(()=>({ok:false})).then(r=>{tell?.();line.say({t:o.t==='erase'?'erased':'unerased',...r})});return true}
   if(o.t==='spot-at'){spotAt(find(o.f),+o.at,o.id,line);return true}
-  if(o.t==='zoom'){zoom(find(o.f),o.points,o.soft).catch(()=>({ok:false})).then(r=>line.say({t:'zoomed',f:o.f,...r}));return true}
+  if(o.t==='zoom'){zoom(find(o.f),o.points,o.soft,o.fine).catch(()=>({ok:false})).then(r=>line.say({t:'zoomed',f:o.f,...r}));return true}
   if(o.t==='shift'){shift({...o,files:[].concat(o.files||[])}).catch(()=>({ok:false})).then(r=>{tell?.();line.say({t:'shifted',...r})});return true}
   if(o.t==='cut'){cut(o).catch(()=>({ok:false})).then(r=>line.say({t:'cut',f:o.f,...r}));return true}
   if(o.t==='show-file'){const has=c=>c.files?c.files.some(f=>idOf(f)===o.f):idOf(c)===o.f,i=o.recent?list.findIndex(c=>c.recent):list.findIndex(c=>!c.recent&&has(c));if(i>=0){const c=list[i];if(c.demo){if(!powered)power(true);if(s.hidden)startChannel(i);demoTV.start(c.files.find(f=>idOf(f)===o.f));return true}if(c.files){place.set(c,c.files.findIndex(f=>idOf(f)===o.f));if(c.loops)keepLoops([c.files[place.get(c)]]);shown.get(c)?.clear()}if(!powered)power(true);s.hidden?startChannel(i):show(i)}return true}

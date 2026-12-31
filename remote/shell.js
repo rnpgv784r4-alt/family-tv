@@ -114,7 +114,7 @@ function nowPart(s){
  // The next picture is on: anything half asked about the last one is off
  if(curWas!==s.cur){curWas=s.cur;if(eraseT){clearTimeout(eraseT.t);eraseT=0}eraseFace();const p=$('nowPic');p.style.backgroundImage='';p.dataset.cover=s.cur}
  $('nowWhat').textContent=film?'This video':'This photo';$('nowFrom').textContent=c?.name||''
- for(const k of ['adjSound','adjSmooth','trimNow','toLoops'])$(k).hidden=!film;$('adjDeep').hidden=film;$('zoomNow').hidden=!s.canZoom;$('eraseNow').hidden=!s.canErase;$('saveNow').hidden=!s.canGet
+ for(const k of ['adjSound','adjSmooth','trimNow','toLoops'])$(k).hidden=!film;$('adjDeep').hidden=film;$('zoomNow').hidden=!s.canZoom;{const x=s.fine,t=x?.on?x.p!=null?'Making the close-up crisper: '+x.p+'%. It can take a few minutes, once.':x.note:'';$('fineNow').textContent=t;$('fineNow').hidden=!t};$('eraseNow').hidden=!s.canErase;$('saveNow').hidden=!s.canGet
  $('toLoops').textContent=s.inLoops?'See it in Loops':'Add to Loops';$('homeThis').hidden=!s.home;$('sumPlace').textContent=s.inLoops?'In Loops':''
  $('sumZoom').textContent=s.zoomed?'Set by you':'Automatic';$('sumTrim').textContent=s.cut?time(s.cut.to-s.cut.from)+' of it plays':'Whole video'
  $('sumDeep').textContent=s.deep||c?.look==='spatial'?'On':'Off';$('deepBox').hidden=film||!s.deepNote||!s.deepPower;for(const b of $('deepPower').children)b.setAttribute('aria-pressed',String(b.dataset.power===s.deepPower));if(Date.now()-deepT>1500)$('deepOn').checked=!!s.deep

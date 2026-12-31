@@ -23,7 +23,7 @@ async function make(f,most){
 // One at a time, and always the newest wish. While a slider moves it's a smaller, quicker version
 let busy=false,next=null,late=0
 async function run(){if(busy||!next)return;busy=true;const {e,f,most}=next;next=null;try{const u=await make(f,most);if(e.file===f&&wants(f)&&e.cutFrom){e.cutTo=u;e.src=u}}catch{}busy=false;run()}
-window.cutTV={wants,get note(){return note},
+window.cutTV={wants,picture:f=>make(f,MOST),get note(){return note},
  // Called whenever a photo's colors are set on the screen
  dress(e,f){
   if(e.src!==e.cutTo)e.cutFrom=e.src;if(!wants(f)){if(e.cutTo&&e.src===e.cutTo)e.src=e.cutFrom;e.cutTo=null;return}

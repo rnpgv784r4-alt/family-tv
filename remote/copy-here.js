@@ -52,7 +52,7 @@ async function take(l,k,x){
 // The album here that belongs to one over there: brought by this copier, or by the copy button in the other TV's own Settings (copy-tv.js), or sent to both by the same phone
 const hash=t=>{let h=5381;for(const c of String(t))h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)}
 const home=(k,a)=>{const l=[a.loops?'loops':a.demo?'demo':''].filter(Boolean),own='tv:'+job.id.slice(-10)+':'+k;return list.find(c=>c.files&&!c.recent&&c.from===own)||l.length&&list.find(c=>c[l[0]])||list.find(c=>c.files&&!c.recent&&c.from&&(c.from===a.from||c.from===(k==='singles'?'copy-singles':'copy-'+hash(a.name))))||null}
-const EDITS=['fix','cut','zoom','glide','soft','hushed','snd','deep','mood','added']
+const EDITS=['fix','cut','zoom','glide','soft','fine','hushed','snd','deep','mood','added']
 // Puts what arrived into its album and saves it. False: there is no room, and everything is put back to what was saved
 async function put(k,a,fresh){
  if(!fresh.length)return true;await remembered;const from='tv:'+job.id.slice(-10)+':'+k,scene=current(),kind=a.loops?'loops':a.demo?'demo':'';let c=home(k,a);const had=c&&[...c.files],was=list

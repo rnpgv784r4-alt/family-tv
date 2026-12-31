@@ -14,7 +14,7 @@ function path(kind,heads){
 const css=([x,y,q])=>`scale(${1/q}) translate(${-x*100}%,${-y*100}%)`
 // The heads of everyone who matters, as [left, top, right, bottom] in the picture's own place on the screen
 function headsAt(l,e,p){
- const sure=l.length?Math.max(...l.map(q=>q.s??1)):0,real=l.filter(q=>q.body||(q.s??1)>=sure-.18),top=Math.max(0,...real.map(q=>q.h)),k=p.to[2]/p.from[2],at=(v,n,i)=>(p.to[i]+(v*n-p.from[i])*k-(i?p.y:p.x))/(i?p.h:p.w)
+ const sure=l.length?Math.max(...l.map(q=>q.s??1)):0,real=l.filter(q=>q.body||(q.s??1)>=sure-.18),top=Math.max(0,...real.map(q=>q.h)),k=p.to[2]/p.from[2],o=e.fineBox,at=(u,n,i)=>{const v=o?(u-(i?o.y:o.x))/(i?o.h:o.w):u;return (p.to[i]+(v*n-p.from[i])*k-(i?p.y:p.x))/(i?p.h:p.w)}
  const b=real.filter(q=>q.h>=top*.35).map(q=>[at(q.x-q.w*.25,e.naturalWidth,0),at(q.y-q.h*.5,e.naturalHeight,1),at(q.x+q.w*1.25,e.naturalWidth,0),at(q.y+q.h*1.2,e.naturalHeight,1)]).filter(b=>b[2]>.03&&b[0]<.97&&b[3]>.03&&b[1]<.97)
  return b.length?[Math.min(...b.map(b=>b[0])),Math.min(...b.map(b=>b[1])),Math.max(...b.map(b=>b[2])),Math.max(...b.map(b=>b[3]))].map(x=>clip(x,0,1)):null
 }
