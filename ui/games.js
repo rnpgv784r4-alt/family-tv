@@ -125,7 +125,8 @@ if(window.rockStorm){Object.assign(OWN.rocks,window.rockStorm(kit));if(best.rock
 if(window.monsterDiner)Object.assign(OWN.burger,window.monsterDiner(kit,{...OWN.burger}))
 for(const k in OWN)OWN[k].id=k
 const SNOW={id:'snow',name:'Snowball Crush',how:'Roll downhill, grow huge and smash everything'}
-const carts=window.tvCarts(kit),every=()=>[...all,...carts.free,...carts.mine]
+// Two consoles: Atari cartridges (games-carts.js) and Dad's games (games-dad.js). Both are used the same way
+const carts=window.tvCarts(kit),dad=window.dadGames(),deck_=()=>game?.sega?dad:carts,every=()=>[...all,...dad.free,...dad.mine,...carts.free,...carts.mine]
 const all=[SNOW,...['soccer','burger','cops','rover','garden','duck','jelly','lander','match','slide','bricks','train','rocks','paddles'].map(k=>OWN[k])]
 
 function paint(){
@@ -198,12 +199,12 @@ function snowPress(k,on){
  if(k==='a'){snowKey('up',true)}
 }
 
-// --- Cartridges, see games-carts.js
+// --- Cartridges, see games-deck_().js
 async function openCart(o){
  game=o;phase='load';stage.replaceChildren();say('Putting the cartridge in…',0)
- try{if(!await carts.open(o,stage,level)||game!==o)return;phase='play';say('');if(!navigator.userActivation?.hasBeenActive&&!openCart.told&&!window.FamilyTVApp){openCart.told=true;say('Touch the TV screen once for sound',9000)}tell()}catch{if(game===o)fail(o.name+' didn’t start on this TV.')}
+ try{if(!await deck_().open(o,stage,level)||game!==o)return;phase='play';say('');if(!navigator.userActivation?.hasBeenActive&&!openCart.told&&!window.FamilyTVApp){openCart.told=true;say('Touch the TV screen once for sound',9000)}tell()}catch{if(game===o)fail(o.name+' didn’t start on this TV.')}
 }
-const cartPause=x=>{paused=x;held={};carts.lift();x?carts.pause():carts.resume();say(x?'Paused':'',0);tell()}
+const cartPause=x=>{paused=x;held={};deck_().lift();x?deck_().pause():deck_().resume();say(x?'Paused':'',0);tell()}
 
 // --- The room. Whatever was playing is put away first, and comes back after
 let back=null,used=0,lock=null,idleT=0
@@ -214,23 +215,23 @@ function open(id){
  for(const d of document.querySelectorAll('dialog[open]'))d.close();window.steerTV?.hide?.();held={};paused=false;score=0;used=Date.now();room.hidden=false;leave.hidden=true;say('')
  o===SNOW?openSnow():o.cart?openCart(o):openOwn(o);awakeNow();clearInterval(idleT);idleT=setInterval(()=>{if(Date.now()-used>6e5)close()},5000);tell()
 }
-function shut(){cancelAnimationFrame(raf);band.stop();if(game?.cart)carts.shut();clearInterval(snowT);openSnow.now=null;down_.clear();if(fr){try{w_()?.tvAudio?.close()}catch{}fr.remove();fr=null}stage.replaceChildren();for(const k of ['pics','pic','r','s','f'])if(game&&k in game)game[k]=null;cv=g=null;game=null;look.drop();phase='';held={};paused=false;say('',0)}
+function shut(){cancelAnimationFrame(raf);band.stop();if(game?.cart)deck_().shut();clearInterval(snowT);openSnow.now=null;down_.clear();if(fr){try{w_()?.tvAudio?.close()}catch{}fr.remove();fr=null}stage.replaceChildren();for(const k of ['pics','pic','r','s','f'])if(game&&k in game)game[k]=null;cv=g=null;game=null;look.drop();phase='';held={};paused=false;say('',0)}
 // Ten minutes without a press also ends the game, so the pictures come back by themselves
 function close(resume=true){if(!game)return;shut();room.hidden=true;clearInterval(idleT);lock?.release().catch(()=>{});lock=null;if(ac)ac.suspend().catch(()=>{});const b=back;back=null;if(resume&&b){startChannel(b.at);if(b.nap>Date.now())nap=b.nap}tell()}
 function keys(){
  if(!game||phase==='load')return {};if(game===SNOW)return snowKeys()
- if(game.cart)return paused?{a:'Carry on',b:'Quit'}:{up:'Up',down:'Down',left:'Left',right:'Right',a:'Fire',b:'Start'}
+ if(game.cart)return paused?{a:'Carry on',b:'Quit'}:{up:'Up',down:'Down',left:'Left',right:'Right',a:game.sega?game.a||'Button 1':'Fire',b:game.sega?game.b||'Button 2':'Start',...(game.buttons||{})}
  if(phase==='title')return {a:'Start',...(game.alt?{b:game.alt}:{})};if(phase==='over')return {a:'Play again',b:'Quit'};if(paused)return {a:'Carry on',b:'Quit'};return game.keys()
 }
-const padNow=()=>{if(!game||phase==='load')return '';if(game===SNOW){const k=snowKeys();return k.up&&k.left?'Slide and hold to roll':k.left&&snowNow()?.state!=='home'?'Slide and hold to steer':''}if(game.cart)return paused?'':'Slide and hold to move';return phase==='play'&&!paused?game.pad:''}
+const padNow=()=>{if(!game||phase==='load')return '';if(game===SNOW){const k=snowKeys();return k.up&&k.left?'Slide and hold to roll':k.left&&snowNow()?.state!=='home'?'Slide and hold to steer':''}if(game.cart)return paused||game.snes?'':'Slide and hold to move';return phase==='play'&&!paused?game.pad:''}
 const canPause=()=>game===SNOW?['play','pause'].includes(snowNow()?.state):phase==='play'
 function key(k,d){
  used=Date.now();if(!game)return
  if(k==='pause'){if(!d||!canPause())return;if(game===SNOW)snowNow().state==='play'?w_().tvPause():tapOn('go');else if(game.cart)cartPause(!paused);else{paused=!paused;held={}}tell();return}
- if(k==='tap'){if(!d)return;if(game.cart){if(!paused&&phase==='play'){carts.press('a',true);setTimeout(()=>carts.press('a',false),120)}return}if(game!==SNOW&&phase==='play'&&!paused&&game.pad.includes('tap'))game.press('a');return}
- if(!['up','down','left','right','a','b'].includes(k))return
+ if(k==='tap'){if(!d)return;if(game.cart){if(!paused&&phase==='play'&&!game.snes){deck_().press('a',true);setTimeout(()=>deck_().press('a',false),120)}return}if(game!==SNOW&&phase==='play'&&!paused&&game.pad.includes('tap'))game.press('a');return}
+ if(!['up','down','left','right','a','b'].includes(k)&&!(game.buttons&&Object.hasOwn(game.buttons,k)))return
  if(game===SNOW){snowPress(k,d);setTimeout(tell,30);return}
- if(game.cart){if(!d){if(!paused)carts.press(k,false);return}if(!keys()[k])return;if(paused)return k==='b'?close():k==='a'?cartPause(false):0;return carts.press(k,true)}
+ if(game.cart){if(!d){if(!paused)deck_().press(k,false);return}if(!keys()[k])return;if(paused)return k==='b'?close():k==='a'?cartPause(false):0;return deck_().press(k,true)}
  if(!d){delete held[k];return}if(!keys()[k])return
  if(phase==='title'){if(game.alt)game.mode=k==='b';return begin()}if(phase==='over'){if(performance.now()<again)return;return k==='b'?close():begin()}if(paused){if(k==='b')return close();paused=false;tell();return}
  held[k]=true;game.press(k)
@@ -241,12 +242,12 @@ function pad(o){
  used=Date.now();const n=x=>clamp(Number(x)||0,-2,2),x=n(o.x),y=n(o.y),hx=n(o.hx),hy=n(o.hy);if(!game)return
  if(game===SNOW){const st=snowNow(),can=snowKeys();if(!st||st.state==='home')return;for(const [k,hit] of [['left',hx<-.09],['right',hx>.09],['up',hy<-.09],['down',hy>.09]])if(can[k]||!hit)snowKey(k,!o.up&&hit&&!!can[k]);return}
  if(phase!=='play'||paused)return
- if(game.cart)return o.up?carts.lift():carts.steer(hx,hy)
+ if(game.cart)return o.up?deck_().lift():deck_().steer(hx,hy)
  if(game.flow==='stick')return game.stick(o.up?0:hx,o.up?0:hy);if(o.up){ax=ay=0;return}if(game.flow==='slide')return game.slide(x*700,y*700)
  ax+=x;ay+=y;const q=.11;if(Math.max(Math.abs(ax),Math.abs(ay))>q){game.press(Math.abs(ax)>Math.abs(ay)?ax>0?'right':'left':ay>0?'down':'up');ax=ay=0}
 }
 // All fingers off, also when a phone drops out. The game waits instead of running on by itself
-function let_(gone){held={};if(game?.stick)game.stick(0);lift();carts.lift();if(gone&&game){if(game===SNOW)w_()?.tvPause?.();else if(game.cart){if(phase==='play'&&!paused)cartPause(true)}else if(phase==='play')paused=true;tell()}}
+function let_(gone){held={};if(game?.stick)game.stick(0);lift();deck_().lift();if(gone&&game){if(game===SNOW)w_()?.tvPause?.();else if(game.cart){if(phase==='play'&&!paused)cartPause(true)}else if(phase==='play')paused=true;tell()}}
 // The top knob works too: turning it goes left and right, pressing it is A
 addEventListener('keydown',e=>{
  if(!game)return;const k={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',' ':'a',Enter:'a',b:'b',Escape:'quit'}[e.key];if(!k)return;e.preventDefault();e.stopImmediatePropagation();if(k==='quit')return close();if(!e.repeat){key(k,true);clearTimeout(knob[k]);if(game&&game.flow==='slide'&&phase==='play'&&!paused)game.slide(k==='left'?-26:k==='right'?26:0,k==='left'&&game.id==='paddles'?-26:k==='right'&&game.id==='paddles'?26:0)}
@@ -256,10 +257,11 @@ addEventListener('keyup',e=>{const k={ArrowLeft:'left',ArrowRight:'right',ArrowU
 let leaveT;const showLeave=()=>{used=Date.now();leave.hidden=false;clearTimeout(leaveT);leaveT=setTimeout(()=>leave.hidden=true,5000)}
 room.addEventListener('pointerdown',showLeave,true);leave.onclick=e=>{e.stopPropagation();close()}
 let ear=()=>{};let told='';function tell(){const x=JSON.stringify(api.state);if(x!==told){told=x;ear()}}
-const api={band,two,get on(){return on()},get note(){return trouble},get level(){return level()},get sound(){const w=game===SNOW?w_():null;return w?.tvAudio?{ctx:w.tvAudio,node:w.tvRaw}:game&&!w&&ac?{ctx:ac,node:raw}:null},open,close,key,pad,wake(){audio();try{w_()?.tvAudio?.resume()}catch{}},free:let_,set onchange(f){ear=f},
- carts,get list(){return every().map(x=>({id:x.id,name:x.name,how:x.how,best:best[x.id],unit:x.unit,...(x.own?{own:1}:{})}))},
- get state(){return game?{id:game.id,name:game.name,busy:phase==='load',keys:keys(),pad:padNow(),cross:game.cross||(game===SNOW?'Steer':''),pause:canPause(),paused:game===SNOW?snowNow()?.state==='pause':paused}:null},
+const api={band,two,get on(){return on()},get note(){return trouble},get level(){return level()},get sound(){if(game?.sega)return dad.sound;const w=game===SNOW?w_():null;return w?.tvAudio?{ctx:w.tvAudio,node:w.tvRaw}:game&&!w&&ac?{ctx:ac,node:raw}:null},open,close,key,pad,wake(){audio();try{w_()?.tvAudio?.resume()}catch{}},free:let_,set onchange(f){ear=f},
+ carts,dad,addGame:(name,b)=>(/\.(sms|sfc|smc)$/i.test(name)?dad:carts).add(name,b),removeGame:id=>(String(id).startsWith('dad-')?dad:carts).remove(id),
+ get list(){return every().map(x=>({id:x.id,name:x.name,how:x.how,best:best[x.id],unit:x.unit,...(x.own?{own:1}:{}),...(x.art?{art:x.art}:{}),...(x.tint?{tint:x.tint}:{})}))},
+ get state(){return game?{id:game.id,name:game.name,...(game.snes?{six:1}:{}),...(game.cart?{old:1}:{}),busy:phase==='load',keys:keys(),pad:padNow(),cross:game.cross||(game===SNOW?'Steer':''),pause:canPause(),paused:game===SNOW?snowNow()?.state==='pause':paused}:null},
  // For the tests
- get peek(){return {game,phase,score,paused,held:{...held},snow:snowNow(),W,carts,band}}}
+ get peek(){return {game,phase,score,paused,held:{...held},snow:snowNow(),W,carts,dad,band}}}
 return api
 })()

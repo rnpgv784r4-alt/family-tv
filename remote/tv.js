@@ -1,7 +1,7 @@
 // TV side of the phone app: shows the code, obeys the phone's buttons, and saves the photos it sends.
 // It uses the player's own functions, so a phone button does the same thing as a knob.
 (()=>{
-const BUILD='Dec 31, 8:06 pm'
+const BUILD='Jan 1, 2:57 am'
 const KEY='family-tv-link',box=$('phone-code'),note=$('phone-note')
 const tells=new Set();tvGames.onchange=()=>{for(const f of [...tells])f()}
 let mine=null,ear=null,online='',lines=new Set()
@@ -123,7 +123,7 @@ function arrive(line){
   if(o.t==='pad'){line.played=true;window.tvPlays?.(false);if(typeof o.k==='string')tvGames.key(o.k,!!o.d);else if(o.off)tvGames.free();else tvGames.pad(o);return}
   if(o.t==='do'){/* The rest of the remote still works: it ends the game first */if(tvGames.on&&['next','previous','channel','demo','power','menu','big','steer','choose'].includes(o.do)){tvGames.close(['next','previous'].includes(o.do));if(o.do==='power'){tell();return}}if(Object.hasOwn(actions,o.do))actions[o.do](o.value);tell();return}
   // Game files come by the direct line only: link.js lets no 'cart' over the internet line
-  if(o.t==='cart'){if(line.far)return;if(o.off)tvGames.carts.remove(String(o.off)).then(tell);else{if(!o.i)cartIn='';cartIn+=String(o.b);if(cartIn.length>9e4)cartIn='';if(o.last){const b=cartIn;cartIn='';tvGames.carts.add(o.name,b).then(bad=>{line.say({t:'cart',bad});tell()})}}return}
+  if(o.t==='cart'){if(line.far)return;if(o.off)tvGames.removeGame(String(o.off)).then(tell);else{if(!o.i)cartIn='';cartIn+=String(o.b);if(cartIn.length>9e6)cartIn='';if(o.last){const b=cartIn;cartIn='';tvGames.addGame(String(o.name),b).then(bad=>{line.say({t:'cart',bad});tell()})}}return}
   if(o.t==='watch'){previewTV.watch(line,!!o.on);return}
   if(o.t==='cover'){previewTV.cover(line,o.id,list.find(c=>albumTV.idOf(c)===o.id)||[...list].filter(c=>c.files&&!c.recent).flatMap(c=>c.files).find(f=>albumTV.idOf(f)===o.id));return}
   if(o.t==='places'){placesTV.change(o);tell();return}

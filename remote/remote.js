@@ -107,7 +107,7 @@ function lookPicker(box,pick){
 window.lookPicker=lookPicker;lookPicker($('askLook'),x=>askLook=x);lookPicker($('nowLook'),x=>say('look',x));$('askLook').mark(askLook)
 const say=(d,value)=>line?.ok&&line.say({t:'do',do:d,value})
 jog.turn=(k,n)=>state?.steer?say('steer',{turn:n}):say(k,n);jog.side=d=>{if(!state?.steer)return false;say('steer',{go:d<0?'left':'right'});return true}
-window.phoneLink={guest:!!guest,leave,do:say,files:n=>files(n),page,closeAdjust:()=>{$('adjLight').open=false},songsFor(id){songsFor=id;choosing=Date.now();$('songs').click()},send:o=>line?.ok&&line.say(o),drop:()=>line?.end(),get state(){return state},get ok(){return !!line?.ok},get far(){return !!line?.far}}
+window.phoneLink={guest:!!guest,leave,do:say,files:n=>files(n),page,closeAdjust:()=>{$('adjLight').open=false},songsFor(id){songsFor=id;choosing=Date.now();$('songs').click()},send:o=>line?.ok&&line.say(o),calm:()=>line?.calm(),drop:()=>line?.end(),get state(){return state},get ok(){return !!line?.ok},get far(){return !!line?.far}}
 // It keeps ringing by itself. Only after a minute and a half without the TV does it ask for help
 const SO={'tv-off':'Right now Family TV isn’t open on the TV, or its Wi-Fi is off.',quiet:'The TV is there, but hasn’t picked up yet.',blocked:'The TV answered. Still working on the connection.'};let lostAt=0,rings=0;const PATIENCE=window.FAMILY_TV_PATIENCE??20e3
 // The internet line: only after a yes, which is remembered. While it's in use the phone looks for the direct line now and then, and moves over by itself

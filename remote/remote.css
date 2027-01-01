@@ -209,7 +209,7 @@ details.inner{border:1px solid #6e573766;border-radius:10px;background:#1c1a18;p
 .flip #padAB{left:calc(103px + var(--over));top:calc(226px + var(--drop))}
 .flip .round[data-k=a]{left:0;right:auto;top:auto;bottom:0}.flip .round[data-k=b]{left:auto;right:0;top:0;bottom:auto}
 .flip #padTrack,.flip #padNudge{left:calc(406px + var(--over));top:calc(236px + var(--drop))}
-.cartBox{margin-top:6px}#gameList .cartBox button{border-radius:12px;min-height:48px;text-align:center;font-weight:800}#gameList .cartBox .brass{background:linear-gradient(#e8ce93,#c6a064);color:#241a10}#gameList .cartBox .brown{background:linear-gradient(#3b3330,#231e1c);color:#fbe3b8}
+:is(.cartBox,.dadBox){margin-top:6px}#gameList :is(.cartBox,.dadBox) button{border-radius:12px;min-height:48px;text-align:center;font-weight:800}#gameList :is(.cartBox,.dadBox) .brass{background:linear-gradient(#e8ce93,#c6a064);color:#241a10}#gameList :is(.cartBox,.dadBox) .brown{background:linear-gradient(#3b3330,#231e1c);color:#fbe3b8}
 .trio.five{grid-template-columns:repeat(5,1fr);gap:6px}.trio.five .key{font-size:12px;padding:0 2px;white-space:nowrap}@media(max-width:350px){.trio.five .key{font-size:10.500px}}#jogModes.songsToo{grid-template-columns:1fr 1fr 1fr}
 .gamepad,.gamepad *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:#0000}
 .song .turn{display:flex;align-items:center;gap:10px;min-height:48px;font-size:16px;font-weight:700;padding:0 6px}.song .turn[hidden]{display:none}.song .turn input{width:26px;height:26px;margin:0;flex:none;accent-color:#d5a13f}.song>.turn{grid-column:1/-1}.song.resting>strong,.song.resting .by,.song.resting select{opacity:.5}
@@ -218,7 +218,7 @@ details.inner{border:1px solid #6e573766;border-radius:10px;background:#1c1a18;p
 
 /* Games on the phone itself: the picture stands where the track pad is, and sliding on it steers */
 #playOn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}#playOn button{min-height:48px}#playOn [aria-pressed=true]{box-shadow:0 0 0 2px #ffb344,0 3px 6px #000a;color:#ffd58a}
-#padView{grid-area:track;place-self:center;position:relative;z-index:1;overflow:hidden;pointer-events:none;border-radius:10px;background:#0d1220;box-shadow:0 0 0 2px #15110f,0 0 0 3px #57422a}#padView[hidden]{display:none}#padView iframe{position:absolute;left:0;top:0;width:1024px;height:600px;border:0;transform-origin:0 0;transform:scale(var(--k,.3))}
+#padView{grid-area:track;place-self:center;position:relative;z-index:1;overflow:hidden;pointer-events:none;border-radius:10px;background:#0d1220;box-shadow:0 0 0 2px #15110f,0 0 0 3px #57422a}#padView[hidden]{display:none}#padView iframe{position:absolute;left:0;top:0;width:var(--iw,1024px);height:var(--ih,600px);border:0;transform-origin:0 0;transform:scale(var(--k,.3))}
 .mine:not(.framed) #padTrack .sight,.mine:not(.framed) #padTrack>span{visibility:hidden}
 /* The frame held upright. Arrows in the big opening for the TV; A and B in their own round ones */
 .framed:not(.side):not(.land) .cross{left:calc(18px + var(--along));top:calc(186px + var(--lift))}
@@ -269,3 +269,45 @@ details.inner{border:1px solid #6e573766;border-radius:10px;background:#1c1a18;p
 #borderColors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}#borderColors button{display:flex;align-items:center;gap:9px;min-height:48px;padding:6px 10px;border:1px solid #0009;border-radius:10px;background:#1b1917;color:inherit;font:inherit;font-weight:600}#borderColors i{flex:none;width:26px;height:26px;border-radius:6px;box-shadow:inset 0 0 0 1px #fff4}#borderColors i.none{background:linear-gradient(135deg,#0000 46%,#c9584d 46% 54%,#0000 54%)}#borderColors button[aria-pressed=true],#borderOwn.on{border-color:#d8b66c;box-shadow:0 0 0 1px #d8b66c}
 #borderOwn{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin-top:10px;padding:4px 12px;border:1px solid #0009;border-radius:10px;background:#1b1917;font-weight:600}#borderAny{width:54px;height:34px;padding:0;border:0;background:none}#borderWide{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#borderWide .control{min-height:46px;padding-left:2px;padding-right:2px;font-size:15px}#borderShineRow{margin-top:10px}#borderShineRow:has(:disabled),#borderOutRow:has(:disabled){opacity:.45}
 @media(max-width:359px){#borderColors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* A game on the phone itself covers the whole phone, with see-through buttons on top. Super Nintendo games have four round buttons, two on the shoulders, Select and Start. --u is a hundredth of the phone's short side */
+#padMore[hidden],#padGlow[hidden]{display:none}
+.over{display:block;padding:0}.turned.over{padding:0}
+.over #padTrack{position:absolute;inset:0;margin:0;min-height:0;border-radius:0;background:none;box-shadow:none;z-index:1}.over.wide #padTrack{margin:0;border-radius:0}.over #padTrack.lit{box-shadow:none}.over #padTrack .sight,.over #crossSay{display:none}
+.over #padView{position:absolute;left:0;top:calc(var(--top) + 54px);margin:0;border-radius:0;box-shadow:0 0 0 1px #0006,0 6px 22px #0007;z-index:0}.over.wide #padView{top:0;box-shadow:none}
+#padGlow{position:absolute;left:-8%;top:-8%;width:116%;height:116%;filter:blur(14px) brightness(.72) saturate(1.2)}
+.over header{position:absolute;z-index:4;left:0;right:0;top:0;margin:0;padding:calc(var(--top) + 5px) 12px 5px;background:none;border:0;box-shadow:none;pointer-events:none}.over header button{pointer-events:auto}
+.over:not(.mine) header{background:linear-gradient(#0003,#0000 40%,#0005),#4a2616 url(walnut.webp) 50%/420px}
+.over.wide header{left:50%;right:auto;transform:translateX(-50%);margin:0;padding:6px 0;gap:10px;background:none}.over.wide header strong{display:none}.over.wide:not(.mine) header strong{display:block;font-size:19px;flex:none}
+.over .cross{position:absolute;z-index:3;margin:0;width:calc(43*var(--u));left:calc(4*var(--u));bottom:calc(var(--foot) + 15*var(--u));filter:none}
+.over.wide .cross{width:calc(45*var(--u));left:max(calc(5*var(--u)),calc(env(safe-area-inset-left) + 6px));bottom:max(calc(6*var(--u)),var(--foot))}.over.turned .cross{width:calc(45*var(--u));left:calc(var(--top) + 8px)}
+.over #padAB{position:static}.over #padMore{display:contents}.over #padMore[hidden]{display:none}
+.over .round,.over .more{position:absolute;z-index:3;--s:calc(21*var(--u));width:var(--s);height:var(--s);--r:calc(4*var(--u));--y:calc(var(--foot) + 15*var(--u))}
+.over.wide .round,.over.wide .more{--r:max(calc(5*var(--u)),calc(env(safe-area-inset-right) + 6px));--y:max(calc(6*var(--u)),var(--foot))}.over.turned .round,.over.turned .more{--r:calc(var(--foot) + 12px)}
+.over .round[data-k=a]{left:auto;top:auto;right:var(--r);bottom:calc(var(--y) + 20*var(--u))}.over .round[data-k=b]{left:auto;top:auto;right:calc(var(--r) + 22*var(--u));bottom:calc(var(--y) + 4*var(--u))}
+.six.over .round,.six.over .more{--s:calc(17.5*var(--u))}
+.six.over .round[data-k=a]{bottom:calc(var(--y) + 15*var(--u))}.six.over .round[data-k=b]{right:calc(var(--r) + 15*var(--u));bottom:var(--y)}
+.six.over .more[data-k=x]{right:calc(var(--r) + 15*var(--u));bottom:calc(var(--y) + 30*var(--u))}.six.over .more[data-k=y]{right:calc(var(--r) + 30*var(--u));bottom:calc(var(--y) + 15*var(--u))}
+.more{overflow:hidden;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 22%,#56504d,#35302e 70%);box-shadow:0 0 0 3px #171311,0 5px 10px #000b,inset 0 2px 2px #ffffff2e;color:#8d827b;touch-action:none}
+.more b{font:800 25px/1 Bitter,var(--serif);text-shadow:0 2px 2px #0008}.more b:empty{display:none}.more span{max-width:94%;font:800 12px/1.05 Bitter,var(--serif);text-align:center;text-shadow:0 1px 2px #0009}.six.over .round b{font-size:25px}.six.over .round span{font-size:12px;margin-top:1px}
+.more.lit{color:#fdeacb}.more.lit[data-k=x]{background:radial-gradient(circle at 50% 18%,#5d8dff,#2a57c9 62%,#183a91)}.more.lit[data-k=y]{background:radial-gradient(circle at 50% 18%,#57c07a,#22854a 62%,#125a2f)}.more.lit:is([data-k=l],[data-k=r],[data-k=start],[data-k=select]){background:linear-gradient(#8a7f78,#5a514c);box-shadow:0 0 0 3px #171311,0 0 0 4.500px #d5a13f99,0 5px 10px #000b}
+.more.pressed{transform:translateY(2px) scale(.96);filter:brightness(.8)}
+.six.over .more:is([data-k=l],[data-k=r]){width:calc(25*var(--u));height:calc(13*var(--u));border-radius:calc(5*var(--u));top:auto;bottom:calc(var(--y) + 55*var(--u))}.six.over .more[data-k=l]{left:calc(4*var(--u))}.six.over .more[data-k=r]{right:var(--r)}
+.six.over.wide .more:is([data-k=l],[data-k=r]){bottom:auto;top:calc(5*var(--u))}.six.over.wide .more[data-k=l]{left:max(calc(5*var(--u)),calc(env(safe-area-inset-left) + 6px))}.six.over.turned .more[data-k=l]{left:calc(var(--top) + 8px)}
+.six.over .more:is([data-k=start],[data-k=select]){width:calc(20*var(--u));height:46px;border-radius:23px;bottom:calc(var(--foot) + 8px)}.six.over .more[data-k=select]{left:calc(50% - 21.500*var(--u))}.six.over .more[data-k=start]{left:calc(50% + 1.500*var(--u))}.six.over.wide .more:is([data-k=start],[data-k=select]){bottom:max(8px,var(--foot))}
+.six.over:not(.wide) .cross,.six.over:not(.wide) :is(.round,.more){--up:0px}.six.over:not(.wide) .cross{bottom:calc(var(--foot) + 72px)}.six.over:not(.wide) :is(.round,.more){--y:calc(var(--foot) + 72px)}
+/* See-through, over the game */
+.over.mine .plus{background:#1a171659;box-shadow:inset 0 0 0 1.500px #ffffff59}.over.mine .plus.tall{box-shadow:none;background:none}.over.mine .plus{left:0;top:0;width:100%;height:100%;border-radius:50%}.over.mine .plus.tall::after{display:none}
+.over.mine .arm.lit{color:#fff}.over.mine .arm.lit svg{filter:drop-shadow(0 1px 3px #000)}.over.mine .arm:not(.lit){opacity:.25}.over.mine .arm.lit.pressed{color:#ffd257}
+.over.mine :is(.round,.more){background:#1a171659;box-shadow:inset 0 0 0 1.500px #ffffff40;color:#fff;opacity:.35}.over.mine :is(.round,.more).lit{opacity:1;box-shadow:inset 0 0 0 2px #ffffff99}.over.mine :is(.round,.more) :is(b,span){text-shadow:0 1px 3px #000,0 0 6px #000a}
+.over.mine .lit[data-k=a]{background:#d8241c66}.over.mine .lit[data-k=b]{background:#e0901b66}.over.mine .lit[data-k=x]{background:#2a57c966}.over.mine .lit[data-k=y]{background:#22854a66}.over.mine .more.lit:is([data-k=l],[data-k=r],[data-k=start],[data-k=select]){background:#1a171666}
+.over.mine :is(.round,.more).lit.pressed{filter:none;background-color:#ffffff73;transform:scale(.95)}
+.over.mine header button{background:#1a171680;box-shadow:inset 0 0 0 1px #ffffff59;color:#fff;text-shadow:0 1px 2px #000;backdrop-filter:none}.over.mine header strong{text-shadow:0 1px 4px #000,0 0 8px #000}
+.over.real.mine :is(.cross,.round,.more){visibility:hidden}
+/* In the printed frame the extra buttons are in the big opening */
+.six.framed #padMore{position:absolute;z-index:2;display:grid;gap:8px;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr}.six.framed .more{border-radius:18px;width:auto;height:auto;justify-self:stretch;align-self:stretch}
+.six.framed:not(.side):not(.land) #padMore{left:calc(18px + var(--along));top:calc(478px + var(--lift));width:206px;height:258px;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr)}
+.six.framed.mine:not(.side):not(.land) #padMore{left:calc(244px + var(--along));top:calc(192px + var(--lift));width:134px;height:262px}
+.side.six #padMore{left:0;top:0;width:276px;height:160px;transform-origin:0 0;transform:translate(calc(180px + var(--along)),calc(452px + var(--lift))) rotate(90deg)}.side.six.mine #padMore{transform:translate(calc(378px + var(--along)),calc(190px + var(--lift))) rotate(90deg);height:136px;width:268px}
+.land.six #padMore{left:calc(452px + var(--over));top:calc(224px + var(--drop));width:276px;height:156px}.land.six.mine #padMore{left:calc(190px + var(--over));top:calc(24px + var(--drop));width:268px;height:136px}
+.flip.six #padMore{left:calc(146px + var(--over));top:calc(20px + var(--drop));width:276px;height:156px}.flip.six.mine #padMore{left:calc(414px + var(--over));top:calc(242px + var(--drop));width:268px;height:136px}

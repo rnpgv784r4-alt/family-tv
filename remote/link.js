@@ -18,6 +18,8 @@ function pipe(conn){ // one open line. Words are sent as JSON and file pieces as
    // A sliding finger makes sixty notes a second; over the internet they are added up to seven
    if(conn.relay&&o.t==='pad'&&'x' in o){px+=o.x;py+=o.y;pl=o;pT||=setTimeout(()=>{pT=0;const q=pl;pl=null;const x=px,y=py;px=py=0;if(q&&line.open)conn.send(JSON.stringify({...q,x,y,msg:me+'-'+(++sent)}))},140);return}
    if(line.open)try{conn.send(JSON.stringify({...o,msg:me+'-'+(++sent)}))}catch{line.end()}},
+  // Waits until what was said is on its way, so a big game file doesn't pile up
+  async calm(){const ch=conn.dataChannel;while(line.open&&ch?.bufferedAmount>4e5)await new Promise(r=>setTimeout(r,15));return line.open},
   async bytes(b){
    if(conn.relay)throw Error('far')
    const ch=conn.dataChannel

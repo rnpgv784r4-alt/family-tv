@@ -3,17 +3,19 @@
 (()=>{
 const app=window.FamilyTVApp,saver=location.hash==='#saver',open=()=>[...document.querySelectorAll('dialog[open]')].pop()
 const GAME={ok:'a',b:'b',play:'pause',left:'left',right:'right',up:'up',down:'down',next:'b',prev:'b'}
+// For a Super Nintendo game: OK is its B, which mostly jumps and says yes, the channel buttons are Y, play/pause is Start
+const SNES={...GAME,ok:'b',b:'a',next:'y',prev:'y',play:'start'}
 // A TV remote has no B button. While a game has a use for B, the up or down arrow it isn't using stands in for it; the channel buttons are B too
 const spare=()=>{const k=tvGames.state?.keys||{};return k.b?!k.down?'down':!k.up?'up':'':''},as={}
-const cartOn=()=>{const x=tvGames.state;return !!x&&x.id.startsWith('cart-')&&!x.busy}
+const cartOn=()=>{const x=tvGames.state;return !!x&&/^(cart|dad)-/.test(x.id)&&!x.busy},atari=()=>!!tvGames.state?.id.startsWith('cart-')
 window.tvKey=(k,d,again)=>{
  if(window.tvGames?.on){
   window.tvPlays?.(true);const x=tvGames.state
   // A cartridge has a Start switch, which the remote lacks too. So Back stops it first: then OK carries on, up starts a new game, and Back again leaves
   if(k==='back'){if(d&&!again){if(cartOn()&&!x.paused&&x.pause)tvGames.key('pause',true);else tvGames.close()}return}
   if(again)return
-  if(d&&k==='up'&&cartOn()&&x.paused){tvGames.key('a',true);tvGames.key('a',false);tvGames.key('b',true);setTimeout(()=>tvGames.key('b',false),150);return}
-  if(d)as[k]=k===spare()?'b':GAME[k];const g=as[k];if(!d)delete as[k];if(g)tvGames.key(g,d);return}
+  if(d&&k==='up'&&cartOn()&&atari()&&x.paused){tvGames.key('a',true);tvGames.key('a',false);tvGames.key('b',true);setTimeout(()=>tvGames.key('b',false),150);return}
+  if(d)as[k]=x?.six&&!x.paused?SNES[k]:k===spare()?'b':GAME[k];const g=as[k];if(!d)delete as[k];if(g)tvGames.key(g,d);return}
  if(!d)return
  const looks=$('looks');if(!looks.hidden){looks.hidden=true;return}
  if(steerTV.state){
@@ -45,14 +47,14 @@ const page=document.createElement('dialog');page.id='gamesBox';page.setAttribute
 const strip=document.createElement('div');strip.id='gameKeys';strip.hidden=true;document.body.append(strip)
 let mine=false,byRemote=false,was=false,drew='',dimT=0
 // Laid out like the Games page on the phone: Snowball Crush big at the top with Saturday Soccer beside it, then the shelves
-const SHELF={Cartridges:[],Classics:['bricks','train','paddles','rocks'],'Family photos':['match','slide']}
+const DAD='Dad’s games',SHELF={[DAD]:[],Cartridges:[],Classics:['bricks','train','paddles','rocks'],'Family photos':['match','slide']}
 function games(){
- const grid=$('gamesGrid'),list=tvGames.list,card=(g,big)=>{const b=document.createElement('button');b.type='button';b.innerHTML='<img alt="" src="games/art/c-'+(g.own?'cart-own':g.id)+'.webp"><strong></strong><small></small>';b.children[1].textContent=g.name;b.children[2].textContent=g.best!==undefined?'Best '+Number(g.best).toLocaleString()+(g.unit?' '+g.unit:''):g.how;b.setAttribute('aria-label',g.name+'. '+g.how)
+ const grid=$('gamesGrid'),list=tvGames.list,card=(g,big)=>{const b=document.createElement('button');b.type='button';b.innerHTML='<img alt=""'+(g.tint?' style="filter:hue-rotate('+Number(g.tint)+'deg)"':'')+' src="games/art/c-'+(g.art||(g.own?'cart-own':g.id))+'.webp"><strong></strong><small></small>';b.children[1].textContent=g.name;b.children[2].textContent=g.best!==undefined?'Best '+Number(g.best).toLocaleString()+(g.unit?' '+g.unit:''):g.how;b.setAttribute('aria-label',g.name+'. '+g.how)
   if(big){b.className=big;b.children[2].remove();if(big==='big'){b.children[1].remove();b.insertAdjacentHTML('beforeend','<span class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500 20 12 6 20.500z"/></svg>Play</span>')}}
   b.onclick=()=>{mine=byRemote=was=true;if(!powered&&!s.hidden)power(true);tvGames.open(g.id)};return b}
  const snow=list.find(g=>g.id==='snow'),soccer=snow&&list.find(g=>g.id==='soccer'),rest=list.filter(g=>g!==snow&&g!==soccer),named=Object.values(SHELF).flat(),out=[]
  if(snow){const top=document.createElement('div');top.id='gamesTop';top.append(card(snow,'big'));if(soccer)top.append(card(soccer,'side'));else top.style.gridTemplateColumns='1fr';out.push(top)}
- for(const [n,l] of [['Arcade',rest.filter(g=>!named.includes(g.id)&&!g.id.startsWith('cart-'))],...Object.entries(SHELF).map(([n,l])=>[n,rest.filter(g=>n==='Cartridges'?g.id.startsWith('cart-'):l.includes(g.id))])]){if(!l.length)continue;const h=document.createElement('h3');h.textContent=n;const r=document.createElement('div');r.className='grow';r.append(...l.map(g=>card(g)));out.push(h,r)}
+ for(const [n,l] of [['Arcade',rest.filter(g=>!named.includes(g.id)&&!/^(cart|dad)-/.test(g.id))],...Object.entries(SHELF).map(([n,l])=>[n,rest.filter(g=>n==='Cartridges'?g.id.startsWith('cart-'):n===DAD?g.id.startsWith('dad-'):l.includes(g.id))])]){if(!l.length)continue;const h=document.createElement('h3');h.textContent=n;const r=document.createElement('div');r.className='grow';r.append(...l.map(g=>card(g)));out.push(h,r)}
  grid.replaceChildren(...out);if(!page.open)page.showModal();page.scrollTop=0;steerTV.show()
 }
 key.onclick=games;$('gamesDone').onclick=()=>page.close()
@@ -60,11 +62,14 @@ window.tvPlays=x=>{byRemote=x};window.tvByRemote=()=>byRemote
 // What each button does right now, in the game's own words
 function hints(){
  const x=tvGames.state;if(!x||x.busy)return ''
- const k=x.keys||{},cart=x.id.startsWith('cart-'),sp=spare(),out=[],put=(b,t)=>out.push('<span><b>'+b+'</b>'+t+'</span>')
- if(cart&&x.paused){put('OK','Carry on');put('▲','New game');put('Back','Leave');return out.join('')}
+ const k=x.keys||{},cart=/^(cart|dad)-/.test(x.id),sp=spare(),out=[],put=(b,t)=>out.push('<span><b>'+b+'</b>'+t+'</span>')
+ if(cart&&x.paused){put('OK','Carry on');if(atari())put('▲','New game');put('Back','Leave');return out.join('')}
  const L=k.left&&sp!=='left',R=k.right,U=k.up&&sp!=='up',D=k.down&&sp!=='down',plain=k.left==='Left'&&k.right==='Right'
  if(L&&R&&U&&D)put('▲▼◀▶',x.cross||'Move');else{if(L&&R)plain?put('◀ ▶','Move'):(put('◀',k.left),put('▶',k.right));if(U&&D)put('▲ ▼',k.up==='Up'?'Move':k.up+' / '+k.down);else{if(U)put('▲',k.up);if(D)put('▼',k.down)}}
+ if(x.six){put('OK',k.b);put('CH +/−',k.y);put('▶❚❚',k.start);put('Back','Pause or leave');return out.join('')}
  if(k.a)put('OK',k.a.replace(/^Hold to (.)/,(m,c)=>c.toUpperCase())+(k.a.startsWith('Hold')?' (hold)':''))
+ // All four arrows are taken in these, so the channel buttons are the second button
+ if(k.b&&!sp&&x.id.startsWith('dad-'))put('CH +/−',k.b)
  if(k.b&&sp)put(sp==='down'?'▼':'▲',k.b)
  put('Back',cart?'Pause or leave':'Leave');return out.join('')
 }
