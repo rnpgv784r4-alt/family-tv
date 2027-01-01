@@ -1,8 +1,8 @@
-// Dad's games: Sega Master System and Super Nintendo. A little practice game made for this app comes along; real ones are files the owner adds from the phone.
+// Dad's games: Sega Master System and Super Nintendo. The games are files the owner adds from the phone.
 // Those are kept on this device only. They are never part of the app, and never go over the internet line
 window.dadGames=()=>{
 const here=new URL('games/',location.href.split(/[?#]/)[0].replace(/[^/]*$/,'')).href,BOX='family-tv-dad',at=id=>here+'dad/'+id
-const free=[{id:'dad-practice',name:'Ninja Practice',how:'Jump, and hit the dummy',sega:true,cart:here+'sega/practice.bin',art:'dad',a:'Jump',b:'Strike'}]
+const free=[]
 // What the two buttons do, for games where that was tried
 const KNOWN={'dac4f1dcb41193cb':{a:'Attack',b:'Jump'}}
 // The same for Super Nintendo games, by the title that is written in the game itself. Buttons that aren't named here show only their letter
@@ -12,8 +12,14 @@ const NAMES=[[/^SUPER MARIOWORLD/,'Super Mario World'],[/^SUPER MARIO KART/,'Sup
 const SIX=['a','b','x','y','l','r','start','select'],snesKeys=title=>{const m=BUTTONS.find(([r])=>r.test(title))?.[1]||{};return Object.fromEntries(SIX.map(k=>[k,m[k]||(k==='start'?'Start':k==='select'?'Select':k.toUpperCase())]))}
 // Cards without a picture of their own get different colors
 const tint=id=>parseInt(id.slice(0,4),16)%12*30
-let mine=[];const item=(id,name,kind,title)=>({id:'dad-my-'+id,name,how:'Your own game file',own:true,sega:true,cart:at(id),key:id,...(kind==='snes'?{snes:true,buttons:snesKeys(title||'')}:{}),...(/shinobi|ninja/i.test(name)?{art:'dad'}:{art:'cart-own',tint:tint(id)}),...(KNOWN[id]||{})}),sorted=()=>mine.sort((a,b)=>a.name.localeCompare(b.name))
-const ready=(async()=>{try{const c=await caches.open(BOX);for(const r of await c.keys()){const x=await c.match(r);mine.push(item(r.url.split('/').pop(),decodeURIComponent(x.headers.get('x-name')||'Game'),x.headers.get('x-kind'),decodeURIComponent(x.headers.get('x-title')||'')))}sorted()}catch{}})()
+let mine=[],worn=0;const item=(id,name,kind,title)=>({id:'dad-my-'+id,name,how:'Your own game file',own:true,sega:true,cart:at(id),key:id,...(kind==='snes'?{snes:true,buttons:snesKeys(title||'')}:{}),...(/shinobi|ninja/i.test(name)?{art:'dad'}:{art:'cart-own',tint:tint(id)}),...(KNOWN[id]||{})}),sorted=()=>mine.sort((a,b)=>a.name.localeCompare(b.name))
+const ready=(async()=>{try{const c=await caches.open(BOX);for(const r of await c.keys()){const x=await c.match(r);mine.push(item(r.url.split('/').pop(),decodeURIComponent(x.headers.get('x-name')||'Game'),x.headers.get('x-kind'),decodeURIComponent(x.headers.get('x-title')||'')))}sorted();for(const g of mine){const p=await (await caches.open(PICS)).match(picAt(g.key));if(p)wear(g,await p.blob())}}catch{}})()
+// A picture of the owner's own for a game's card. Like the game, it stays on this device
+const PICS='family-tv-dad-art',picAt=id=>here+'dad-art/'+id
+function wear(g,blob){if(g.pic)URL.revokeObjectURL(g.pic);g.pic=blob?URL.createObjectURL(blob):'';g.pv=blob?blob.size+'-'+(++worn):undefined}
+async function cover(id,b64){await ready;const g=mine.find(x=>x.id===id);if(!g)return 'That game isn’t here any more.';let b;try{b=Uint8Array.from(atob(String(b64)),c=>c.charCodeAt(0))}catch{return 'The picture didn’t arrive whole. Try again.'}
+ if(b[0]!==0xff||b[1]!==0xd8||b.length>6e5)return 'That picture can’t be used.';const blob=new Blob([b],{type:'image/jpeg'});try{await (await caches.open(PICS)).put(picAt(g.key),new Response(blob))}catch{return 'The TV couldn’t keep that picture. It may be full.'}wear(g,blob);return ''}
+async function coverOf(id){const g=mine.find(x=>x.id===id),r=g&&await (await caches.open(PICS)).match(picAt(g.key));if(!r)return '';let s='';for(const c of new Uint8Array(await r.arrayBuffer()))s+=String.fromCharCode(c);return btoa(s)}
 async function add(name,b64){
  await ready;let b;try{b=Uint8Array.from(atob(String(b64)),c=>c.charCodeAt(0))}catch{return 'That file didn’t arrive whole. Try again.'}
  const snes=/\.(sfc|smc)$/i.test(name);let title='';
@@ -24,7 +30,7 @@ async function add(name,b64){
  if(mine.some(x=>x.cart===at(id)))return '';try{await (await caches.open(BOX)).put(at(id),new Response(b,{headers:{'x-name':encodeURIComponent(n),'x-kind':snes?'snes':'sega','x-title':encodeURIComponent(title)}}))}catch{return 'The TV couldn’t keep that file. It may be full.'}
  mine.push(item(id,n,snes?'snes':'sega',title));sorted();return ''
 }
-async function remove(id){const x=mine.find(x=>x.id===id);if(!x)return;mine=mine.filter(y=>y!==x);await (await caches.open(BOX)).delete(x.cart);await (await caches.open(KEPT)).delete(saveAt(x.key))}
+async function remove(id){const x=mine.find(x=>x.id===id);if(!x)return;mine=mine.filter(y=>y!==x);await (await caches.open(BOX)).delete(x.cart);await (await caches.open(KEPT)).delete(saveAt(x.key));await (await caches.open(PICS)).delete(picAt(x.key));if(x.pic)URL.revokeObjectURL(x.pic)}
 // A Super Nintendo game says in its own header what it is called and which chips it needs
 function snesHead(b){
  if(b.length<32768||b.length>6291456||b.length%1024)return null;let best=null
@@ -48,5 +54,5 @@ async function open(o,stage,level){
 }
 const press=(k,on)=>sega?.press(k,on)
 addEventListener('pagehide',()=>keepSave())
-return {free,get mine(){return mine},ready,add,remove,open,shut,press,lift:()=>sega?.free(),steer(hx,hy){for(const [k,on] of [['left',hx<-.09],['right',hx>.09],['up',hy<-.09],['down',hy>.09]])if(sega&&on!==sega.held.includes(k))press(k,on)},pause:()=>sega?.pause(true),resume:()=>sega?.pause(false),get held(){return sega?.held||[]},get box(){return sega},get sound(){return sega?.sound||null}}
+return {free,get mine(){return mine},ready,add,remove,cover,coverOf,open,shut,press,lift:()=>sega?.free(),steer(hx,hy){for(const [k,on] of [['left',hx<-.09],['right',hx>.09],['up',hy<-.09],['down',hy>.09]])if(sega&&on!==sega.held.includes(k))press(k,on)},pause:()=>sega?.pause(true),resume:()=>sega?.pause(false),get held(){return sega?.held||[]},get box(){return sega},get sound(){return sega?.sound||null}}
 }

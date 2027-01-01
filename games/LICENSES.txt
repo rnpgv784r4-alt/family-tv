@@ -1,6 +1,6 @@
 snes/snes.wasm: see snes/LICENSE.txt; source: snes/source.zip.
 
-sega/jssms.js: jsSMS by Guillaume Marty, github.com/gmarty/jsSMS, GNU General Public License 3.0 or later. License: sega/LICENSE.txt. Source: sega/jssms-source.zip. Family TV runs it in a frame of its own; sega/player.js is under the same license. sega/practice.bin is an original little game made for this app (make-practice.py in the same zip).
+sega/jssms.js: jsSMS by Guillaume Marty, github.com/gmarty/jsSMS, GNU General Public License 3.0 or later. License: sega/LICENSE.txt. Source: sega/jssms-source.zip. Family TV runs it in a frame of its own; sega/player.js is under the same license.
 
 three.js r128, MIT License
 The MIT License

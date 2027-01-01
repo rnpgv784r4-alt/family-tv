@@ -202,7 +202,7 @@ function snowPress(k,on){
 // --- Cartridges, see games-deck_().js
 async function openCart(o){
  game=o;phase='load';stage.replaceChildren();say('Putting the cartridge in…',0)
- try{if(!await deck_().open(o,stage,level)||game!==o)return;phase='play';say('');if(!navigator.userActivation?.hasBeenActive&&!openCart.told&&!window.FamilyTVApp){openCart.told=true;say('Touch the TV screen once for sound',9000)}tell()}catch{if(game===o)fail(o.name+' didn’t start on this TV.')}
+ try{if(!await deck_().open(o,stage,level)||game!==o)return;phase='play';say('');if(!navigator.userActivation?.hasBeenActive&&!openCart.told&&!window.FamilyTVApp&&parent===window){openCart.told=true;say('Touch the TV screen once for sound',9000)}tell()}catch{if(game===o)fail(o.name+' didn’t start on this TV.')}
 }
 const cartPause=x=>{paused=x;held={};deck_().lift();x?deck_().pause():deck_().resume();say(x?'Paused':'',0);tell()}
 
@@ -259,7 +259,7 @@ room.addEventListener('pointerdown',showLeave,true);leave.onclick=e=>{e.stopProp
 let ear=()=>{};let told='';function tell(){const x=JSON.stringify(api.state);if(x!==told){told=x;ear()}}
 const api={band,two,get on(){return on()},get note(){return trouble},get level(){return level()},get sound(){if(game?.sega)return dad.sound;const w=game===SNOW?w_():null;return w?.tvAudio?{ctx:w.tvAudio,node:w.tvRaw}:game&&!w&&ac?{ctx:ac,node:raw}:null},open,close,key,pad,wake(){audio();try{w_()?.tvAudio?.resume()}catch{}},free:let_,set onchange(f){ear=f},
  carts,dad,addGame:(name,b)=>(/\.(sms|sfc|smc)$/i.test(name)?dad:carts).add(name,b),removeGame:id=>(String(id).startsWith('dad-')?dad:carts).remove(id),
- get list(){return every().map(x=>({id:x.id,name:x.name,how:x.how,best:best[x.id],unit:x.unit,...(x.own?{own:1}:{}),...(x.art?{art:x.art}:{}),...(x.tint?{tint:x.tint}:{})}))},
+ get list(){return every().map(x=>({id:x.id,name:x.name,how:x.how,best:best[x.id],unit:x.unit,...(x.own?{own:1}:{}),...(x.art?{art:x.art}:{}),...(x.tint?{tint:x.tint}:{}),...(x.pv?{pv:x.pv}:{})}))},
  get state(){return game?{id:game.id,name:game.name,...(game.snes?{six:1}:{}),...(game.cart?{old:1}:{}),busy:phase==='load',keys:keys(),pad:padNow(),cross:game.cross||(game===SNOW?'Steer':''),pause:canPause(),paused:game===SNOW?snowNow()?.state==='pause':paused}:null},
  // For the tests
  get peek(){return {game,phase,score,paused,held:{...held},snow:snowNow(),W,carts,dad,band}}}
