@@ -19,7 +19,7 @@ async function glide(o){
 }
 let glideT
 async function deep(files,on){const l=files.map(find).filter(f=>f&&photoFile(f));for(const f of l)if(on)f.deep=true;else delete f.deep;if(l.includes(now())&&powered)load();await store([...new Set(l.map(f=>homeOf(null,f)))]);return {ok:stored&&l.length>0}}
-function recent(h){h=Math.max(1,Math.min(24*60,Math.round(h)||24));let c=list.find(c=>c.recent);if(c){if(c.recent!==h){c.recent=h;store(c)}}else{if(!list.some(c=>!c.files||c.files.length))return null;const scene=current();c=makeRecent({recent:h});list=[...list,c];if(scene)at=list.length+scenes.indexOf(scene);store(c)}return c}
+function recent(h){h=Math.max(1,Math.min(24*60,Math.round(h)||24));let c=list.find(c=>c.recent>0);if(c){if(c.recent!==h){c.recent=h;store(c)}}else{if(!list.some(c=>!c.files||c.files.length))return null;const scene=current();c=makeRecent({recent:h});list=[...list,c];if(scene)at=list.length+scenes.indexOf(scene);store(c)}return c}
 const demo=()=>({t:'demo',...demoTV.settings,parts:demoTV.parts,suggest:suggest()})
 let skip=0
 // A few videos and photos that aren't in the demo yet, one from each album in turn
@@ -35,6 +35,7 @@ function where(){
 window.extrasTV={now,where,recent,
  hear(o,line,tell){
   const back=(p,x)=>{Promise.resolve(p).catch(()=>({ok:false})).then(r=>{tell();line.say({...x,...r})});return true}
+  if(o.t==='fav')return back(favTV.heart([].concat(o.files||[]).map(find),!!o.on),{t:'faved',files:o.files||[],on:!!o.on})
   if(o.t==='add')return back(add(o.now?now():find(o.f),o.to==='demo'?'demo':'loops').then(async r=>{if(o.page)setTimeout(()=>line.say(demo()),0);return r}),{t:'added',to:o.to})
   if(o.t==='drop')return back(drop(list.find(c=>c[o.from])?.files.find(f=>id(f)===o.f),o.from==='demo'?'demo':'loops').then(r=>{if(o.page)setTimeout(()=>line.say(demo()),0);return r}),{t:'dropped',from:o.from})
   if(o.t==='glide'){glide(o).then(r=>{tell();line.say({t:'glided',ok:!!r.ok})}).catch(()=>{});tell();return true}

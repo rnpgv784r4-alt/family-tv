@@ -5,6 +5,9 @@ const KEY='family-tv-mates',NOTED='family-tv-noted',{dial,open,take,tune,put,goo
 let played=null,mates=[],noted=null,early=true,count=-1,calls=0,line=null,now=null,run=0,ringAt=0,next=Date.now()+GAP.start;const ring=new Set()
 try{mates=(JSON.parse(localStorage.getItem(KEY))||[]).filter(good)}catch{}
 try{noted=new Map(Object.entries(JSON.parse(localStorage.getItem(NOTED))))}catch{}
+// A video needs the drive and the line to itself, so nothing is copied while one plays. It goes on with the next photo, and after half an hour of nothing but videos anyway
+const film=()=>!s.hidden&&powered&&!v.hidden&&!v.paused&&!document.hidden;let filmSince=0;setInterval(()=>{if(!film()){if(filmSince&&Date.now()-(filmSince.end||=Date.now())>15e3)filmSince=0}else if(!filmSince)filmSince={at:Date.now()};else filmSince.end=0},1000)
+const calm=async off=>{while(film()&&!(filmSince&&Date.now()-filmSince.at>18e5)&&!off())await new Promise(r=>setTimeout(r,500))}
 const first=!noted;noted||=new Map()
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(mates))}catch{}},keepNoted=()=>{try{localStorage.setItem(NOTED,JSON.stringify(Object.fromEntries(noted)))}catch{}}
 const hash=t=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(36)}
@@ -18,7 +21,7 @@ async function bytes(l,ask,is){l.say(ask);const parts=[];let h=null,n=0,t=0;for(
 async function play(l,off){
  let got=0,bad=0;l.say({t:'mate-games'});const a=await l.next('mate-games');if(!Array.isArray(a.l)||!window.tvGames)return [0,0];await tvGames.dad.ready
  for(const g of a.l.slice(0,300)){if(off())return [got,bad];const id=String(g.id);if(tvGames.gone.includes(id))continue
-  while(tvGames.on&&!off())await new Promise(r=>setTimeout(r,2000))
+  while(tvGames.on&&!off())await new Promise(r=>setTimeout(r,2000));await calm(off)
   if(!tvGames.ownIds.includes(id)){const x=await bytes(l,{t:'cart',give:id},x=>x.give===id);if(!x||!await tvGames.put(id,x.h,x.u).catch(()=>false)){bad++;continue}got++}
   const mine=games().find(x=>x.id===id);if(mine&&g.w>mine.w){const x=await bytes(l,{t:'cart',art:id},x=>x.art===id);if(!x){bad++;continue}let s='';for(let i=0;i<x.u.length;i+=8192)s+=String.fromCharCode(...x.u.subarray(i,i+8192));if(await tvGames.dad.cover(id,btoa(s),g.pl,g.w))bad++;else got++}}
  tvGames.onmates?.();return [got,bad]}
@@ -40,6 +43,7 @@ async function round(m){
  const mine=++run,off=()=>mine!==run||!mates.includes(m);let got_=0,missed=0;const quit=(why,wait)=>{m.why=why;m.next=Date.now()+wait}
  try{
   const l=line=await hello(m);if(off())return;l.say({t:'mate-ask',id:me().id});const a=await l.next('mate-ask');if(off())return
+  if(a.film&&!m.waited){/* The other one is showing a video */m.waited=1;return quit('',6e4)}m.waited=0
   if(!a.on){mates=mates.filter(x=>x!==m);keep();return}
   if(a.name)m.name=String(a.name).slice(0,40)
   if(a.sig!==m.sig){
@@ -53,13 +57,13 @@ async function round(m){
    for(const [k,ab,items] of want){
     let fresh=[],big=0;const save=async()=>{if(!fresh.length)return true;const l3=fresh;fresh=[];big=0;if(!await put(k,ab,l3,{c:home(m.id,k,ab),from:ab.from||'tv:'+m.id.slice(-10)+':'+k}))return false;for(const f of l3)noted.set(idOf(f.name,f.size),Date.now());keepNoted();got_+=l3.length;return true}
     for(const x of items){
-     const f=await take(l,k,x);if(off())return save();now.n++;if(!f){missed++;continue}
+     await calm(off);if(off())return save();const f=await take(l,k,x);if(off())return save();now.n++;if(!f){missed++;continue}
      const {name,type,light,lightRate,...e}=x.m;for(const q in e)if(e[q]!==undefined&&e[q]!==null)f[q]=e[q];if(x.geo)placesTV.set(f,x.geo);fresh.push(f);big+=f.size
      if((fresh.length>=25||big>15e7)&&!await save())return quit('full',36e5)
     }
     if(!await save())return quit('full',36e5)
    }
-   for(const x of bring){if(!await tune(l,x)){missed++;continue}if(off())return;now.n++;noted.set(songId(x.key),Date.now());keepNoted();got_++}
+   for(const x of bring){await calm(off);if(off())return;if(!await tune(l,x)){missed++;continue}if(off())return;now.n++;noted.set(songId(x.key),Date.now());keepNoted();got_++}
    const [g1,g2]=await play(l,off);if(off())return;got_+=g1;missed+=g2
    if(!missed)m.sig=a.sig
   }
@@ -76,7 +80,7 @@ async function tick(){
  if(ringAt&&t>ringAt){ringAt=0;for(const m of mates)ring.add(m.id)}
  working=true;try{
   for(const id of [...ring]){ring.delete(id);const m=mates.find(m=>m.id===id);if(m)await call(m)}
-  if(t>next&&!copyHere.busy){const m=mates.find(m=>!(m.next>Date.now()));if(m)await round(m)}
+  if(t>next&&!copyHere.busy&&!film()){const m=mates.find(m=>!(m.next>Date.now()));if(m)await round(m)}
  }finally{working=false}
 }
 Promise.all([remembered,window.tvGames?.dad.ready,window.tvGames?.carts.ready]).then(()=>{setTimeout(()=>early=false,6e4);setInterval(tick,GAP.tick||3000);look()})
@@ -94,7 +98,7 @@ window.matesTV={get busy(){return !!now},ids,
    else{const m=drop(o.id);if(m)dial(m,'canMate').then(l2=>{l2.say({t:'mate-bye',id:me().id});setTimeout(()=>l2.end(),800)}).catch(()=>{})}}
   if(o.t==='mate-hi'){if(good(o)&&o.id!==me()?.id){look();early=false;const m=mates.find(m=>m.id===o.id);if(m){m.key=o.key;m.told=true}else if(mates.length<8)mates.push({id:o.id,key:o.key,name:String(o.name||'').slice(0,40),since:Math.min(Date.now(),+o.since||Date.now()),told:true,next:0});keep()}l.say({t:'mate-hi'})}
   if(o.t==='mate-bye')drop(o.id)
-  if(o.t==='mate-ask')l.say({t:'mate-ask',on:mates.some(m=>m.id===o.id),name:myName(),sig:hash(ids().sort().join()+JSON.stringify(games()))})
+  if(o.t==='mate-ask')l.say({t:'mate-ask',film:film(),on:mates.some(m=>m.id===o.id),name:myName(),sig:hash(ids().sort().join()+JSON.stringify(games()))})
   if(o.t==='mate-games')l.say({t:'mate-games',l:games()})
   if(o.t==='mate-ring'){const m=mates.find(m=>m.id===o.id);if(m){m.next=0;next=0}l.say({t:'mate-ring'})}
   return true

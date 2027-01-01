@@ -33,7 +33,7 @@ async function thumb(f){
 const picDB=()=>new Promise((ok,no)=>{const q=indexedDB.open('family-tv-thumbs',1);q.onupgradeneeded=()=>q.result.createObjectStore('pics');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})
 async function kept(k){try{const d=await picDB();try{return await new Promise(ok=>{const q=d.transaction('pics').objectStore('pics').get(k);q.onsuccess=()=>ok(q.result||'');q.onerror=()=>ok('')})}finally{d.close()}}catch{return ''}}
 async function keepPic(k,x){try{const d=await picDB();const t=d.transaction('pics','readwrite');t.objectStore('pics').put(x,k);t.oncomplete=t.onabort=()=>d.close()}catch{}}
-const copyOf=f=>{const c=new File([f],f.name,{type:f.type});if(f.fix)c.fix={...f.fix};if(f.cut)c.cut={...f.cut};if(f.zoom)c.zoom=f.zoom.map(p=>({...p}));if(f.glide)c.glide={...f.glide};if(f.soft)c.soft=true;if(f.fine)c.fine=true;if(f.hushed)c.hushed=true;if(f.snd)c.snd={...f.snd};if(f.deep)c.deep=true;if(f.mood)c.mood=f.mood;if(f.light){c.light=f.light;c.lightRate=f.lightRate}c.added=f.added;return c}
+const copyOf=f=>{const c=new File([f],f.name,{type:f.type});if(f.fix)c.fix={...f.fix};if(f.cut)c.cut={...f.cut};if(f.zoom)c.zoom=f.zoom.map(p=>({...p}));if(f.glide)c.glide={...f.glide};if(f.soft)c.soft=true;if(f.fine)c.fine=true;if(f.hushed)c.hushed=true;if(f.fav)c.fav=true;if(f.snd)c.snd={...f.snd};if(f.deep)c.deep=true;if(f.mood)c.mood=f.mood;if(f.light){c.light=f.light;c.lightRate=f.lightRate}c.added=f.added;return c}
 // Puts the picture and the counters right after files came or went
 function settle(scene,playing,cur,file){
  if(scene)at=list.length+scenes.indexOf(scene);else{const i=list.indexOf(cur);at=i>=0?i:Math.min(at,list.length+scenes.length-1)}
@@ -166,7 +166,7 @@ window.albumTV={/* A saved twin takes over the number and the small picture */he
  // Returns true when the message was one of ours
  hear(o,line,tell){
   const find=id=>{for(const c of list){const f=c.files?c.files.find(f=>idOf(f)===id):idOf(c)===id?c:null;if(f)return f}}
-  if(o.t==='album'){const turn=++wantAlbum;queue(async()=>{if(turn!==wantAlbum)return;const l=filesIn(o.id),items=[];for(const f of l.slice(o.at,o.at+4))items.push({f:idOf(f),name:f.name,movie:movieFile(f),cut:f.cut||null,hushed:!!f.hushed,snd:f.snd||null,deep:!!f.deep,pic:await thumb(f)});line.say({t:'album',id:o.id,at:o.at,total:l.length,items})});return true}
+  if(o.t==='album'){const turn=++wantAlbum;queue(async()=>{if(turn!==wantAlbum)return;const l=filesIn(o.id),items=[];for(const f of l.slice(o.at,o.at+4))items.push({f:idOf(f),name:f.name,movie:movieFile(f),cut:f.cut||null,hushed:!!f.hushed,snd:f.snd||null,deep:!!f.deep,fav:!!f.fav,pic:await thumb(f)});line.say({t:'album',id:o.id,at:o.at,total:l.length,items})});return true}
   if(o.t==='album-done'){wantAlbum++;wantFrame++;wantSpots++;queue(closeFilm);return true}
   if(o.t==='film'){const f=find(o.f),turn=++wantFrame;queue(async()=>{if(turn!==wantFrame)return;if(!f||!(await openFilm(f)).good)return line.say({t:'film',f:o.f,bad:true});line.say({t:'film',f:o.f,len:film.el.duration,cut:f.cut||null})});return true}
   if(o.t==='frame'){const f=find(o.f),turn=++wantFrame;queue(async()=>{if(f&&turn===wantFrame)line.say({t:'frame',f:o.f,at:o.at,pic:await still(f,o.at,420,false)})});return true}
@@ -202,6 +202,6 @@ window.albumTV={/* A saved twin takes over the number and the small picture */he
   if(o.t==='zoom'){zoom(find(o.f),o.points,o.soft,o.fine).catch(()=>({ok:false})).then(r=>line.say({t:'zoomed',f:o.f,...r}));return true}
   if(o.t==='shift'){shift({...o,files:[].concat(o.files||[])}).catch(()=>({ok:false})).then(r=>{tell?.();line.say({t:'shifted',...r})});return true}
   if(o.t==='cut'){cut(o).catch(()=>({ok:false})).then(r=>line.say({t:'cut',f:o.f,...r}));return true}
-  if(o.t==='show-file'){const has=c=>c.files?c.files.some(f=>idOf(f)===o.f):idOf(c)===o.f,i=o.recent?list.findIndex(c=>c.recent):list.findIndex(c=>!c.recent&&has(c));if(i>=0){const c=list[i];if(c.demo){if(!powered)power(true);if(s.hidden)startChannel(i);demoTV.start(c.files.find(f=>idOf(f)===o.f));return true}if(c.files){place.set(c,c.files.findIndex(f=>idOf(f)===o.f));if(c.loops)loopTo(c,c.files[place.get(c)]);shown.get(c)?.clear()}if(!powered)power(true);s.hidden?startChannel(i):show(i)}return true}
+  if(o.t==='show-file'){const has=c=>c.files?c.files.some(f=>idOf(f)===o.f):idOf(c)===o.f,i=o.recent?list.findIndex(c=>o.in?idOf(c)===o.in&&c.recent:c.recent>0):list.findIndex(c=>!c.recent&&has(c));if(i>=0){const c=list[i];if(c.demo){if(!powered)power(true);if(s.hidden)startChannel(i);demoTV.start(c.files.find(f=>idOf(f)===o.f));return true}if(c.files){place.set(c,c.files.findIndex(f=>idOf(f)===o.f));if(c.loops)loopTo(c,c.files[place.get(c)]);shown.get(c)?.clear()}if(!powered)power(true);s.hidden?startChannel(i):show(i)}return true}
  }}
 })()

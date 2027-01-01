@@ -3,7 +3,7 @@
 const KEY='family-tv-smooth-1',LONG=1280,SHORT=720,key=f=>f.name+'|'+f.size+(f.light?'|L'+(f.lightRate||0):'')
 let notes={};try{notes=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
 let t;const keep=()=>{clearTimeout(t);t=setTimeout(()=>{const k=Object.keys(notes);for(const x of k.slice(0,Math.max(0,k.length-800)))delete notes[x];try{localStorage.setItem(KEY,JSON.stringify(notes))}catch{}},1500)}
-let v,all=()=>[],ready=()=>{},now=null,base=null,worker=null,job=null,n=0
+let last=null,worst=null,v,all=()=>[],ready=()=>{},now=null,base=null,worker=null,job=null,n=0
 const able=()=>location.protocol!=='file:'&&!!window.Worker&&'VideoEncoder'in window&&'VideoDecoder'in window
 const note=f=>notes[key(f)]||{}
 function count(){
@@ -11,7 +11,7 @@ function count(){
  const q=v.getVideoPlaybackQuality(),x={t:q.totalVideoFrames,d:q.droppedVideoFrames,at:performance.now()};if(!base||x.t<base.t){base=x;return}
  // The first moments and the moment it starts over always skip a little, so those don't count
  const dt=x.t-base.t,dd=x.d-base.d,secs=(x.at-base.at)/1000;base=x;if(v.currentTime<2.5||secs>4)return
- const k=key(now),o=notes[k]||={};o.W=v.videoWidth;o.H=v.videoHeight;o.seen=(o.seen||0)+dt;o.lost=(o.lost||0)+dd;o.secs=+((o.secs||0)+secs).toFixed(1);if(o.seen>4000){o.seen/=2;o.lost/=2;o.secs/=2}keep()
+ const k=key(now),o=notes[k]||={};/* What really reached the screen, for the phone's Settings, About and updates */last={name:now.name,fps:Math.max(0,Math.round((dt-dd)/secs)),of:Math.round(dt/secs),W:v.videoWidth,H:v.videoHeight,mb:Math.round(now.size/1e6),secs:Math.round(v.duration)||0,light:!!now.light,tint:getComputedStyle(v).filter!=='none',glass:!!$('glass')?.isConnected,copying:!!window.matesTV?.busy||!!window.copyHere?.busy};worst=!worst||worst.name!==last.name||last.fps/last.of<worst.fps/worst.of?last:worst;o.W=v.videoWidth;o.H=v.videoHeight;o.seen=(o.seen||0)+dt;o.lost=(o.lost||0)+dd;o.secs=+((o.secs||0)+secs).toFixed(1);if(o.seen>4000){o.seen/=2;o.lost/=2;o.secs/=2}keep()
 }
 const skips=o=>o.secs>=5&&o.seen?o.lost/o.seen:null
 const big=o=>o.W*o.H>1920*1088*1.05
@@ -31,7 +31,7 @@ setInterval(()=>{count();
  // Making a copy uses the same chip as playing a video, so it waits for photos, a living picture, the menu or picture off. A game needs the whole machine, so it waits then too
  if(job&&!job.mine&&playing()){job.stopped=true;job=null;worker?.terminate();worker=null;return}
  if(!job&&!playing()&&able()){const f=all().find(f=>need(f));if(f)make(f,need(f).fps,false)}},2000)
-window.smoothTV={start(video,files,done){v=video;all=files;ready=done},play(f){now=f;base=null;if(f&&job&&!job.mine){job.stopped=true;job=null;worker?.terminate();worker=null}},drop(){if(job){job.stopped=true;job=null;worker?.terminate();worker=null}},source:f=>f.light||f,
+window.smoothTV={get facts(){const x=worst;return x?x.fps+' of '+x.of+' pictures a second, '+x.W+' x '+x.H+(x.secs?', '+(x.mb*8/x.secs).toFixed(0)+' Mbit':'')+(x.light?', lighter copy':'')+(x.tint?', colors changed':'')+(x.glass?', crisper':'')+(x.copying?', while copying':''):undefined},start(video,files,done){v=video;all=files;ready=done},play(f){now=f;base=null;if(f&&job&&!job.mine){job.stopped=true;job=null;worker?.terminate();worker=null}},drop(){if(job){job.stopped=true;job=null;worker?.terminate();worker=null}},source:f=>f.light||f,
  ask(f){const x=need(f)||(!f.light?{fps:0}:!f.lightRate?{fps:30}:null);if(!x)return false;delete (notes[key(f)]||={}).bad;return make(f,x.fps,true)},
  back(f){delete f.light;delete f.lightRate;(notes[key(f)]||={}).bad='kept'},
  get busy(){return !!job},need,note,

@@ -8,6 +8,7 @@ const SNES={...GAME,ok:'b',b:'a',next:'y',prev:'y',play:'start'}
 // A TV remote has no B button. While a game has a use for B, the up or down arrow it isn't using stands in for it; the channel buttons are B too
 const spare=()=>{const k=tvGames.state?.keys||{};return k.b?!k.down?'down':!k.up?'up':'':''},as={}
 const cartOn=()=>{const x=tvGames.state;return !!x&&/^(cart|dad)-/.test(x.id)&&!x.busy},atari=()=>!!tvGames.state?.id.startsWith('cart-')
+let held7=false
 window.tvKey=(k,d,again)=>{
  if(window.tvPadSet?.on){if(d&&!again)tvPadSet.key(k);return}
  if(d&&!again&&(k==='ok'||k==='b')&&window.tvPadOld&&window.tvPadNames?.length)window.tvPadTap?.(k==='ok'?0:1)
@@ -22,6 +23,9 @@ window.tvKey=(k,d,again)=>{
   // In the first TV app the controller's two main buttons arrive here as well, so what was chosen for them counts
   const own=d&&(k==='ok'||k==='b')&&window.tvPadOld&&window.tvPadNames?.length&&!x?.paused?padMaps.of(x?.id,!!x?.six,x?.keys)[k==='ok'?0:1]:''
   if(d)as[k]=own||(x?.six&&!x.paused?SNES[k]:k===spare()?'b':GAME[k]);const g=as[k];if(!d)delete as[k];if(g)tvGames.key(g,d);return}
+ // Holding OK on a picture gives it a heart. The first press had stopped it, so it goes on
+ if(k==='ok'&&!again)held7=false
+ if(d&&again&&k==='ok'&&!steerTV.state&&!s.hidden&&powered&&!isScene()){if(!held7){held7=true;$('pause').onclick();favTV.now()}return}
  if(!d)return
  const looks=$('looks');if(!looks.hidden){looks.hidden=true;return}
  if(steerTV.state){
@@ -39,11 +43,11 @@ window.tvKey=(k,d,again)=>{
 window.tvBusy=()=>!!window.copyHere?.awake||!!window.matesTV?.busy||!s.hidden&&powered||!!window.tvGames?.on||!!window.phoneBusy?.()
 // Put away on purpose, so it doesn't count as a crash
 window.tvAway=()=>{try{localStorage.setItem('family-tv-bye',Date.now())}catch{}}
-// The screen saver starts with the pictures, without sound. The phone can switch the sound on
-if(saver)Promise.resolve(remembered).then(()=>setTimeout(()=>{if(s.hidden)startChannel(Math.max(0,Math.min(at,list.length+scenes.length-1)));if(!v.muted)$('mute').onclick()},300))
+// The screen saver starts with the pictures and their sound, unless that is switched off in Settings
+if(saver)Promise.resolve(remembered).then(()=>setTimeout(()=>{if(!window.saverTV?.go()&&s.hidden)startChannel(Math.max(0,Math.min(at,list.length+scenes.length-1)));if(!window.saverTV?.sound!==v.muted){if(v.muted)v.muted=false,musicTV.mute(false);else $('mute').onclick()}},300))
 if(!app)return
 document.documentElement.classList.add('tvapp')
-const box=document.createElement('div');box.innerHTML='<h3>Screen saver</h3><p class="small">Family TV can start by itself when this television is left alone, without sound.</p><button type="button" id="saverGo"></button><p class="small" id="saverNote" role="status"></p>';$('panel-settings').insertBefore(box,$('panel-settings').querySelector('h3'))
+const box=document.createElement('div');box.innerHTML='<h3>Screen saver</h3><p class="small">Family TV can start by itself when this television is left alone.</p><button type="button" id="saverGo"></button><p class="small" id="saverNote" role="status"></p>';$('panel-settings').insertBefore(box,$('panel-settings').querySelector('h3'))
 const paint=()=>{const [on,busy,...n]=app.saver().split('|');$('saverGo').textContent=on==='on'?'Use the TV’s own screen saver again':'Make Family TV the screen saver';$('saverGo').disabled=!!busy;$('saverNote').textContent=n.join('|')||(on==='on'?'Family TV is the screen saver.':'')}
 $('saverGo').onclick=()=>{app.setSaver(!app.saver().startsWith('on'));paint()};setInterval(()=>{if(!$('panel-settings').hidden&&$('home-panel').open)paint()},700);paint()
 // Games without a phone: a Games button on the main menu, a page of games, and a line that says what the remote's buttons do right now

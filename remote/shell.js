@@ -27,16 +27,24 @@ function covers(){
  if(asked)return;for(const e of document.querySelectorAll('[data-cover]')){const id=+e.dataset.cover,p=have.get(id);if(p){if(!e.style.backgroundImage)e.style.backgroundImage='url("'+p+'")'}else if(p===undefined&&on&&state?.canShow&&e.offsetParent){asked=id;link.send({t:'cover',id});askT=setTimeout(()=>{have.set(asked,'');asked=null;covers()},15000);return}}
 }
 // --- Channel guide
-let drawn=''
+let drawn='',favT=0,saverT=0
+// The heart of what's on the TV, and the albums for the television's screen saver
+$('favNow').onclick=()=>{jog.tick();favT=Date.now();const on=$('favNow').getAttribute('aria-pressed')!=='true';$('favNow').setAttribute('aria-pressed',String(on));link.do('fav')}
+function hearts(){const f=state?.fav;$('favNow').hidden=!on||f===undefined;if(Date.now()-favT>1500)$('favNow').setAttribute('aria-pressed',String(!!f))
+ const q=on?state?.saver:null;$('setSaver').hidden=!q;if(!q||Date.now()-saverT<1500)return;const box=$('saverList'),x=JSON.stringify(q);if(box.dataset.key===x)return;box.dataset.key=x;$('saverSound').checked=q.sound
+ $('sumSaver').textContent=q.pick.length>1?q.pick.length+' albums':q.pick.length?q.all.find(c=>c.id===q.pick[0])?.name||'':'Last watched';$('saverSaid').textContent='Tick one album, or several to mix them. With none ticked it shows the last album you watched.'
+ box.replaceChildren(...q.all.map(c=>{const l=document.createElement('label'),i=document.createElement('input'),t=document.createElement('span');l.className='switch';i.type='checkbox';i.dataset.saver=c.id;i.checked=q.pick.includes(c.id);t.textContent=(c.id==='fav'?'♥ ':'')+c.name+(c.n?' ('+c.n+')':' (empty)');i.onchange=()=>{jog.tick();saverT=Date.now();const p=[...box.querySelectorAll('input')].filter(i=>i.checked).map(i=>i.dataset.saver);link.do('saver',p);box.dataset.key='';$('sumSaver').textContent=p.length?p.length>1?p.length+' albums':'1 album':'Last watched'};l.append(i,t);return l}))}
+$('saverSound').onchange=()=>{jog.tick();saverT=Date.now();$('saverList').dataset.key='';link.do('saverSound',$('saverSound').checked)}
 function guide(){
+ hearts()
  const l=state?.channels||[],key=JSON.stringify(l);if(key!==drawn){
   drawn=key;const rows=l.map((c,i)=>{
    const r=document.createElement('div'),b=document.createElement('button'),n=document.createElement('span'),p=document.createElement('span'),t=document.createElement('span'),s=document.createElement('strong'),k=document.createElement('small'),lamp=document.createElement('i');r.className='chan';b.type='button';b.className='tune';n.className='num';n.textContent=String(i+1).padStart(2,'0');p.className='pic';s.textContent=c.name
    if(c.kind==='scene')p.style.backgroundImage='url("'+art(c.id)+'")';else p.dataset.cover=c.id
-   k.textContent=c.kind==='scene'?'Living picture':c.album?link.files(c.count):c.kind==='video'?'Video':'Photo';t.className='what';t.append(s,k);lamp.className='on';b.append(n,p,t,lamp);b.onclick=()=>{jog.tick();link.do('channel',i)};r.append(b)
+   k.textContent=c.kind==='scene'?'Living picture':c.album?link.files(c.count):c.kind==='video'?'Video':'Photo';t.className='what';t.append(s,k);lamp.className='on';b.append(n,p,t,lamp);b.onclick=()=>{jog.tick();link.do('channel',i)};if(c.recent==='fav')r.dataset.fav=1;r.append(b)
    if(c.album){const m=document.createElement('button');m.type='button';m.className='more';m.setAttribute('aria-label','Customize '+c.name);m.innerHTML='<svg class="icon"><use href="#i-dots"/></svg>';m.onclick=()=>customize(i);r.append(m)}
    return r})
-  $('channels').replaceChildren(...rows.filter((_,i)=>l[i].kind!=='scene'&&!l[i].loops&&!l[i].demo&&!l[i].recent));$('ambient').replaceChildren(...rows.filter((_,i)=>l[i].kind==='scene'));$('ambientRule').hidden=!$('ambient').children.length
+  $('channels').replaceChildren(...rows.filter((_,i)=>l[i].kind!=='scene'&&!l[i].loops&&!l[i].demo&&!(l[i].recent>0)).sort((a,b)=>(b.dataset.fav||0)-(a.dataset.fav||0)));$('ambient').replaceChildren(...rows.filter((_,i)=>l[i].kind==='scene'));$('ambientRule').hidden=!$('ambient').children.length
   if(!$('channels').children.length)$('channels').innerHTML='<p class="help">No albums on the TV yet. Add photos in Library.</p>'
  }
  strip(l,'loops','loop','Loop ',state?.canLoop,'They play one after another, over and over. Tap one to start there. Uncheck the ones to skip.','Pick a video in any album, tap Copy or Move, and choose Loops. They play one after another, over and over.')
@@ -62,10 +70,10 @@ const BACK=[1,2,3,4,6,8,12,18,24,36,48,72,120,168,336,720],spell=h=>h===1?'hour'
 const askRecent=play=>link.send({t:'recent',hours:BACK[$('recentHours').value],play:!!play})
 $('recentHours').oninput=()=>{recentT=Date.now();$('recentSaid').textContent=spell(BACK[$('recentHours').value]);$('recentHours').style.setProperty('--fill',$('recentHours').value/15*100+'%');clearTimeout(recentWait);recentWait=setTimeout(()=>askRecent(false),150)}
 $('recentGo').onclick=()=>{jog.tick();askRecent(true)}
-$('recentSee').onclick=()=>{const c=state?.channels.find(c=>c.recent);if(c)phoneAlbums.show(c.id);else{seeSoon=Date.now();askRecent(false)}}
+$('recentSee').onclick=()=>{const c=state?.channels.find(c=>c.recent>0);if(c)phoneAlbums.show(c.id);else{seeSoon=Date.now();askRecent(false)}}
 let seeSoon=0
 function recents(l){
- const can=!!state?.canMore,at=l.findIndex(c=>c.recent),c=l[at];$('recentRule').hidden=$('recentBox').hidden=!can;if(!can)return
+ const can=!!state?.canMore,at=l.findIndex(c=>c.recent>0),c=l[at];$('recentRule').hidden=$('recentBox').hidden=!can;if(!can)return
  if(c&&Date.now()-recentT>1500){let i=BACK.findIndex(h=>h>=c.recent);if(i<0)i=15;$('recentHours').value=i}$('recentHours').style.setProperty('--fill',$('recentHours').value/15*100+'%');$('recentSaid').textContent=spell(BACK[$('recentHours').value])
  $('recentNum').textContent=c?'CH '+String(at+1).padStart(2,'0'):'';$('recentNote').textContent=!c?'':c.found?link.files(c.found)+'.':'Nothing new in that time, so it shows the newest '+c.count+'.'
  for(const k of ['recentHours','recentGo','recentSee'])$(k).disabled=!on;$('recentGo').classList.toggle('lit',!!c&&at===state.at);if(c&&seeSoon&&Date.now()-seeSoon<4000){seeSoon=0;phoneAlbums.show(c.id)}
