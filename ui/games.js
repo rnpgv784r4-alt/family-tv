@@ -215,8 +215,8 @@ const cartPause=x=>{paused=x;held={};deck_().lift();x?deck_().pause():deck_().re
 let back=null,used=0,lock=null,idleT=0
 const on=()=>!!game
 async function awakeNow(){try{if(on()&&!lock&&!document.hidden){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null;setTimeout(awakeNow,1800)})}}catch{lock=null}}
-function open(id){
- const o=every().find(x=>x.id===id);if(!o)return;if(game)shut();else{back=s.hidden?null:{at,nap};if(!s.hidden)$('exit').onclick()}
+function open(id,again=false){
+ const o=every().find(x=>x.id===id);/* Asked for before the owner's own games were read: then a moment later */if(!o){if(!again&&/^(dad|cart)-my-/.test(id))Promise.all([dad.read(),carts.read()]).then(()=>{if(!game)open(id,true)});return}if(game)shut();else{back=s.hidden?null:{at,nap};if(!s.hidden)$('exit').onclick()}
  for(const d of document.querySelectorAll('dialog[open]'))d.close();window.steerTV?.hide?.();held={};paused=false;score=0;used=Date.now();room.hidden=false;leave.hidden=true;say('')
  o===SNOW?openSnow():o.cart?openCart(o):openOwn(o);awakeNow();clearInterval(idleT);idleT=setInterval(()=>{if(Date.now()-used>6e5)close()},5000);tell()
 }
@@ -262,7 +262,9 @@ addEventListener('keyup',e=>{const k={ArrowLeft:'left',ArrowRight:'right',ArrowU
 let leaveT;const showLeave=()=>{used=Date.now();leave.hidden=false;clearTimeout(leaveT);leaveT=setTimeout(()=>leave.hidden=true,5000)}
 room.addEventListener('pointerdown',showLeave,true);leave.onclick=e=>{e.stopPropagation();close()}
 let ear=()=>{};let told='';function tell(){const x=JSON.stringify(api.state);if(x!==told){told=x;ear()}}
-const api={band,two,duo,get on(){return on()},get note(){return trouble},get level(){return level()},get sound(){if(game?.sega)return dad.sound;const w=game===SNOW?w_():null;return w?.tvAudio?{ctx:w.tvAudio,node:w.tvRaw}:game&&!w&&ac?{ctx:ac,node:raw}:null},open,close,key,pad,wake(){audio();try{w_()?.tvAudio?.resume()}catch{}},free:let_,set onchange(f){ear=f},
+// A game file of the owner's, for a phone that wants to play it on its own
+async function give(id){const x=[...dad.mine,...carts.mine].find(x=>x.id===id);if(!x)return null;const r=await (await caches.open(String(id).startsWith('dad-')?'family-tv-dad':'family-tv-carts')).match(x.cart);if(!r)return null;const h={};for(const k of ['x-name','x-kind','x-title'])if(r.headers.get(k))h[k]=r.headers.get(k);return {h,b:new Uint8Array(await r.arrayBuffer())}}
+const api={give,reread:async()=>{await dad.read();await carts.read()},band,two,duo,get on(){return on()},get note(){return trouble},get level(){return level()},get sound(){if(game?.sega)return dad.sound;const w=game===SNOW?w_():null;return w?.tvAudio?{ctx:w.tvAudio,node:w.tvRaw}:game&&!w&&ac?{ctx:ac,node:raw}:null},open:id=>open(id),close,key,pad,wake(){audio();try{w_()?.tvAudio?.resume()}catch{}},free:let_,set onchange(f){ear=f},
  carts,dad,addGame:(name,b)=>(/\.(sms|sfc|smc)$/i.test(name)?dad:carts).add(name,b),removeGame:id=>(String(id).startsWith('dad-')?dad:carts).remove(id),
  get list(){return every().map(x=>({id:x.id,name:x.name,how:x.how,best:best[x.id],unit:x.unit,...(x.own?{own:1}:{}),...(x.art?{art:x.art}:{}),...(x.tint?{tint:x.tint}:{}),...(x.pv?{pv:x.pv}:{})}))},
  get state(){return game?{id:game.id,name:game.name,...(game.snes?{six:1}:{}),...(game.cart?{old:1}:{}),...(duo.can?{duo:1}:{}),busy:phase==='load',keys:keys(),pad:padNow(),cross:game.cross||(game===SNOW?'Steer':''),pause:canPause(),paused:game===SNOW?snowNow()?.state==='pause':paused}:null},

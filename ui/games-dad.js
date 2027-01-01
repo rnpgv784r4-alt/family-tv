@@ -13,7 +13,7 @@ const SIX=['a','b','x','y','l','r','start','select'],snesKeys=title=>{const m=BU
 // Cards without a picture of their own get different colors
 const tint=id=>parseInt(id.slice(0,4),16)%12*30
 let mine=[],worn=0;const item=(id,name,kind,title)=>({id:'dad-my-'+id,name,how:'Your own game file',own:true,sega:true,cart:at(id),key:id,...(kind==='snes'?{snes:true,buttons:snesKeys(title||'')}:{}),...(/shinobi|ninja/i.test(name)?{art:'dad'}:{art:'cart-own',tint:tint(id)}),...(KNOWN[id]||{})}),sorted=()=>mine.sort((a,b)=>a.name.localeCompare(b.name))
-const ready=(async()=>{try{const c=await caches.open(BOX);for(const r of await c.keys()){const x=await c.match(r);mine.push(item(r.url.split('/').pop(),decodeURIComponent(x.headers.get('x-name')||'Game'),x.headers.get('x-kind'),decodeURIComponent(x.headers.get('x-title')||'')))}sorted();for(const g of mine){const p=await (await caches.open(PICS)).match(picAt(g.key));if(p)wear(g,await p.blob())}}catch{}})()
+const read=async()=>{const l=[];try{const c=await caches.open(BOX);for(const r of await c.keys()){const x=await c.match(r);l.push(item(r.url.split('/').pop(),decodeURIComponent(x.headers.get('x-name')||'Game'),x.headers.get('x-kind'),decodeURIComponent(x.headers.get('x-title')||'')))}for(const g of mine)if(g.pic)URL.revokeObjectURL(g.pic);mine=l;sorted();for(const g of mine){const p=await (await caches.open(PICS)).match(picAt(g.key));if(p)wear(g,await p.blob())}}catch{}},ready=Promise.resolve().then(read)
 // A picture of the owner's own for a game's card. Like the game, it stays on this device
 const PICS='family-tv-dad-art',picAt=id=>here+'dad-art/'+id
 function wear(g,blob){if(g.pic)URL.revokeObjectURL(g.pic);g.pic=blob?URL.createObjectURL(blob):'';g.pv=blob?blob.size+'-'+(++worn):undefined}
@@ -54,5 +54,5 @@ async function open(o,stage,level){
 }
 const press=(k,on,who)=>sega?.press(k,on,who)
 addEventListener('pagehide',()=>keepSave())
-return {free,get mine(){return mine},ready,add,remove,cover,coverOf,open,shut,press,free2:()=>sega?.free(2),lift:()=>sega?.free(),steer(hx,hy){for(const [k,on] of [['left',hx<-.09],['right',hx>.09],['up',hy<-.09],['down',hy>.09]])if(sega&&on!==sega.held.includes(k))press(k,on)},pause:()=>sega?.pause(true),resume:()=>sega?.pause(false),get held(){return sega?.held||[]},get held2(){return sega?.held2||[]},get box(){return sega},get sound(){return sega?.sound||null}}
+return {read,free,get mine(){return mine},ready,add,remove,cover,coverOf,open,shut,press,free2:()=>sega?.free(2),lift:()=>sega?.free(),steer(hx,hy){for(const [k,on] of [['left',hx<-.09],['right',hx>.09],['up',hy<-.09],['down',hy>.09]])if(sega&&on!==sega.held.includes(k))press(k,on)},pause:()=>sega?.pause(true),resume:()=>sega?.pause(false),get held(){return sega?.held||[]},get held2(){return sega?.held2||[]},get box(){return sega},get sound(){return sega?.sound||null}}
 }

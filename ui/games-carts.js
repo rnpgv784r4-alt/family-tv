@@ -4,7 +4,7 @@ window.tvCarts=kit=>{
 const here=new URL('games/',location.href.split(/[?#]/)[0].replace(/[^/]*$/,'')).href,BOX='family-tv-carts',at=id=>here+'mine/'+id
 const free=[['cyloid','Cyloid','Drive a tank and clear every target',24],['core','Core Escape','Climb! The lava is rising',24],['pipes','Pipes','Join the pipes before the water comes'],['2048','2048','Slide the tiles and add them up']].map(([k,name,how,from])=>({from,id:'cart-'+k,name,how,cart:here+'carts/'+k+'.bin'}))
 let mine=[];const sorted=()=>mine.sort((a,b)=>a.name.localeCompare(b.name))
-const ready=(async()=>{try{const c=await caches.open(BOX);for(const r of await c.keys()){const x=await c.match(r);mine.push({id:'cart-my-'+r.url.split('/').pop(),name:decodeURIComponent(x.headers.get('x-name')||'Game'),how:'Your own game file',own:true,cart:r.url})}sorted()}catch{}})()
+const read=async()=>{const l=[];try{const c=await caches.open(BOX);for(const r of await c.keys()){const x=await c.match(r);l.push({id:'cart-my-'+r.url.split('/').pop(),name:decodeURIComponent(x.headers.get('x-name')||'Game'),how:'Your own game file',own:true,cart:r.url})}mine=l;sorted()}catch{}},ready=read()
 async function add(name,b64){
  await ready;let b;try{b=Uint8Array.from(atob(String(b64)),c=>c.charCodeAt(0))}catch{return 'That file didn’t arrive whole. Try again.'}
  // Cartridges were 2 to 64 KB, in steps of 1 KB. Anything else is not a game file
@@ -36,5 +36,5 @@ function shut(){turn++;clearInterval(volT);clearTimeout(bT);bT=0;lift();const b=
 // B is the console's own Start switch. Held down, it is the Select switch, which picks the kind of game
 function press(k,on){if(k!=='b')return joy(k,on);clearTimeout(bT);if(on)bT=setTimeout(()=>{bT=0;flick('select')},600);else if(bT){bT=0;flick('reset')}}
 addEventListener('resize',()=>{try{fit();box?.resize()}catch{}})
-return {free,get mine(){return mine},ready,add,remove,open,shut,press,lift,steer(hx,hy){joy('left',hx<-.09);joy('right',hx>.09);joy('up',hy<-.09);joy('down',hy>.09)},pause:()=>box?.pause().catch(()=>{}),resume:()=>box?.resume().catch(()=>{}),get held(){return [...down]},get box(){return box}}
+return {read,free,get mine(){return mine},ready,add,remove,open,shut,press,lift,steer(hx,hy){joy('left',hx<-.09);joy('right',hx>.09);joy('up',hy<-.09);joy('down',hy>.09)},pause:()=>box?.pause().catch(()=>{}),resume:()=>box?.resume().catch(()=>{}),get held(){return [...down]},get box(){return box}}
 }
