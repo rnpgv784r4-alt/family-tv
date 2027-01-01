@@ -12,7 +12,7 @@ const mineSongs=()=>musicTV.songs.filter(f=>f instanceof Blob)
 async function hand(o,line){
  if(o.t==='shelf'){await remembered;const one=filesOf('singles');line.say({t:'shelf',name:$('tv-name').textContent,songs:{n:mineSongs().length,size:sum(mineSongs())},list:[...list.filter(c=>c.files&&!c.recent&&c.files.length).map(c=>({k:'s'+slots.get(c),name:c.name,n:c.files.length,size:sum(c.files),own:c.songs?.length||0})),...(one.length?[{k:'singles',name:'Single pictures',n:one.length,size:sum(one),own:0}]:[])]});return}
  if(o.t==='shelf-open'){
-  if(o.k==='songs'){await creditTV.ready();const l=mineSongs();line.say({t:'shelf-open',k:o.k,ok:true,total:l.length});for(const f of l){const k=musicTV.songKey(f),r=creditTV.raw(k),art=typeof r.art==='string'&&r.art.length<2e5?r.art:null;line.say({t:'shelf-items',k:o.k,l:[{key:k,size:f.size,m:{name:f.name,type:f.type},tag:musicTV.tagOf(f),rest:musicTV.resting(k),by:r.by,title:r.name,art}]})}return}
+  if(o.k==='songs'){await creditTV.ready();const l=mineSongs();line.say({t:'shelf-open',k:o.k,ok:true,total:l.length});for(const f of l){const k=musicTV.songKey(f),r=creditTV.raw(k),art=typeof r.art==='string'&&r.art.length<2e5?r.art:null;line.say({t:'shelf-items',k:o.k,l:[{key:k,size:f.size,m:{name:f.name,type:f.type},tag:musicTV.tagOf(f),rest:musicTV.resting(k),at:window.matesTV?.at(k)||0,by:r.by,title:r.name,art}]})}return}
   const c=o.k==='singles'?null:list.find(c=>c.files&&!c.recent&&'s'+slots.get(c)===o.k),l=filesOf(o.k),keys=named(l);if(!l.length)return line.say({t:'shelf-open',k:o.k,ok:false})
   line.say({t:'shelf-open',k:o.k,ok:true,total:l.length,a:{name:c?c.name:'Single pictures',from:c?.from,look:c?.look,glide:c?.glide,songs:c?.songs,loops:c?.loops,demo:c?.demo}})
   for(let i=0;i<l.length;i+=15)line.say({t:'shelf-items',k:o.k,l:l.slice(i,i+15).map((f,j)=>{/* A lighter copy of a video is a file of its own and can't travel in words; the other TV makes one itself if it needs it */const {data,light,lightRate,...m}=pack(f);return {key:keys[i+j],size:f.size,m,geo:placesTV.of(f)||undefined}})});return
@@ -28,13 +28,13 @@ async function hand(o,line){
 let job=null,now=null,line=null,run=0,timer,tries=0,moved=Date.now();try{job=JSON.parse(localStorage.getItem(KEY))}catch{}if(job&&!good(job))job=null
 const keep=()=>{try{job?localStorage.setItem(KEY,JSON.stringify(job)):localStorage.removeItem(KEY)}catch{}}
 // One open line to the other TV. Questions wait for their answer; silence for 45 seconds counts as gone
-async function dial(o){
+async function dial(o,needs='canCopy'){
  const l=await familyLink.call(o.id,14000,o.key,9000),box=[];let ring=null,quiet,state=null;const poke=()=>{clearTimeout(quiet);quiet=setTimeout(()=>l.end(),45000)}
  const push=x=>{poke();box.push(x);ring?.();ring=null};l.onbytes=b=>{poke();l.eat?.(b)};l.onclose=()=>{clearTimeout(quiet);push({t:'gone'})}
  l.onwords=x=>{if(x.t==='state'){state=x;poke()}else push(x)}
  l.next=async(...want)=>{for(;;){while(box.length){const x=box.shift();if(x.t==='gone'){box.unshift(x);clearTimeout(quiet);throw Error('gone')}if(want.includes(x.t))return x}await new Promise(r=>ring=r)}}
  poke();l.say({t:'hello',key:o.key,tv:true});const a=await l.next('welcome','no');if(a.t==='no'){l.end();throw Error('no')}
- for(let i=0;!state&&i<50;i++)await new Promise(r=>setTimeout(r,100));if(!state?.canCopy){l.say({t:'do',do:'update'});setTimeout(()=>l.end(),500);throw Error('old')}
+ for(let i=0;!state&&i<50;i++)await new Promise(r=>setTimeout(r,100));if(!state?.[needs]){l.say({t:'do',do:'update'});setTimeout(()=>l.end(),500);throw Error('old')}
  return l
 }
 const WHY={old:'That TV is getting an update first. Try again in two minutes.',no:'That TV doesn’t know this one. Connect the phone to it once more, then try again.',blocked:'The two TVs can’t reach each other. They have to be on the same router.','tv-off':'That TV can’t be found. Switch it on and open Family TV there.',offline:'No internet right now, and the TVs need it to find each other.',quiet:'That TV isn’t answering yet.',gone:'The line to that TV broke off.'}
@@ -54,12 +54,17 @@ const hash=t=>{let h=5381;for(const c of String(t))h=(h*33^c.codePointAt(0))>>>0
 const home=(k,a)=>{const l=[a.loops?'loops':a.demo?'demo':''].filter(Boolean),own='tv:'+job.id.slice(-10)+':'+k;return list.find(c=>c.files&&!c.recent&&c.from===own)||l.length&&list.find(c=>c[l[0]])||list.find(c=>c.files&&!c.recent&&c.from&&(c.from===a.from||c.from===(k==='singles'?'copy-singles':'copy-'+hash(a.name))))||null}
 const EDITS=['fix','cut','zoom','glide','soft','fine','hushed','snd','deep','mood','added']
 // Puts what arrived into its album and saves it. False: there is no room, and everything is put back to what was saved
-async function put(k,a,fresh){
- if(!fresh.length)return true;await remembered;const from='tv:'+job.id.slice(-10)+':'+k,scene=current(),kind=a.loops?'loops':a.demo?'demo':'';let c=home(k,a);const had=c&&[...c.files],was=list
+async function put(k,a,fresh,to){
+ if(!fresh.length)return true;await remembered;const from=to?to.from:'tv:'+job.id.slice(-10)+':'+k,scene=current(),kind=a.loops?'loops':a.demo?'demo':'';let c=to?to.c:home(k,a);const had=c&&[...c.files],was=list
  if(c){c.files=[...c.files,...fresh];list=[...list]}
  else{let name=String(a.name||'Album').slice(0,40),base=name,n=2;while(list.some(c=>c.name===name))name=base+' '+n++;c={name,look:a.look,from,...(a.glide?{glide:a.glide}:{}),...(Array.isArray(a.songs)?{songs:a.songs}:{}),...(kind?{[kind]:true}:{}),files:fresh};list=[...list,c]}
  if(scene)at=list.length+scenes.indexOf(scene);await store(c);if(stored){await window.oddTV?.fromSaved(fresh).catch(()=>{});return true}
  const sc=current();if(had){c.files=had;list=[...list]}else list=list.filter(x=>x!==c);if(sc)at=list.length+scenes.indexOf(sc);stored=true;count(', saved');return false
+}
+// One song with all that belongs to it
+async function tune(l,x){
+ if(!musicTV.songs.some(f=>musicTV.songKey(f)===x.key)){const f=await take(l,'songs',x);if(!f)return false;await musicTV.add([f])}
+ if(x.tag)musicTV.tag(x.key,x.tag);if(x.rest)musicTV.rest(x.key,true);if(x.by)creditTV.set(x.key,x.by);if(x.title)creditTV.name(x.key,x.title);if(x.art)await creditTV.cover(x.key,x.art);return true
 }
 const end=(text,ok)=>{job=null;keep();now={text,ok,over:true};line?.end();line=null}
 async function go(){
@@ -86,8 +91,7 @@ async function go(){
   if(job.songs||job.pick.length){
    now.album='Songs';const got=await open(l,'songs');if(off())return
    for(const x of got?.items||[]){
-    if(!job.songs&&!job.pick.includes(x.key))continue;if(!musicTV.songs.some(f=>musicTV.songKey(f)===x.key)){const f=await take(l,'songs',x);if(off())return;if(!f){missed++;continue}await musicTV.add([f])}
-    if(job.songs){now.n++;now.size+=x.size}if(x.tag)musicTV.tag(x.key,x.tag);if(x.rest)musicTV.rest(x.key,true);if(x.by)creditTV.set(x.key,x.by);if(x.title)creditTV.name(x.key,x.title);if(x.art)await creditTV.cover(x.key,x.art)
+    if(!job.songs&&!job.pick.includes(x.key))continue;const ok=await tune(l,x);if(off())return;if(!ok){missed++;continue}if(job.songs){now.n++;now.size+=x.size}
    }
   }
   tries=0;const n=now.n-missed;end(n+(n===1?' file is':' files are')+' on this TV now.'+(missed?' '+missed+' couldn’t be copied.':''),true)
@@ -97,9 +101,9 @@ async function go(){
 }
 function begin(o){
  if(!good(o)||!Array.isArray(o.albums))return;const a=o.albums.slice(0,300).map(x=>({k:String(x.k),name:String(x.name).slice(0,60),n:+x.n||0,size:+x.size||0}));if(!a.length&&!o.songs)return
- run++;line?.end();now=null;tries=0;moved=Date.now();job={id:o.id,key:o.key,name:String(o.name||'').slice(0,40),albums:a,songs:!!o.songs,pick:[],n:a.reduce((n,x)=>n+x.n,0)+(+o.sn||0),size:a.reduce((n,x)=>n+x.size,0)+(+o.ss||0)};keep();go()
+ window.matesTV?.rest();run++;line?.end();now=null;tries=0;moved=Date.now();job={id:o.id,key:o.key,name:String(o.name||'').slice(0,40),albums:a,songs:!!o.songs,pick:[],n:a.reduce((n,x)=>n+x.n,0)+(+o.sn||0),size:a.reduce((n,x)=>n+x.size,0)+(+o.ss||0)};keep();go()
 }
-window.copyHere={get busy(){return !!(job&&now&&now.busy)},get awake(){return !!job&&Date.now()-moved<18e5},
+window.copyHere={tools:{dial,open,take,tune,put,good},get busy(){return !!(job&&now&&now.busy)},get awake(){return !!job&&Date.now()-moved<18e5},
  get state(){return !now?job?{name:job.name,n:0,of:job.n,p:0}:null:now.over?{over:true,ok:now.ok,text:now.text}:{name:now.name,album:now.album,n:now.n,of:now.of,p:now.all?Math.min(99,Math.floor((now.size+now.part)/now.all*100)):0,note:now.note}},
  hear(o,l){
   if(['shelf','shelf-open','shelf-take'].includes(o.t)){if(!l.far)hand(o,l).catch(()=>{});return true}

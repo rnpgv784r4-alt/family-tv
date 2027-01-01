@@ -135,7 +135,23 @@ $('tvDrop').onclick=()=>{const b=$('tvDrop');if(!b.dataset.sure){b.dataset.sure=
 // Copy albums over from another TV. The TV in use fetches them itself; the phone only says which
 let copy=null,copyDrew='',copyT;const gb=n=>n>=1e9?(n/1e9).toFixed(1)+' GB':Math.max(1,Math.round(n/1e6))+' MB'
 const copySay=t=>$('copyHelp').textContent=t,titleOf=t=>t.name||'Family TV'
+const mateSet=new Map(),MATEOFF='family-tv-mates-off',pairOf=id=>[tv?.id,id].sort().join('|');let mateDrew='',mateOff=new Set;try{mateOff=new Set(JSON.parse(localStorage.getItem(MATEOFF))||[])}catch{}
+// TVs on this phone keep each other up to date by themselves. Switched off once, a pair stays off
+function pairUp(){if(!line?.ok||line.far||!state?.canMate||!state.mates||!tv)return;for(const t of tvs())if(t.id!==tv.id&&!mateOff.has(pairOf(t.id))&&!mateSet.has(t.id)&&!state.mates.l.some(x=>x.id===t.id)){mateSet.set(t.id,true);line.say({t:'mate-set',id:t.id,key:t.key,name:titleOf(t),on:true});setTimeout(()=>{mateSet.delete(t.id);paintMates()},8000)}}
+// TVs that keep each other up to date. One switch for every other TV
+function paintMates(){
+ const others=tvs().filter(t=>t.id!==tv?.id),m=state?.mates,can=!!line?.ok&&!line.far&&!!state?.canMate;$('mateBox').hidden=!others.length||!can;if($('mateBox').hidden)return
+ const x=JSON.stringify([others,m,[...mateSet],tv.id]);if(x===mateDrew)return;mateDrew=x
+ $('mateList').replaceChildren(...others.map((t,i)=>{
+  const is=m?.l.find(x=>x.id===t.id),w=mateSet.get(t.id),on=w===undefined?!!is:w,e=document.createElement('div'),l=document.createElement('label'),c=document.createElement('input'),n=document.createElement('span'),p=document.createElement('p')
+  l.className='switch';c.type='checkbox';c.checked=on;c.dataset.mate=t.id;n.textContent=(state.tv||'This TV')+' and '+titleOf(t)+(others.filter(o=>o.name===t.name).length>1?' '+(i+1):'')+(t.kind?' ('+t.kind+')':'')
+  c.onchange=()=>{if(!line?.ok)return;const v=c.checked;v?mateOff.delete(pairOf(t.id)):mateOff.add(pairOf(t.id));try{localStorage.setItem(MATEOFF,JSON.stringify([...mateOff]))}catch{}mateSet.set(t.id,v);line.say({t:'mate-set',id:t.id,key:t.key,name:titleOf(t),on:v});setTimeout(()=>{if(mateSet.get(t.id)===v)mateSet.delete(t.id);paintMates()},3000)}
+  l.append(c,n);p.className='help';p.setAttribute('role','status');const go=m?.now&&m.now.name===is?.name&&m.now.of?m.now:null
+  p.textContent=!is?'':go?'Getting '+Math.min(go.n+1,go.of)+' of '+go.of+' new ones.':is.why==='full'?'This TV is out of room, so nothing new comes in.':is.why==='old'?'That TV is getting an update first.':is.why==='away'?'That TV can’t be reached right now. It catches up when Family TV is open there.':is.at?'Up to date, checked at '+new Date(is.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.':'Looking for that TV…'
+  p.hidden=!p.textContent;e.append(l,p);return e}))
+}
 function paintCopy(){
+ pairUp();paintMates()
  const others=tvs().filter(t=>t.id!==tv?.id),c=state?.copy,can=!!line?.ok&&!line.far&&!!state?.canCopy;$('copyBox').hidden=!others.length||!line?.ok;if($('copyBox').hidden)return
  if(copy&&copy.on!==tv?.id)copy=null
  const x=JSON.stringify([others,can,c,copy,state?.canCopy]);if(x===copyDrew)return;copyDrew=x

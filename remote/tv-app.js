@@ -33,7 +33,7 @@ window.tvKey=(k,d,again)=>{
 }
 // Pictures, a game, or a phone or tablet that was busy with this TV in the last half minute (sending photos, say): then the television's own screen saver has to wait
 // So does copying from another TV, also in the pause before it tries again: once the screen saver is on, this page is asleep and nothing goes on
-window.tvBusy=()=>!!window.copyHere?.awake||!s.hidden&&powered||!!window.tvGames?.on||!!window.phoneBusy?.()
+window.tvBusy=()=>!!window.copyHere?.awake||!!window.matesTV?.busy||!s.hidden&&powered||!!window.tvGames?.on||!!window.phoneBusy?.()
 // Put away on purpose, so it doesn't count as a crash
 window.tvAway=()=>{try{localStorage.setItem('family-tv-bye',Date.now())}catch{}}
 // The screen saver starts with the pictures, without sound. The phone can switch the sound on
@@ -65,7 +65,7 @@ function games(){
   b.onclick=()=>{mine=byRemote=was=true;if(!powered&&!s.hidden)power(true);tvGames.open(g.id)};return b}
  const snow=list.find(g=>g.id==='snow'),soccer=snow&&list.find(g=>g.id==='soccer'),rest=list.filter(g=>g!==snow&&g!==soccer),named=Object.values(SHELF).flat(),out=[]
  if(snow){const top=document.createElement('div');top.id='gamesTop';top.append(card(snow,'big'));if(soccer)top.append(card(soccer,'side'));else top.style.gridTemplateColumns='1fr';out.push(top)}
- for(const [n,l] of [['Arcade',rest.filter(g=>!named.includes(g.id)&&!/^(cart|dad)-/.test(g.id))],...Object.entries(SHELF).map(([n,l])=>[n,rest.filter(g=>n==='Cartridges'?g.id.startsWith('cart-'):n===DAD?g.id.startsWith('dad-'):l.includes(g.id))])]){if(!l.length&&n!==DAD)continue;const h=document.createElement('h3');h.textContent=n;if(!l.length){const p=document.createElement('p');p.className='small';p.textContent='No games on this TV yet. On your phone, open Games, choose On the TV, and tap “Put my games on this TV” or “Add a game file”.';out.push(h,p);continue}const r=document.createElement('div');r.className='grow';r.append(...l.map(g=>card(g)));out.push(h,r)}
+ for(const [n,l] of [['Arcade',rest.filter(g=>!named.includes(g.id)&&!/^(cart|dad)-/.test(g.id))],...Object.entries(SHELF).map(([n,l])=>[n,rest.filter(g=>n==='Cartridges'?g.id.startsWith('cart-'):n===DAD?g.id.startsWith('dad-'):l.includes(g.id))])]){if(!l.length&&n!==DAD)continue;const h=document.createElement('h3');h.textContent=n;if(!l.length){const p=document.createElement('p');p.className='small';p.textContent='No games here yet. Add them with your phone: Games, On the TV, Add a game file. Games from your other TVs come over by themselves.';out.push(h,p);continue}const r=document.createElement('div');r.className='grow';r.append(...l.map(g=>card(g)));out.push(h,r)}
  grid.replaceChildren(...out);if(!page.open)page.showModal();page.scrollTop=0;steerTV.show()
 }
 key.onclick=games;$('gamesDone').onclick=()=>page.close()
