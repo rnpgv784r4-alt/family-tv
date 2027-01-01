@@ -196,7 +196,7 @@ function adopt(l){
   if(o.t==='folk')heardCut(o)
   if(o.t==='copy-list')heardCopy(o)
   if(o.t==='cart')window.phoneGames?.heard(o)
-  if(o.t==='placed'){const f=waits.get(o.id);waits.delete(o.id);f?.(o)}
+  if(o.t==='placed'||o.t==='better'){const f=waits.get(o.id);waits.delete(o.id);f?.(o)}
   if(o.t==='photos')showThumbs(o.list)
   if(['send','got','bad'].includes(o.t)){const f=waits.get(o.id);waits.delete(o.id);f?.(o)}
   if(o.t==='saved'){const b=batches.find(b=>b.id===o.album);if(b){for(const i of b.items)if(o.ids.includes(i.id)){i.done='saved';i.file=null}b.full=o.full;draw()}waits.get('save'+o.album)?.(o);waits.delete('save'+o.album)}
@@ -204,21 +204,23 @@ function adopt(l){
  l.say({t:'hello',key:tv.key,...(guest?{who:me2()}:{})})
 }
 // Photos are made TV-sized first, so they send fast and the tablet fills slowly. Videos go as they are.
+// How large photos go: enough for the TV's own screen and to zoom in on. An older TV gets them as before
+const dots=()=>!state?.dots?1600:state.dots>=1800?2560:2048
 async function shrink(file){
  if(!file.type.startsWith('image/')||file.type==='image/gif')return file
  const u=URL.createObjectURL(file)
  try{
-  const im=new Image();im.src=u;await im.decode();const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas')
+  const im=new Image();im.src=u;await im.decode();const k=Math.min(1,dots()/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas')
   c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height)
-  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));c.width=c.height=0
-  return b?new File([b],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}):file
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9)),w=c.width,h=c.height;c.width=c.height=0
+  const r=b?new File([b],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}):file;r.dots=[w,h];return r
  }catch{return file}finally{URL.revokeObjectURL(u)}
 }
 const hear=(id,ms)=>new Promise(r=>{const t=setTimeout(()=>{waits.delete(id);r({t:'gone'})},ms);waits.set(id,o=>{clearTimeout(t);r(o)})})
 async function sendOne(b,item){
- const geo=await whereIs(item.file)||undefined,file=await shrink(item.file);let answer=hear(item.id,60000)
+ const geo=await whereIs(item.file)||undefined,file=await shrink(item.file),print=file.dots&&state?.dots&&!item.better?await printOf(file).catch(()=>undefined):item.print;let answer=hear(item.id,60000)
  if(!line?.ok)return 'gone'
- line.say({t:'file',album:b.id,name:b.name,look:b.look,into:b.into,tune:item.tune,geo,id:item.id,file:file.name,type:file.type||(/\.(mov|mp4|m4v)$/i.test(file.name)?'video/mp4':''),size:file.size})
+ line.say({t:'file',print,w:file.dots?.[0],h:file.dots?.[1],better:item.better,album:b.id,name:b.name,look:b.look,into:b.into,tune:item.tune,geo,id:item.id,file:file.name,type:file.type||(/\.(mov|mp4|m4v)$/i.test(file.name)?'video/mp4':''),size:file.size})
  let o=await answer;if(o.t==='got')return 'got';if(o.t!=='send')return o.why||'gone'
  const l=line;try{for(let at=0;at<file.size;){const piece=await file.slice(at,at+1048576).arrayBuffer();for(let j=0;j<piece.byteLength;j+=32768)await l.bytes(piece.slice(j,j+32768));at+=piece.byteLength;item.part=at/file.size;draw()}}catch{return 'gone'}
  answer=hear(item.id,60000);l.say({t:'end',id:item.id});o=await answer
@@ -306,7 +308,7 @@ window.volumeKey=d=>{const x=+$('volume').value;nudgeVolume(d<0?x<=5?-1:-Math.mi
 window.nudgeVolume=d=>{setVolume(+$('volume').value+d);window.shell?.volume(+$('volume').value)}
 for(const k of ['songs','beside','shuffle','even','credit'])$(k+'On').onchange=()=>say(k,$(k+'On').checked)
 // Places: which pictures were taken near each other
-const showPlaces=()=>{const p=state?.places;$('openPlaces').hidden=!p;if(!p)return;$('placeCount').textContent=p.have?p.have+' of '+p.all:'';$('placeOn').checked=p.on;if(document.activeElement!==$('placeKm'))$('placeKm').value=String(p.km);for(const k of ['placeOn','placeKm','placeFind'])$(k).disabled=!line?.ok||k==='placeFind'&&finding;$('placeSaid').textContent=p.all?(p.have?p.have:'None')+' of the '+p.all+' photos and videos on the TV '+(p.have===1?'has':'have')+' a location.':'There are no photos on the TV yet.'}
+const showPlaces=()=>{$('openSharp').hidden=!state?.dots;$('sharpFind').disabled=!line?.ok||!!line.far||finding;const p=state?.places;$('openPlaces').hidden=!p;if(!p)return;$('placeCount').textContent=p.have?p.have+' of '+p.all:'';$('placeOn').checked=p.on;if(document.activeElement!==$('placeKm'))$('placeKm').value=String(p.km);for(const k of ['placeOn','placeKm','placeFind'])$(k).disabled=!line?.ok||k==='placeFind'&&finding;$('placeSaid').textContent=p.all?(p.have?p.have:'None')+' of the '+p.all+' photos and videos on the TV '+(p.have===1?'has':'have')+' a location.':'There are no photos on the TV yet.'}
 let finding=false;$('openPlaces').onclick=()=>{$('placeNote').textContent='';showPlaces();$('placeBox').showModal()};$('placeClose').onclick=()=>$('placeBox').close()
 $('placeOn').onchange=()=>line?.say({t:'places',on:$('placeOn').checked});$('placeKm').onchange=()=>{line?.say({t:'places',km:+$('placeKm').value});$('placeKm').blur()}
 $('placeFind').onclick=()=>{choosing=Date.now();$('placeNote').textContent='Your phone is getting them ready…';$('placeFiles').click()}
@@ -318,6 +320,19 @@ $('placeFiles').onchange=async e=>{
   const id='p'+i,movie=f.type.startsWith('video/'),w=hear(id,60000);line.say({t:'place',id,name:f.name,size:f.size,movie,geo,print:movie?'':await printOf(f)});const o=await w;o.ok?put++:lost++
  }}finally{finding=false;line?.ok&&line.say({t:'places'})}
  $('placeNote').textContent=(put?'Done. '+put+(put===1?' now has':' now have')+' a location.':'No locations were added.')+(bare?' '+bare+' came without one. In the photo picker, tap Options and switch Location on.':'')+(lost?' '+lost+(lost===1?' isn’t':' aren’t')+' on the TV.':'');showPlaces()
+}
+// Photos that went over small once can be sent again, better. They take the place of the old ones on the TV
+$('openSharp').onclick=()=>{$('sharpNote').textContent='';$('sharpBox').showModal()};$('sharpClose').onclick=()=>$('sharpBox').close()
+$('sharpFind').onclick=()=>{choosing=Date.now();$('sharpNote').textContent='Your phone is getting them ready…';$('sharpFiles').click()};$('sharpFiles').addEventListener('cancel',()=>{choosing=0;$('sharpNote').textContent=''})
+$('sharpFiles').onchange=async e=>{
+ const l=Array.from(e.target.files).filter(f=>f.type.startsWith('image/'));e.target.value='';choosing=0;if(!l.length)return;finding=true;$('sharpFind').disabled=true;let good=0,fine=0,lost=0,full=false,cut=false,wake;try{wake=await navigator.wakeLock?.request('screen')}catch{}
+ try{for(const [i,f] of l.entries()){
+  $('sharpNote').textContent='Photo '+(i+1)+' of '+l.length+'…';for(let n=0;n<240&&pumping;n++)await new Promise(r=>setTimeout(r,500));if(!line?.ok){cut=true;break}
+  let print,w,h;try{print=await printOf(f);const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();URL.revokeObjectURL(u);const k=Math.min(1,dots()/Math.max(im.naturalWidth,im.naturalHeight));w=Math.round(im.naturalWidth*k);h=Math.round(im.naturalHeight*k)}catch{lost++;continue}
+  const id='b'+Date.now()+'-'+i,ask=hear(id,60000);line.say({t:'better',id,name:f.name,print,w,h});const o=await ask;if(!o.ok){if(o.t==='gone'){cut=true;break}lost++;continue}if(!o.want){fine++;continue}
+  const r=await sendOne({id:'better'},{id:id+'s',file:f,better:true,print});if(r==='got')good++;else if(r==='full'){full=true;break}else if(r==='gone'){cut=true;break}else lost++
+ }if(line?.ok){const end=hear('better-end',120000);line.say({t:'better-end',id:'better-end'});const o=await end;if(o.t!=='gone'&&!o.ok)full=true}}finally{finding=false;$('sharpFind').disabled=false;wake?.release?.().catch(()=>{})}
+ $('sharpNote').textContent=(full?'The TV is out of room. ':cut?'The line to the TV broke off. Pick the photos again and it goes on with the rest. ':'Done. ')+good+(good===1?' photo is':' photos are')+' sharper now.'+(fine?' '+fine+(fine===1?' was':' were')+' good already.':'')+(lost?' '+lost+(lost===1?' isn’t':' aren’t')+' on the TV.':'')
 }
 const setZip=()=>{$('zip').blur();$('zipNote').textContent='Looking…';say('zip',$('zip').value)};$('zipSet').onclick=setZip;$('zip').onkeydown=e=>{if(e.key==='Enter')setZip()}
 // While the iPhone's photo picker is open, nothing may reload this page

@@ -1,6 +1,6 @@
 // Light and color for only the people in a photo. The photo itself is never changed: a second version is made for the screen
 (()=>{
-const MOST=1600,db=()=>new Promise((ok,no)=>{const q=indexedDB.open('family-tv-cut',1);q.onupgradeneeded=()=>q.result.createObjectStore('m');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})
+const MOST=Math.max(innerWidth,innerHeight)*(devicePixelRatio||1)>=1800?2560:1600,db=()=>new Promise((ok,no)=>{const q=indexedDB.open('family-tv-cut',1);q.onupgradeneeded=()=>q.result.createObjectStore('m');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})
 const act=async(mode,f)=>{const d=await db();try{return await new Promise((ok,no)=>{const t=d.transaction('m',mode),r=f(t.objectStore('m'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})}finally{d.close()}}
 const key=f=>f.name+'|'+f.size,masks=new Map(),done=new Map(),waits=new Map();let worker=null,starting=null,n=0,note=''
 const PEOPLE='ui/cut/people.onnx?v=1'

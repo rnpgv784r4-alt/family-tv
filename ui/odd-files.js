@@ -38,5 +38,5 @@ async function lost(e){
  if(inFolder()&&row<Math.min(looping()?loopsOn(c).length:c.files.length,8))return void setTimeout(()=>{if(same())looping()?loopAgain():advance()},700)
  if(list.length+scenes.length>1)setTimeout(on,2500)
 }
-window.oddTV={fromSaved,get state(){return odd.size?{n:odd.size,l:[...odd.values()].slice(-4)}:undefined}}
+window.oddTV={fromSaved,swap,get state(){return odd.size?{n:odd.size,l:[...odd.values()].slice(-4)}:undefined}}
 })()

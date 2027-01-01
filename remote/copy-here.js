@@ -69,10 +69,11 @@ async function go(){
   // An album's own songs come along with it, or it would be silent here
   for(const s of job.albums){
    now.album=s.name;const got=await open(l,s.k);if(off())return;if(!got){now.n+=s.n;now.size+=s.size;continue}
-   const c=home(s.k,got.a),there=new Set(named(c?.files||[])),wants=new Set(got.items.map(x=>x.key)),keysOf=c?named(c.files):[],loose=(c?.files||[]).filter((f,i)=>!wants.has(keysOf[i]));let fresh=[],big=0,touched=false
+   const c=home(s.k,got.a),there=new Set(named(c?.files||[])),days=new Set((c?.files||[]).filter(f=>f.added>1).map(f=>f.name+'|'+f.added)),wants=new Set(got.items.map(x=>x.key)),keysOf=c?named(c.files):[],loose=(c?.files||[]).filter((f,i)=>!wants.has(keysOf[i]));let fresh=[],big=0,touched=false
    if(Array.isArray(got.a.songs)&&!job.songs)for(const k of got.a.songs)if(!job.pick.includes(k))job.pick.push(k)
    for(const x of got.items){
-    if(there.has(x.key)){now.n++;now.size+=x.size;continue}
+    // The same one in another quality counts as the same
+    if(there.has(x.key)||x.m.added>1&&days.has(x.m.name+'|'+x.m.added)){now.n++;now.size+=x.size;continue}
     // Already here, brought another way and without its changes: then only the changes are needed
     const i=loose.findIndex(f=>f.name===x.m.name&&f.size===x.size);if(i>=0){const f=loose.splice(i,1)[0];for(const k of EDITS)if(x.m[k]!==undefined&&x.m[k]!==null&&(k==='added'||f[k]===undefined))f[k]=x.m[k];if(x.geo)placesTV.set(f,x.geo);touched=true;now.n++;now.size+=x.size;continue}
     const f=await take(l,s.k,x);if(off())return;now.n++;now.size+=x.size;if(!f){missed++;continue}

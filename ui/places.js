@@ -22,7 +22,7 @@ async function match(o){
  let best=null,least=7;for(const f of pics){const n=unlike(await print(f),o.print);if(n<least){least=n;best=f}}return best?[best]:[]
 }
 let seen='',sum={have:0,all:0}
-window.placesTV={of,set,rank,order,near,scan,
+window.placesTV={of,set,print,rank,order,near,scan,
  change(o){if('on'in o)cfg.on=!!o.on;if([2,8,25,80].includes(o.km))cfg.km=o.km;try{localStorage.setItem(SET,JSON.stringify(cfg))}catch{}regroup()},
  get state(){const now=turn+'|'+list.length+'|'+list.reduce((n,c)=>n+(c.recent?0:c.files?.length||1),0);if(now!==seen){seen=now;const l=[...all().values()];sum={have:l.filter(of).length,all:l.length}}return {...cfg,...sum}},
  hear(o,line,tell){if(o.t!=='place')return false;match(o).then(l=>{for(const f of l)set(f,o.geo);line.say({t:'placed',id:o.id,ok:l.length>0})}).catch(()=>line.say({t:'placed',id:o.id,ok:false}));if(o.last)setTimeout(()=>{regroup();tell?.()},1500);return true}}

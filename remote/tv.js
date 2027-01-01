@@ -1,7 +1,7 @@
 // TV side of the phone app: shows the code, obeys the phone's buttons, and saves the photos it sends.
 // It uses the player's own functions, so a phone button does the same thing as a knob.
 (()=>{
-const BUILD='Dec 31, 5:30 pm'
+const BUILD='Dec 31, 8:06 pm'
 const KEY='family-tv-link',box=$('phone-code'),note=$('phone-note')
 const tells=new Set();tvGames.onchange=()=>{for(const f of [...tells])f()}
 let mine=null,ear=null,online='',lines=new Set()
@@ -42,7 +42,7 @@ const kind=c=>hasMovie(c)?'video':c.files?'album':'photo'
 const onNow=()=>list[at]?.files?list[at].files[place.get(list[at])||0]:list[at]
 function state(){
  const playing=!s.hidden
- return {t:'state',canCopy:true,copy:copyHere.state,game:tvGames.state,games:tvGames.list,gameMusic:tvGames.band.wanted,gameNote:tvGames.note,build:BUILD,odd:window.oddTV?.state,border:window.edgesTV?.state,fine:playing&&!isScene()?window.fineTV?.state(onNow()):null,places:window.placesTV?.state,steer:steerTV.state,tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?demoTV.on?demoTV.home:at:-1,demo:playing&&demoTV.on,canDemo:true,canDeep:!!window.deepTV,canMore:true,canMood:true,canErase:true,canPark:true,canGet:true,canMatch:true,canBuzz:true,soundHeld:playing&&!v.hidden&&!!extrasTV.now()?.snd&&!levelTV.boosting,canCut:!!window.cutTV,big:bigTV.state,music_:playing&&powered&&!isScene()&&v.hidden?!flag('songs')?'off':hold?'paused':v.muted&&!quiet?'muted':musicTV.why||(loud<15?'low':''):null,musicFacts:musicTV.any?'Volume '+loud+', songs '+musicTV.level100+', '+musicTV.report+(v.hidden&&!isScene()&&playing?'. TV version '+BUILD+'. Photo: '+($('flat').hidden?'in parts':'one sheet')+(fileFact?', '+fileFact:''):'')+(gaps?'. Gaps filled: '+gaps:'')+crashNote():'',song:musicTV.file?creditTV.said(musicTV.file):'',credit:flag('credit'),needTap:playing&&powered&&!isScene()&&!v.hidden&&quiet,zoomed:!!extrasTV.now()?.zoom,glide:playing&&!isScene()&&v.hidden&&extrasTV.now()?{kind:'none',far:40,secs:12,...(extrasTV.now().glide||list[at].glide),all:!!list[at].files&&!list[at].recent&&!!list[at].glide&&!extrasTV.now().glide,album:!!list[at].files&&!list[at].recent}:null,cut:extrasTV.now()?.cut||null,mood:playing&&!isScene()&&extrasTV.now()&&moodTV.wanted?{kind:moodTV.kindOf(extrasTV.now()),mine:!!extrasTV.now().mood,note:moodTV.note,tag:musicTV.want}:null,deep:!!extrasTV.now()?.deep,smooth:playing&&!isScene()&&!v.hidden&&extrasTV.now()?smoothTV.say(extrasTV.now()):null,making:smoothTV.busy,...extrasTV.where(),deepNote:playing&&!isScene()&&v.hidden&&(lookOf(list[at])==='spatial'||extrasTV.now()?.deep)?deepTV.note:'',deepPower:deepTV.power,
+ return {t:'state',canCopy:true,dots:window.sharperTV?.dots,copy:copyHere.state,game:tvGames.state,games:tvGames.list,gameMusic:tvGames.band.wanted,gameNote:tvGames.note,build:BUILD,odd:window.oddTV?.state,border:window.edgesTV?.state,fine:playing&&!isScene()?window.fineTV?.state(onNow()):null,places:window.placesTV?.state,steer:steerTV.state,tv:$('tv-name').textContent,playing,powered,muted:v.muted,at:playing?demoTV.on?demoTV.home:at:-1,demo:playing&&demoTV.on,canDemo:true,canDeep:!!window.deepTV,canMore:true,canMood:true,canErase:true,canPark:true,canGet:true,canMatch:true,canBuzz:true,soundHeld:playing&&!v.hidden&&!!extrasTV.now()?.snd&&!levelTV.boosting,canCut:!!window.cutTV,big:bigTV.state,music_:playing&&powered&&!isScene()&&v.hidden?!flag('songs')?'off':hold?'paused':v.muted&&!quiet?'muted':musicTV.why||(loud<15?'low':''):null,musicFacts:musicTV.any?'Volume '+loud+', songs '+musicTV.level100+', '+musicTV.report+(v.hidden&&!isScene()&&playing?'. TV version '+BUILD+'. Photo: '+($('flat').hidden?'in parts':'one sheet')+(fileFact?', '+fileFact:''):'')+(gaps?'. Gaps filled: '+gaps:'')+crashNote():'',song:musicTV.file?creditTV.said(musicTV.file):'',credit:flag('credit'),needTap:playing&&powered&&!isScene()&&!v.hidden&&quiet,zoomed:!!extrasTV.now()?.zoom,glide:playing&&!isScene()&&v.hidden&&extrasTV.now()?{kind:'none',far:40,secs:12,...(extrasTV.now().glide||list[at].glide),all:!!list[at].files&&!list[at].recent&&!!list[at].glide&&!extrasTV.now().glide,album:!!list[at].files&&!list[at].recent}:null,cut:extrasTV.now()?.cut||null,mood:playing&&!isScene()&&extrasTV.now()&&moodTV.wanted?{kind:moodTV.kindOf(extrasTV.now()),mine:!!extrasTV.now().mood,note:moodTV.note,tag:musicTV.want}:null,deep:!!extrasTV.now()?.deep,smooth:playing&&!isScene()&&!v.hidden&&extrasTV.now()?smoothTV.say(extrasTV.now()):null,making:smoothTV.busy,...extrasTV.where(),deepNote:playing&&!isScene()&&v.hidden&&(lookOf(list[at])==='spatial'||extrasTV.now()?.deep)?deepTV.note:'',deepPower:deepTV.power,
   paused:playing&&(isScene()||v.hidden?hold:v.paused),nap:nap?Math.max(1,Math.round((nap-Date.now())/60e3)):0,scene:playing&&isScene(),turning:$('pan').textContent==='Stop pan',loud,beside:flag('beside'),songs:flag('songs'),shuffle:flag('shuffle'),even:flag('even'),music:musicTV.level100,anySongs:musicTV.any,zip:infoTV.text,zipNote:infoTV.status,wakeAt:$('wakeAt').value,sleepAt:$('sleepAt').value,canUpdate:$('offline').textContent,canAdd:true,canSort:true,canStep:true,canTune:true,songEvery,full:songsFull,canShow:true,canLoop:true,cur:playing&&!isScene()&&list[at]?albumTV.idOf(onNow()):0,snd:playing&&!isScene()?onNow()?.snd||null:null,canSongs:musicTV.songs.length,canHear:true,over:!!(playing&&!isScene()&&(onNow()?.hushed||fullSongs())),film:playing&&powered&&!isScene()&&!v.hidden,sought,canZoom:canTrim,light:lightTV.state,room:room(),
   channels:[...list.map(c=>({name:c.name.replace(/\.[^.]+$/,''),kind:kind(c),count:c.files?.length||1,album:!!c.files,id:albumTV.idOf(c),tune:c.songs?c.songs.length:undefined,look:c.files?.length>1&&!c.loops&&!c.demo?lookOf(c):undefined,...(c.loops||c.demo?{[c.loops?'loops':'demo']:c.files.map(f=>({f:albumTV.idOf(f),name:f.name,...(c.loops?{on:loopsOn(c).includes(f)}:{off:demoTV.isOff(f)})}))}:{}),...(c.recent?{recent:c.recent,found:c.found_||0}:{})})),...scenes.map(c=>({name:c.name,kind:'scene',id:c.id}))]}
 }
@@ -108,7 +108,7 @@ function arrive(line){
  const timer=setInterval(()=>line.ok&&tell(),500);const now=()=>line.ok&&line.open!==false&&tell();tells.add(now)
  const saved=async a=>{const good=await commit(a);line.say({t:'saved',album:a.id,ids:[...a.saved],full:!good});tell()}
  const letGo=all=>{if(all===true&&parkT)park(false);stayUntil=0;if(holding){holding=false;hold=false;later()}}
- line.onclose=()=>{letGo(true);if(line.played){tvGames.free(true)}tells.delete(now);matchTV.lost(line);clearTimeout(knock);clearInterval(timer);lines.delete(line);paint();file=null;if(album)busy=busy.then(()=>commit(album))}
+ line.onclose=()=>{sharperTV.commit().catch(()=>{});letGo(true);if(line.played){tvGames.free(true)}tells.delete(now);matchTV.lost(line);clearTimeout(knock);clearInterval(timer);lines.delete(line);paint();file=null;if(album)busy=busy.then(()=>commit(album))}
  line.onbytes=b=>{line.used=Date.now();if(!line.ok||!file)return;size+=b.byteLength;if(size>file.size){file=null;return}small.push(b);held+=b.byteLength;if(held>4e6){parts.push(new Blob(small));small=[];held=0}}
  line.onwords=o=>{
   line.used=Date.now()
@@ -128,11 +128,17 @@ function arrive(line){
   if(o.t==='cover'){previewTV.cover(line,o.id,list.find(c=>albumTV.idOf(c)===o.id)||[...list].filter(c=>c.files&&!c.recent).flatMap(c=>c.files).find(f=>albumTV.idOf(f)===o.id));return}
   if(o.t==='places'){placesTV.change(o);tell();return}
   if(placesTV.hear(o,line,tell))return
+  if(o.t==='better-end'){busy=busy.then(()=>sharperTV.hear(o,line,tell));return}
+  if(sharperTV.hear(o,line,tell))return
   if(matchTV.hear(o,line))return
   if(copyHere.hear(o,line)){tell();return}
   if(extrasTV.hear(o,line,tell))return
   if(albumTV.hear(o,line,tell))return
-  if(o.t==='file')busy=busy.then(async()=>{
+  if(o.t==='file'&&o.better)busy=busy.then(async()=>{
+   const l=await sharperTV.smaller(o,await sharperTV.match(o));if(!l.length)return line.say({t:'got',id:o.id});const room=await navigator.storage?.estimate?.().catch(()=>null);if(room&&room.quota-room.usage<o.size*1.1+2e7)return line.say({t:'bad',id:o.id,why:'full'})
+   file={id:o.id,size:o.size,name:String(o.file).slice(0,80),type:o.type,better:l};parts=[];small=[];size=held=0;line.say({t:'send',id:o.id})
+  }).catch(()=>line.say({t:'bad',id:o.id,why:'cut'}))
+  else if(o.t==='file')busy=busy.then(async()=>{
    if(!albums.has(o.album))albums.set(o.album,{id:o.album,name:String(o.name||'From my phone').slice(0,40),fresh:[],ids:[],saved:new Set(),channel:Number.isInteger(o.into)?[list[o.into],...list].find(c=>c?.files&&c.name.slice(0,40)===String(o.name).slice(0,40))||null:null,look:o.look})
    album=albums.get(o.album)
    // The TV restarted partway: carry on with the album it had already saved
@@ -140,21 +146,24 @@ function arrive(line){
    if(album.saved.has(o.id)||album.ids.includes(o.id))return line.say({t:'got',id:o.id})
    // The same photo picked again isn't added twice
    if((Number.isInteger(o.into)||album.again)&&album.channel?.files.some(f=>f.name===String(o.file).slice(0,80)&&f.size===o.size)){if(o.geo)placesTV.set({name:String(o.file).slice(0,80),size:o.size},o.geo);album.saved.add(o.id);return line.say({t:'got',id:o.id})}
+   // It's in this album already, perhaps smaller: then this one takes its place
+   let better=null;if(o.print&&(Number.isInteger(o.into)||album.again)&&album.channel){const l=await sharperTV.match(o,album.channel.files.filter(f=>photoFile(f)&&!movieFile(f)));if(l.length){better=await sharperTV.smaller(o,l);if(!better.length){album.saved.add(o.id);return line.say({t:'got',id:o.id})}}}
    const room=await navigator.storage?.estimate?.().catch(()=>null)
    if(room&&room.quota-room.usage<o.size*1.1+2e7)return line.say({t:'bad',id:o.id,why:'full'})
-   file={id:o.id,size:o.size,name:String(o.file).slice(0,80),type:o.type,tune:Number.isInteger(o.tune)?o.tune:0,geo:o.geo};parts=[];small=[];size=held=0;line.say({t:'send',id:o.id})
+   file={better,id:o.id,size:o.size,name:String(o.file).slice(0,80),type:o.type,tune:Number.isInteger(o.tune)?o.tune:0,geo:o.geo};parts=[];small=[];size=held=0;line.say({t:'send',id:o.id})
   })
   if(o.t==='end')busy=busy.then(async()=>{
    const f=file;file=null
    if(!f||f.id!==o.id||size!==f.size)return line.say({t:'bad',id:o.id,why:'cut'})
    const whole=new File([...parts,...small],f.name,{type:f.type});whole.added=Date.now();if('geo'in f&&f.geo)placesTV.set(whole,f.geo);parts=[];small=[]
    if(!await works(whole))return line.say({t:'bad',id:f.id,why:'format'})
+   if(f.better){const ok=await sharperTV.add(f.better,whole);if(ok&&album)album.saved.add(f.id);return line.say(ok?{t:'got',id:f.id}:{t:'bad',id:f.id,why:'full'})}
    if(song(whole)){const k=musicTV.songKey(whole);if(!musicTV.songs.some(x=>musicTV.songKey(x)===k))musicTV.add([whole]);album.saved.add(f.id);if(f.tune)await albumTV.addSong(f.tune,k,line);return line.say({t:'got',id:f.id})}
    if(album.saved.has(f.id)||album.ids.includes(f.id))return line.say({t:'got',id:f.id})
    album.fresh.push(whole);album.ids.push(f.id);line.say({t:'got',id:f.id})
    if(album.fresh.length>=25)await saved(album)
   }).catch(()=>line.say({t:'bad',id:o.id,why:'cut'}))
-  if(o.t==='save')busy=busy.then(()=>album&&album.id===o.album&&saved(album))
+  if(o.t==='save')busy=busy.then(async()=>{await sharperTV.commit();if(album&&album.id===o.album)await saved(album)})
  }
 }
 // Once a code was shown, listen. Not only when a phone is noted as paired: a crash seconds after the first connection can lose that note
