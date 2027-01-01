@@ -192,7 +192,12 @@ cartPick.onchange=async()=>{
 
 let drew='',lights=''
 const bring=bringGames(link,{busy:()=>adding||!!game||!!link.state?.game,paint:()=>paint(...last5),progress:()=>bringSay(),reread:async()=>{const g=(()=>{try{return pocket?.contentWindow?.tvGames}catch{}})();await g?.reread?.()},ready(id){if(mine&&own()&&!game){asked=Date.now();put=false;tell5('game',id)}}})
-function bringSay(){const t=bring.say;$('bringNote').hidden=!t;$('bringNote').textContent=t;$('bringBack').hidden=!mine||!bring.refused}
+// One tap puts every game this phone has on the TV in use, with the pictures
+let giving='';async function over5(o,s){let over;const back=new Promise(r=>{over=r;cartDone=r});for(let i=0;i*24000<s.length;i++){link.send({t:'cart',...o,i,b:s.slice(i*24000,(i+1)*24000),last:(i+1)*24000>=s.length});if(await link.calm()===false||!link.ok)return null}const t=setTimeout(()=>over(null),60000),r=await back;clearTimeout(t);cartDone=null;return r}
+$('giveAll').onclick=async()=>{if(adding||!link.ok)return;if(link.far){padToast('Join the TV’s Wi-Fi first. Games only go over there.',false);return}const l=bring.extra,tv=link.state?.tv||'the TV';adding=true;let n=0,bad=''
+ try{for(const id of l){const g=await bring.load(id);if(!g)continue;giving='Putting '+g.name+' on '+tv+', '+(n+1)+' of '+l.length+'…';bringSay();const r=await over5({name:g.file},g.b);if(!r){bad='The line to the TV broke off. Tap the button again to go on.';break}if(r.bad){bad=g.name+': '+r.bad;continue}if(g.pic)await over5({cover:id,look:g.look},g.pic);n++}}
+ finally{adding=false;cartDone=null;giving=bad||(n===1?'One game is':n+' games are')+' on '+tv+' now.';bringSay();const was=giving;setTimeout(()=>{if(giving===was){giving='';bringSay()}},bad?20000:6000)}}
+function bringSay(){const x=mine?0:bring.extra.length;$('giveAll').hidden=!x||adding;$('giveAll').textContent=x===1?'Put my game on this TV':'Put my '+x+' games on this TV';const t=giving||bring.say;$('bringNote').hidden=!t;$('bringNote').textContent=t;$('bringBack').hidden=!mine||!bring.refused}
 $('bringBack').onclick=()=>bring.back()
 function paint(state,ok){
  last5=[state,ok];for(const b of $('playOn').children)b.setAttribute('aria-pressed',String((b.dataset.on==='phone')===mine));$('gameHelp').textContent=mine?'Pick a game. It plays right here on this phone, without the TV.':'Pick a game to play on the TV.'
