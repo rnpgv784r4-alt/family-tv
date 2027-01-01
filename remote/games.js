@@ -147,15 +147,23 @@ async function unzip(f){
 }
 // A picture from the phone for a game's card, made small here. It goes to the TV by the direct line and is shown only there and on the phones of that TV
 let picFor=null;const pics=new Map(),picPick=document.createElement('input');picPick.type='file';picPick.accept='image/*';picPick.id='gamePic';picPick.hidden=true;document.body.append(picPick)
-function dress(img,g){if(!g.pv)return;const k=g.id+g.pv,put=u=>{img.src=u;img.style.filter=''};if(mine){const u=own()?.dad.mine.find(x=>x.id===g.id)?.pic;if(u)put(u);return}
+// A picture the TV hasn't taken yet waits on the phone, shows here already, and goes over by itself as soon as there is a direct line. Pictures never use the internet line
+const WAITPIC='family-tv-game-pics';let waiting={},tries=0,picT=0;try{waiting=JSON.parse(localStorage.getItem(WAITPIC))||{}}catch{}
+const keepPics=()=>{try{localStorage.setItem(WAITPIC,JSON.stringify(waiting))}catch{}}
+const FARSAY='Your phone and the TV are on different Wi-Fi networks right now. '
+async function sendPics(){if(mine||adding||!link.ok||link.far||Date.now()<picT)return;const g=last5[0]?.games?.find?.(x=>waiting[x.id]);if(!g)return;const s=waiting[g.id];adding=true;picT=Date.now()+6000;let ok=false
+ try{let over;const back=new Promise(r=>{over=r;cartDone=r});for(let i=0;i*24000<s.length;i++){link.send({t:'cart',cover:g.id,i,b:s.slice(i*24000,(i+1)*24000),last:(i+1)*24000>=s.length});if(await link.calm()===false)break}
+  const t=setTimeout(()=>over(null),20000),o=await back;clearTimeout(t);if(o){ok=true;if(waiting[g.id]===s)delete waiting[g.id];keepPics();tries=0;cartFor='dadNote';cartSay(o.bad||g.name+' has its picture.')}else if(++tries>=3){picT=Date.now()+120000;cartFor='dadNote';cartSay('The TV isn’t taking the picture (direct line, no answer). It shows on this phone, and I’ll keep trying.')}
+ }finally{cartDone=null;adding=false;if(ok){drew='';paint(...last5)}}}
+setInterval(sendPics,1500)
+function dress(img,g){if(!mine&&waiting[g.id]){img.src='data:image/jpeg;base64,'+waiting[g.id];img.style.filter='';return}if(!g.pv)return;const k=g.id+g.pv,put=u=>{img.src=u;img.style.filter=''};if(mine){const u=own()?.dad.mine.find(x=>x.id===g.id)?.pic;if(u)put(u);return}
  const p=pics.get(k);if(p?.u)return put(p.u);if(p&&Date.now()-p.at<8000){p.imgs.push(put);return}pics.set(k,{id:g.id,s:'',imgs:[put],at:Date.now()});link.send({t:'cart',art:g.id})}
 function gotPic(o){const p=[...pics.values()].reverse().find(x=>x.id===o.art&&!x.u);if(!p)return;if(!o.i)p.s='';p.s+=String(o.b);if(p.s.length>1e6)p.s='';if(!o.last)return;p.u='data:image/jpeg;base64,'+p.s;p.s='';for(const f of p.imgs)f(p.u);p.imgs=[]}
 picPick.onchange=async()=>{const f=picPick.files[0],g=picFor;picPick.value='';if(!f||!g||adding)return;adding=true;let no=''
  try{cartSay('Putting the picture on '+g.name+'…');let b;try{b=await createImageBitmap(f)}catch{no='That picture can’t be opened. Try another one.';return}
   const c=document.createElement('canvas');c.width=720;c.height=480;const k=Math.max(720/b.width,480/b.height);c.getContext('2d').drawImage(b,(720-b.width*k)/2,(480-b.height*k)/2,b.width*k,b.height*k);b.close();const s=c.toDataURL('image/jpeg',.86).split(',')[1]
   if(mine){no=await own()?.dad.cover(g.id,s)||'';paint(...last5);return}
-  let over;const back=new Promise(r=>{over=r;cartDone=r});for(let i=0;i*24000<s.length;i++){link.send({t:'cart',cover:g.id,i,b:s.slice(i*24000,(i+1)*24000),last:(i+1)*24000>=s.length});if(await link.calm()===false)break}
-  const t=setTimeout(()=>over({bad:'The TV didn’t answer. Try again.'}),20000);no=(await back).bad||'';clearTimeout(t);cartDone=null
+  waiting[g.id]=s;keepPics();tries=0;picT=0;drew='';paint(...last5);no=link.far||!link.ok?(link.far?FARSAY:'')+'The picture shows here now, and goes to the TV by itself once both are on the same Wi-Fi.':'Sending the picture to the TV…'
  }catch{no='That didn’t work. Try again.'}finally{adding=false;cartSay(no||g.name+' has its picture.')}}
 
 const GAMEFILE=/\.(sms|sfc|smc|bin|a26)$/i,kindOf=n=>/\.(sfc|smc)$/i.test(n)?'snes':/\.sms$/i.test(n)?'sega':/\.(bin|a26)$/i.test(n)?'atari':''
@@ -166,7 +174,7 @@ const wrong=(n,size)=>{const k=kindOf(n)
  return size>65536||size<2048?n+' isn’t an Atari 2600 game file. They end in .bin or .a26 and are 2 to 64 KB.':''}
 let adding=false
 cartPick.onchange=async()=>{
- const files=[...cartPick.files].slice(0,40);cartPick.value='';if(adding)return;adding=true;let good=0;const bad=[]
+ const files=[...cartPick.files].slice(0,40);cartPick.value='';if(adding)return;if(!mine&&link.far){cartSay(FARSAY+'A game file can only go over on the same one. Join the TV’s Wi-Fi and add it again.');return}adding=true;let good=0;const bad=[]
  try{for(const f of files){
   let l;if(/\.zip$/i.test(f.name)){cartSay('Opening '+f.name+'…');if(f.size>2e7){bad.push(f.name+' is too big to be a game.');continue}const z=await unzip(f);if(z.bad){bad.push(z.bad);continue}l=z.got}else{const no=wrong(f.name,f.size);if(no){bad.push(no);continue}l=[{name:f.name,u:new Uint8Array(await f.arrayBuffer())}]}
   for(const {name,u} of l){
