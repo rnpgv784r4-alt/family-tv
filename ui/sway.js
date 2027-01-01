@@ -2,7 +2,7 @@
 // moved by the graphics chip alone, so nothing can ever be left empty underneath. Heads stay in view
 (()=>{
 const TIME=12900,ZOOM=.915,SHY=.96,PAIRS=[['in','left'],['out','right'],['up','in'],['right','out'],['in','down'],['left','up']]
-const clip=(x,a,b)=>Math.max(a,Math.min(b,x));let box=null,sight=null,round=0
+const clip=(x,a,b)=>Math.max(a,Math.min(b,x));let box=null,sight=null,round=0,misfit=0
 // Where a window of size q may stand on one side of the picture so that the heads [a,b] stay inside
 function room(h,q,i){const most=1-q;if(!h)return i?[most*.2,most*.45]:[most*.15,most*.85];const lo=clip(h[1]-q,0,most),hi=clip(h[0],0,most);return lo<=hi?[lo,hi]:[clip((h[0]+h[1]-q)/2,0,most)].flatMap(x=>[x,x])}
 // Answers the part shown at the start and at the end, [left, top, size], as shares of the picture's place
@@ -24,6 +24,8 @@ async function start(mine,l,late){
  stop();if(l.length<2||matchMedia('(prefers-reduced-motion: reduce)').matches||parkT)return
  const people=new Map();await Promise.race([Promise.all(l.map(async([,f])=>{if(!people.has(f))people.set(f,null);people.set(f,await peopleTV.find(f).catch(()=>null))})),new Promise(r=>setTimeout(r,late?2500:450))])
  if(mine!==turn)return;if(late)await Promise.all(l.flatMap(([e])=>e.getAnimations()).filter(a=>a.id!=='drift').map(a=>a.finished.catch(()=>{})));if(mine!==turn||s.hidden)return
+ // A close-up grows a little as it comes in. Measured halfway, its copy came out too small, and the still picture showed past its edge. So everything is in its place first
+ const settle=()=>{for(const [e] of l)for(const a of e.getAnimations())if(a.id!=='drift')try{a.finish()}catch{a.cancel()}};settle()
  const b=document.createElement('div'),moves=PAIRS[round++%PAIRS.length],pics=[];b.id='sway';b.setAttribute('aria-hidden','true')
  for(const [i,[e,f]] of l.entries()){
   if(!e.complete||!e.naturalWidth)return;const p=placed(e),hole=document.createElement('div'),move=document.createElement('div'),k=p.to[2]/p.from[2],d=Math.min(2,devicePixelRatio||1),fine=e.className.includes('close')?crispPart(e,...p.from,p.to[2]*d,p.to[3]*d):null;let pic
@@ -33,10 +35,12 @@ async function start(mine,l,late){
   const known=people.get(f),heads=known?.length?headsAt(known,e,p):null,[a,z]=path(late?'in':moves[(i+(i>1))%2],heads);move.animate([{transform:css(a)},{transform:css(z)}],{id:'drift',duration:TIME,fill:'both',easing:'cubic-bezier(.35,0,.65,1)'});move.dataset.path=[...a,...z].map(n=>+n.toFixed(3));pics.push([e,pic,e.src,e.style.objectViewBox+e.style.left+e.style.width])
  }
  await Promise.all(pics.map(([,x])=>x.decode?.().catch(()=>{})));if(mine!==turn||s.hidden)return;if(late)b.animate([{opacity:0},{opacity:1}],{duration:700,easing:'ease-out'});$('was').before(b);box=b
+ // To be sure: a copy that doesn't lie exactly on its picture is taken away, now or later
+ const fits=()=>pics.every(([e],i)=>{const p=placed(e),h=b.children[i].getBoundingClientRect();return Math.max(Math.abs(p.x-h.left),Math.abs(p.y-h.top),Math.abs(p.w-h.width),Math.abs(p.h-h.height))<1.6});for(const t of [0,1200,4000])setTimeout(()=>{if(box===b&&!fits()){stop();misfit++}},t)
  // Colors changed from the phone show here too; anything else about a picture puts the still one back
  sight=new MutationObserver(()=>{for(const [e,x,src,lay] of pics){if(e.src!==src||e.style.objectViewBox+e.style.left+e.style.width!==lay)return stop();const f=getComputedStyle(e).filter;x.style.filter=f}});for(const [e] of pics)sight.observe(e,{attributes:true,attributeFilter:['src','style']})
 }
 // The last picture stays on the screen until the next one is there, so it has to look the way it did after moving
 function draw(g){if(box)for(const h of box.children){const r=h.getBoundingClientRect(),x=h.firstElementChild.firstElementChild,q=x.getBoundingClientRect();if(!q.width)continue;g.save();g.beginPath();g.rect(r.left,r.top,r.width,r.height);g.clip();g.filter=x.style.filter||'none';g.drawImage(x,q.left,q.top,q.width,q.height);g.restore()}}
-window.swayTV={start,stop,draw,path,get on(){return !!box}}
+window.swayTV={start,stop,draw,path,get on(){return !!box},get misfit(){return misfit}}
 })()
