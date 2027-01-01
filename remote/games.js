@@ -130,7 +130,7 @@ const boxOpen={}
 function fileBox(mineOf,kind,title,help){
  const d=document.createElement('details'),note=kind+'Note',add=kind==='cart'?'addCart':'addDad';d.className='inner '+kind+'Box';d.innerHTML='<summary>'+title+'</summary><div class="in"><p class="help">'+help+'</p><button type="button" class="brass full" id="'+add+'">Add a game file</button><p class="help" id="'+note+'" role="status"></p><div></div></div>'
  d.querySelector('#'+note).textContent=cartNews[note];d.open=boxOpen[kind]||false;d.ontoggle=()=>boxOpen[kind]=d.open;d.querySelector('#'+add).onclick=()=>{cartFor=note;if(mine){cartPick.click();return}if(link.far)return cartSay('The phone needs the direct line to the TV for this. Join the same Wi-Fi as the TV, then try again.');if(link.ok)cartPick.click()}
- const box=d.querySelector('.in>div');for(const g of mineOf){const p=document.createElement('div');p.className='rule-row';const n=document.createElement('strong'),b=document.createElement('button');n.textContent=g.name;b.type='button';b.className='brown';b.textContent='Remove';b.setAttribute('aria-label','Remove '+g.name);b.onclick=()=>{if(b.dataset.sure){if(mine){bring.gone(g.id);own()?.removeGame(g.id).then(()=>paint(...last5))}else link.send({t:'cart',off:g.id});return}b.dataset.sure=1;b.textContent='Sure?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Remove'},4000)};p.append(n);if(kind==='dad'){const c=document.createElement('button');c.type='button';c.className='brown';c.textContent='Picture';c.setAttribute('aria-label','Choose a picture for '+g.name);c.onclick=()=>{if(adding)return;cartFor=note;picFor=g;picPick.click()};p.append(c)}p.append(b);box.append(p)}
+ const box=d.querySelector('.in>div');for(const g of mineOf){const p=document.createElement('div');p.className='rule-row';const n=document.createElement('strong'),b=document.createElement('button');n.textContent=g.name;b.type='button';b.className='brown';b.textContent='Remove';b.setAttribute('aria-label','Remove '+g.name);b.onclick=()=>{if(b.dataset.sure){if(mine){bring.gone(g.id);own()?.removeGame(g.id).then(()=>paint(...last5))}else link.send({t:'cart',off:g.id});return}b.dataset.sure=1;b.textContent='Sure?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Remove'},4000)};p.append(n);if(kind==='dad'){const c=document.createElement('button');c.type='button';c.className='brown';c.textContent='Picture';c.setAttribute('aria-label','Choose a picture for '+g.name);c.onclick=()=>{if(adding)return;cartFor=note;picFor=g;const pick=()=>picPick.click();gamePicture.has(g.id)?gamePicture.again(g.id,g.name,(s,l)=>savePic(g,s,l),pick).catch(pick):pick()};p.append(c)}p.append(b);box.append(p)}
  return d
 }
 // A zip is opened right here on the phone. Gives the game files in it, or says what is wrong in plain words
@@ -151,20 +151,21 @@ let picFor=null;const pics=new Map(),picPick=document.createElement('input');pic
 const WAITPIC='family-tv-game-pics';let waiting={},tries=0,picT=0;try{waiting=JSON.parse(localStorage.getItem(WAITPIC))||{}}catch{}
 const keepPics=()=>{try{localStorage.setItem(WAITPIC,JSON.stringify(waiting))}catch{}}
 const FARSAY='Your phone and the TV are on different Wi-Fi networks right now. '
-async function sendPics(){if(mine||adding||!link.ok||link.far||Date.now()<picT)return;const g=last5[0]?.games?.find?.(x=>waiting[x.id]);if(!g)return;const s=waiting[g.id];adding=true;picT=Date.now()+6000;let ok=false
- try{let over;const back=new Promise(r=>{over=r;cartDone=r});for(let i=0;i*24000<s.length;i++){link.send({t:'cart',cover:g.id,i,b:s.slice(i*24000,(i+1)*24000),last:(i+1)*24000>=s.length});if(await link.calm()===false)break}
-  const t=setTimeout(()=>over(null),20000),o=await back;clearTimeout(t);if(o){ok=true;if(waiting[g.id]===s)delete waiting[g.id];keepPics();tries=0;cartFor='dadNote';cartSay(o.bad||g.name+' has its picture.')}else if(++tries>=3){picT=Date.now()+120000;cartFor='dadNote';cartSay('The TV isn’t taking the picture (direct line, no answer). It shows on this phone, and I’ll keep trying.')}
+async function sendPics(){if(adding||game||!link.ok||link.far||Date.now()<picT)return;const g=link.state?.games?.find?.(x=>waiting[x.id]);if(!g)return;const w=waiting[g.id],s=w.s||w,look=w.look;adding=true;picT=Date.now()+6000;let ok=false
+ try{let over;const back=new Promise(r=>{over=r;cartDone=r});for(let i=0;i*24000<s.length;i++){link.send({t:'cart',cover:g.id,i,b:s.slice(i*24000,(i+1)*24000),look,last:(i+1)*24000>=s.length});if(await link.calm()===false)break}
+  const t=setTimeout(()=>over(null),20000),o=await back;clearTimeout(t);if(o){ok=true;if(waiting[g.id]===w)delete waiting[g.id];keepPics();tries=0;cartFor='dadNote';cartSay(o.bad||g.name+' has its picture.')}else if(++tries>=3){picT=Date.now()+120000;cartFor='dadNote';cartSay('The TV isn’t taking the picture (direct line, no answer). It shows on this phone, and I’ll keep trying.')}
  }finally{cartDone=null;adding=false;if(ok){drew='';paint(...last5)}}}
 setInterval(sendPics,1500)
-function dress(img,g){if(!mine&&waiting[g.id]){img.src='data:image/jpeg;base64,'+waiting[g.id];img.style.filter='';return}if(!g.pv)return;const k=g.id+g.pv,put=u=>{img.src=u;img.style.filter=''};if(mine){const u=own()?.dad.mine.find(x=>x.id===g.id)?.pic;if(u)put(u);return}
+function dress(img,g){if(!mine&&waiting[g.id]){const w=waiting[g.id];img.src='data:image/jpeg;base64,'+(w.s||w);img.style.filter='';wearLook(img,w.look);return}if(!g.pv)return;const k=g.id+g.pv,put=u=>{img.src=u;img.style.filter='';wearLook(img,g.pl)};if(mine){const u=own()?.dad.mine.find(x=>x.id===g.id)?.pic;if(u)put(u);return}
  const p=pics.get(k);if(p?.u)return put(p.u);if(p&&Date.now()-p.at<8000){p.imgs.push(put);return}pics.set(k,{id:g.id,s:'',imgs:[put],at:Date.now()});link.send({t:'cart',art:g.id})}
 function gotPic(o){const p=[...pics.values()].reverse().find(x=>x.id===o.art&&!x.u);if(!p)return;if(!o.i)p.s='';p.s+=String(o.b);if(p.s.length>1e6)p.s='';if(!o.last)return;p.u='data:image/jpeg;base64,'+p.s;p.s='';for(const f of p.imgs)f(p.u);p.imgs=[]}
-picPick.onchange=async()=>{const f=picPick.files[0],g=picFor;picPick.value='';if(!f||!g||adding)return;adding=true;let no=''
- try{cartSay('Putting the picture on '+g.name+'…');let b;try{b=await createImageBitmap(f)}catch{no='That picture can’t be opened. Try another one.';return}
-  const c=document.createElement('canvas');c.width=720;c.height=480;const k=Math.max(720/b.width,480/b.height);c.getContext('2d').drawImage(b,(720-b.width*k)/2,(480-b.height*k)/2,b.width*k,b.height*k);b.close();const s=c.toDataURL('image/jpeg',.86).split(',')[1]
-  if(mine){no=await own()?.dad.cover(g.id,s)||'';paint(...last5);return}
-  waiting[g.id]=s;keepPics();tries=0;picT=0;drew='';paint(...last5);no=link.far||!link.ok?(link.far?FARSAY:'')+'The picture shows here now, and goes to the TV by itself once both are on the same Wi-Fi.':'Sending the picture to the TV…'
- }catch{no='That didn’t work. Try again.'}finally{adding=false;cartSay(no||g.name+' has its picture.')}}
+picPick.onchange=async()=>{const f=picPick.files[0],g=picFor;picPick.value='';if(!f||!g||adding)return;try{cartSay('');await gamePicture.start(g.id,g.name,f,(s,l)=>savePic(g,s,l),()=>{picFor=g;picPick.click()})}catch{cartSay('That picture can’t be opened. Try another one.')}}
+async function savePic(g,s,look){let no=''
+ try{// The game may be here, on the TV, or on both: the card is the same everywhere
+  const here=await bring.cover(g.id,s,look),tv=link.state?.games?.some(x=>x.id===g.id)
+  if(tv){waiting[g.id]={s,look};keepPics();tries=0;picT=0}drew='';paint(...last5)
+  no=mine&&here||!tv?'':link.far||!link.ok?(link.far?FARSAY:'')+'The picture shows here now, and goes to the TV by itself once both are on the same Wi-Fi.':'Sending the picture to the TV…'
+ }catch{no='That didn’t work. Try again.'}cartSay(no||g.name+' has its picture.')}
 
 const GAMEFILE=/\.(sms|sfc|smc|bin|a26)$/i,kindOf=n=>/\.(sfc|smc)$/i.test(n)?'snes':/\.sms$/i.test(n)?'sega':/\.(bin|a26)$/i.test(n)?'atari':''
 const wrong=(n,size)=>{const k=kindOf(n)

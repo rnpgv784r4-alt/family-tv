@@ -23,3 +23,5 @@ window.padPair=(box,names)=>{const k=names.join('|');if(box.dataset.pair===k&&bo
 // pressed: the numbers of the buttons that are down. axes: how the sticks lean
 window.padShow=(box,pressed,axes)=>{if(!box)return;for(const e of box.querySelectorAll('[data-i]'))e.classList.toggle('on',pressed.includes(+e.dataset.i));for(const g of box.querySelectorAll('[data-s]')){const q=+g.dataset.s*2,x=axes?.[q]||0,y=axes?.[q+1]||0;g.setAttribute('transform',`translate(${(x*9).toFixed(1)} ${(y*9).toFixed(1)})`);if(Math.hypot(x,y)>.35)g.firstElementChild.classList.add('on')}}
 })()
+// Puts a picture on a card the way it was set: all of it, with its color around it
+window.wearLook=(img,l)=>{const ok=l&&/^#[0-9a-f]{6}$/i.test(l.bg);img.style.objectFit=ok?'contain':'';img.style.background=ok?l.bg:'';img.style.boxSizing=ok?'border-box':'';img.style.padding=ok&&l.pad>0?Math.min(25,+l.pad)+'%':''}

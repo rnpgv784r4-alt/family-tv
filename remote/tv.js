@@ -1,7 +1,7 @@
 // TV side of the phone app: shows the code, obeys the phone's buttons, and saves the photos it sends.
 // It uses the player's own functions, so a phone button does the same thing as a knob.
 (()=>{
-const BUILD='Jan 1, 8:44 am'
+const BUILD='Jan 1, 8:57 am'
 const KEY='family-tv-link',box=$('phone-code'),note=$('phone-note')
 const tells=new Set();tvGames.onchange=()=>{for(const f of [...tells])f()}
 let mine=null,ear=null,online='',lines=new Set()
@@ -127,7 +127,7 @@ function arrive(line){
   if(o.t==='pad'){line.played=true;window.tvPlays?.(false);if(typeof o.k==='string')tvGames.key(o.k,!!o.d);else if(o.off)tvGames.free();else tvGames.pad(o);return}
   if(o.t==='do'){/* The rest of the remote still works: it ends the game first */if(tvGames.on&&['next','previous','channel','demo','power','menu','big','steer','choose'].includes(o.do)){tvGames.close(['next','previous'].includes(o.do));if(o.do==='power'){tell();return}}if(Object.hasOwn(actions,o.do))actions[o.do](o.value);tell();return}
   // Game files come by the direct line only: link.js lets no 'cart' over the internet line
-  if(o.t==='cart'){if(line.far)return;if(o.off)tvGames.removeGame(String(o.off)).then(tell);else if(o.give){const id=String(o.give);tvGames.give(id).catch(()=>null).then(async g=>{if(!g)return line.say({t:'cart',give:id,bad:1});const n=18000;for(let i=0;i*n<g.b.length;i++){let s='';for(const c of g.b.subarray(i*n,(i+1)*n))s+=String.fromCharCode(c);line.say({t:'cart',give:id,i,b:btoa(s),...(i?{}:{h:g.h,size:g.b.length}),last:(i+1)*n>=g.b.length});if(await line.calm()===false)return}})}else if(o.art)tvGames.dad.coverOf(String(o.art)).then(async b=>{for(let i=0;i*24000<b.length;i++){line.say({t:'cart',art:o.art,i,b:b.slice(i*24000,(i+1)*24000),last:(i+1)*24000>=b.length});await line.calm?.()}});else{if(!o.i)cartIn='';cartIn+=String(o.b);if(cartIn.length>9e6)cartIn='';if(o.last){const b=cartIn;cartIn='';(o.cover?tvGames.dad.cover(String(o.cover),b):tvGames.addGame(String(o.name),b)).then(bad=>{line.say({t:'cart',bad});tell()})}}return}
+  if(o.t==='cart'){if(line.far)return;if(o.off)tvGames.removeGame(String(o.off)).then(tell);else if(o.give){const id=String(o.give);tvGames.give(id).catch(()=>null).then(async g=>{if(!g)return line.say({t:'cart',give:id,bad:1});const n=18000;for(let i=0;i*n<g.b.length;i++){let s='';for(const c of g.b.subarray(i*n,(i+1)*n))s+=String.fromCharCode(c);line.say({t:'cart',give:id,i,b:btoa(s),...(i?{}:{h:g.h,size:g.b.length}),last:(i+1)*n>=g.b.length});if(await line.calm()===false)return}})}else if(o.art)tvGames.dad.coverOf(String(o.art)).then(async b=>{for(let i=0;i*24000<b.length;i++){line.say({t:'cart',art:o.art,i,b:b.slice(i*24000,(i+1)*24000),last:(i+1)*24000>=b.length});await line.calm?.()}});else{if(!o.i)cartIn='';cartIn+=String(o.b);if(cartIn.length>9e6)cartIn='';if(o.last){const b=cartIn;cartIn='';(o.cover?tvGames.dad.cover(String(o.cover),b,o.look):tvGames.addGame(String(o.name),b)).then(bad=>{line.say({t:'cart',bad});tell()})}}return}
   if(o.t==='watch'){previewTV.watch(line,!!o.on);return}
   if(o.t==='cover'){previewTV.cover(line,o.id,list.find(c=>albumTV.idOf(c)===o.id)||[...list].filter(c=>c.files&&!c.recent).flatMap(c=>c.files).find(f=>albumTV.idOf(f)===o.id));return}
   if(o.t==='places'){placesTV.change(o);tell();return}
