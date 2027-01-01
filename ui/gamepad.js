@@ -5,10 +5,29 @@
 window.padMaps=(()=>{
  const PLAIN={0:'a',1:'b',2:'a',3:'b',9:'pause'},SIX={0:'b',1:'a',2:'y',3:'x',4:'l',5:'r',6:'l',7:'r',8:'select',9:'start'},KEY='family-tv-pad-maps',KEYS=new Set(['a','b','x','y','l','r','start','select','pause']);let own={};try{own=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
  const at=(m,k)=>Object.keys(m).map(Number).filter(i=>m[i]===k).sort((a,b)=>a-b),clean=m=>Object.fromEntries(Object.entries(m||{}).filter(([i,k])=>/^([0-9]|1[01])$/.test(i)&&KEYS.has(k)))
- const M={of:(id,six)=>own[id]||(six?SIX:PLAIN),at,changed:id=>!!own[id],
-  keep(id,m){id=String(id).slice(0,60);if(m){m=clean(m);if(!Object.keys(m).length)return;own[id]=m}else delete own[id];try{localStorage.setItem(KEY,JSON.stringify(own))}catch{}},
-  // Puts k on button i. Whatever was there moves to where k came from, so nothing gets lost
-  put(id,six,k,i){const m={...M.of(id,six)},from=at(m,k)[0],out=m[i];if(out===k&&at(m,k).length===1)return m;for(const j of at(m,k))delete m[j];m[i]=k;if(out&&out!==k&&!at(m,out).length){const to=from===undefined||from===8&&out!=='select'?[6,7,10,11,2,3].find(j=>!m[j]):from;if(to!==undefined)m[to]=out}M.keep(id,m);return m}}
+ // His own choices are kept by what a button does, like Jump, so they count in every game that has it. 'own' holds what was chosen for one game alone, 'solo' the games that are left out
+ const WISH='family-tv-pad-wishes';let wish={},solo=[],when=0;try{const x=JSON.parse(localStorage.getItem(WISH));wish=x.wish||{};solo=x.solo||[];when=x.when||0}catch{}
+ const SAME=[['jump',/^(high )?jump/],['run',/^run/],['hit',/^(shoot|fire|hit|whip|attack|tongue|throw|high punch|punch)/]],role=n=>{n=String(n||'').trim().toLowerCase();if(n.length<2)return '';return SAME.find(([,r])=>r.test(n))?.[0]||n.slice(0,30)},ORDER=['b','a','y','x','l','r','start','select'],usual=six=>six?SIX:PLAIN
+ const goodWish=w=>Object.fromEntries(Object.entries(w&&typeof w==='object'?w:{}).filter(([r,i])=>r.length<31&&Number.isInteger(i)&&i>=0&&i<12).slice(0,60))
+ // Puts k on button i. Whatever was there moves to where k came from, so nothing gets lost
+ function move(m,k,i){m={...m};const from=at(m,k)[0],out=m[i];if(out===k&&at(m,k).length===1)return m;for(const j of at(m,k))delete m[j];m[i]=k;if(out&&out!==k&&!at(m,out).length){const to=from===undefined||from===8&&out!=='select'?[6,7,10,11,2,3].find(j=>!m[j]):from;if(to!==undefined)m[to]=out}return m}
+ const seen={},put_=()=>{try{localStorage.setItem(KEY,JSON.stringify(own));localStorage.setItem(WISH,JSON.stringify({wish,solo,when}))}catch{}}
+ // names: what the game says its buttons do. Remembered, because a game in its menu names them differently
+ const learnNames=(id,names)=>{if(!id||!names)return seen[id]||{};const n=seen[id]||={};for(const k of ORDER){const r=role(names[k]);if(r)(n[k]||=new Set).add(r)}return n}
+ const M={at,role,get when(){return when},solo:id=>solo.includes(id),
+  of(id,six,names){let m=own[id]||usual(six);if(!id||solo.includes(id))return m;const n=learnNames(id,names);for(const [r,i] of Object.entries(wish)){if(i===8&&r!=='select')continue;const k=ORDER.find(k=>n[k]?.has(r));if(k)m=move(m,k,i)}/* Our own games need one or two buttons: a button that came free still does the main thing, so a start screen never seems stuck */if(!six&&m!==PLAIN&&m!==own[id])for(const i of [0,2])if(!m[i])m={...m,[i]:'a'};return m},
+  // The one to show for it
+  best(m,k,name){const w=wish[role(name)];return m[w]===k?w:at(m,k)[0]},
+  changed(id,six,names){if(six===undefined)return !!own[id];const m=M.of(id,six,names),u=usual(six);return JSON.stringify(Object.entries(m))!==JSON.stringify(Object.entries(u))},
+  keep(id,m){id=String(id).slice(0,60);if(m){m=clean(m);if(!Object.keys(m).length)return;own[id]=m}else delete own[id];put_()},
+  // every: the same button for this in all games. Without it only this game changes
+  put(id,six,k,i,names,every){const r=role(names?.[k]),now=M.of(id,six,names);when=Date.now()
+   if(every&&r){const was=at(now,k)[0];solo=solo.filter(x=>x!==id);for(const [q,j] of Object.entries(wish))if(q!==r&&j===i){if(was===undefined||was===8)delete wish[q];else wish[q]=was}delete wish[r];wish[r]=i;const m=M.of(id,six,names);put_();return m}
+   own[id]=move(now,k,i);if(!every&&!solo.includes(id))solo.push(id);put_();return own[id]},
+  // The usual buttons again: in every game, or only in this one
+  reset(id,every){when=Date.now();delete own[id];solo=solo.filter(x=>x!==id);if(every)wish={};else solo.push(id);put_()},
+  get all(){return {own,wish,solo,when}},
+  adopt(x){if(!x||typeof x!=='object'||!(x.when>when))return;own=Object.fromEntries(Object.entries(x.own||{}).slice(0,200).map(([id,m])=>[id.slice(0,60),clean(m)]).filter(([,m])=>Object.keys(m).length));wish=goodWish(x.wish);solo=(Array.isArray(x.solo)?x.solo:[]).filter(q=>typeof q==='string'&&q.length<=60).slice(0,200);when=Math.min(+x.when,Date.now()+6e5);put_()}}
  return M})()
 window.gamePads=o=>{
  const ARROW={12:'up',13:'down',14:'left',15:'right'}
@@ -22,7 +41,7 @@ window.gamePads=o=>{
  const down_=(p,i)=>!!(p.buttons[i]&&(p.buttons[i].pressed||p.buttons[i].value>.5))
  function play(pads,h,who){
   const now=performance.now(),dt=h.stamp?Math.min(.05,(now-h.stamp)/1000):0;h.stamp=now
-  const want=(k,d)=>{if(!!h.held[k]===d)return;d?h.held[k]=true:delete h.held[k];o.key(k,d,who)},down={},six=!!o.six?.(),FACE=padMaps.of(o.six&&o.paused?.()&&o.isSix?.()?'':o.game?.()||'',six);let rx=0,ry=0,out=false
+  const want=(k,d)=>{if(!!h.held[k]===d)return;d?h.held[k]=true:delete h.held[k];o.key(k,d,who)},down={},six=!!o.six?.(),FACE=padMaps.of(o.six&&o.paused?.()&&o.isSix?.()?'':o.game?.()||'',six,o.names?.());let rx=0,ry=0,out=false
   for(const p of pads){
    // A button that was already down when the game came up, like the one that picked it, counts from its next press
    const b=i=>{const t=p.index+':'+i,d=down_(p,i);if(!d)h.stale.delete(t);return d&&!h.stale.has(t)},x=p.axes[0]||0,y=p.axes[1]||0
@@ -68,7 +87,7 @@ if(window.tvGames&&window.tvKey)(()=>{
  // The first TV app passes the two main buttons on without saying whose they were, so there both controllers play as one
  const old=/FamilyTVApp\/1\b/.test(navigator.userAgent)
  let pads=null;pads=gamePads({
-  on:()=>true,six:()=>!!tvGames.state?.six&&!tvGames.state.paused,isSix:()=>!!tvGames.state?.six,paused:()=>!!tvGames.state?.paused,game:()=>tvGames.state?.id,two:()=>!old&&!!tvGames.duo.can,seat:x=>tvGames.duo.seat(x,'pad'),
+  on:()=>true,six:()=>!!tvGames.state?.six&&!tvGames.state.paused,isSix:()=>!!tvGames.state?.six,paused:()=>!!tvGames.state?.paused,game:()=>tvGames.state?.id,names:()=>tvGames.state?.keys,two:()=>!old&&!!tvGames.duo.can,seat:x=>tvGames.duo.seat(x,'pad'),
   key(k,d,who){if(window.tvPadTest?.()){if(k==='quit'&&d)$('padHow').onclick();return}if(k==='quit'){if(tvGames.on)return tvGames.close()}else if(who===2)return tvGames.duo.key(k,d);if(tvGames.on)tvGames.key(k,d);else if(d){const n={a:'ok',b:'back',pause:'play'}[k]||k;if(n==='quit'||n==='back'&&window.FamilyTVApp&&window.steerTV?.state&&!document.querySelector('dialog[open]'))return;tvKey(n,true,false);tvKey(n,false,false)}},
   pad(o){if(tvGames.on&&!/swipe/i.test(tvGames.state?.pad||''))tvGames.pad(o)},
   lost(){if(tvGames.on)tvGames.free(true)},

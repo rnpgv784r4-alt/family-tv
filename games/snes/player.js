@@ -13,8 +13,8 @@ function hear(){
  const n=core.samples();if(!n||!gain||ac.state!=='running')return;const s=new Int16Array(core.memory.buffer,core.sound(),n*2),b=ac.createBuffer(2,n,32040),l=b.getChannelData(0),r=b.getChannelData(1);for(let i=0;i<n;i++){l[i]=s[i*2]/32768;r[i]=s[i*2+1]/32768}
  const q=ac.createBufferSource();q.buffer=b;q.connect(gain);if(clock<ac.currentTime+.004||clock>ac.currentTime+.2)clock=ac.currentTime+.06;/* Always about the same little bit ahead, so nothing runs dry and nothing piles up */const v=1+Math.max(-.006,Math.min(.006,(clock-ac.currentTime-.06)*.15));q.playbackRate.value=v;q.start(clock);clock+=b.duration/v
 }
-let sheet=null,told=false
-function draw(){try{const p=core.picture(),h=core.height();if(cv.height!==h||!sheet){cv.height=h;sheet=g.createImageData(512,h)}sheet.data.set(new Uint8Array(core.memory.buffer,p,512*h*4));g.putImageData(sheet,0,0)}catch(e){if(!told){told=true;const d=document.createElement('p');d.style.cssText='position:absolute;inset:auto 8% 40%;margin:0;padding:18px;border-radius:12px;background:#a51d12;color:#fff;font:700 24px/1.3 sans-serif;text-align:center';d.textContent='The picture can’t be drawn here ('+String(e.message||e).slice(0,90)+')';document.body.append(d)}}}
+let sheet=null,told=false;const soft=smoothPicture(cv)
+function draw(){try{const w=core.narrow(),h=core.height(),p=core.pixels();if(cv.height!==h||cv.width!==w||!sheet){cv.width=w;cv.height=h;sheet=g.createImageData(w,h)}const px=new Uint8Array(core.memory.buffer,p,w*h*4);sheet.data.set(px);g.putImageData(sheet,0,0);soft.draw(px,w,h)}catch(e){if(!told){told=true;const d=document.createElement('p');d.style.cssText='position:absolute;inset:auto 8% 40%;margin:0;padding:18px;border-radius:12px;background:#a51d12;color:#fff;font:700 24px/1.3 sans-serif;text-align:center';d.textContent='The picture can’t be drawn here ('+String(e.message||e).slice(0,90)+')';document.body.append(d)}}}
 // How long one step takes with its picture and without. From these two follows how many pictures this screen can have
 let dear=4,cheap=0,drawn=0,since=0,shownFps=0
 function pace(step){const need=n=>n===1?dear:(cheap||dear*.6)+(dear-(cheap||dear*.6))/n;let n=1;while(n<3&&need(n)>step*(n<skip?.72:.86))n++;skip=n;cost=need(n)}
@@ -33,7 +33,7 @@ window.deck={
  save(){const n=core?.saveSize()||0;if(!n)return null;const p=core.room(n);core.save(p);const u=new Uint8Array(core.memory.buffer).slice(p,p+n);core.drop(p);return u},
  press(k,on,who=1){if(!BIT[k])return;const h=who===2?held2:held;on?h.add(k):h.delete(k);pads();if(on)this.wake()},free(who){if(who!==2)held.clear();if(who!==1)held2.clear();pads()},get held(){return [...held]},get held2(){return [...held2]},
  pause(x){stopped=!!x;this.free();if(gain)gain.gain.value=x?0:vol;if(!x)this.wake()},
- level(n){vol=Math.max(0,Math.min(1,n));if(gain&&!stopped)gain.gain.value=vol},wake(){ac?.resume?.().catch(()=>{})},
+ smooth(x){soft.set(x)},get smoothed(){return soft.on},get tooSlow(){return soft.slow},level(n){vol=Math.max(0,Math.min(1,n));if(gain&&!stopped)gain.gain.value=vol},wake(){ac?.resume?.().catch(()=>{})},
  get sound(){return gain?{ctx:ac,node:gain}:null},get stopped(){return stopped},get speed(){return {cost:+cost.toFixed(1),skip,fps:shownFps}},
- end(){cancelAnimationFrame(raf);stopped=true;held.clear();try{ac?.close()}catch{}core=ac=gain=null}}
+ end(){cancelAnimationFrame(raf);soft.end();stopped=true;held.clear();try{ac?.close()}catch{}core=ac=gain=null}}
 })()
