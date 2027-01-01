@@ -1,8 +1,17 @@
 // PlayStation and Xbox controllers, over Bluetooth or a cable. The same file works on the TV page and on the phone page.
 // Everything is read right here with the browser's own controller support, or handed over by the TV app. Nothing is sent anywhere else and nothing is stored
 // o.on() says whether to listen, o.two() whether the game can have a second player, o.key(k,down,player) gets left right up down a b pause quit, o.pad gets the right stick as the track pad, o.free() lets go of everything, o.change(name,all) says one came or went, o.raw(slot,buttons,axes) gets everything that is pressed, o.seat(yes) says whether somebody holds the second controller
+// What the buttons do when nobody changed anything: for most games, and for Super Nintendo ones
+window.padMaps=(()=>{
+ const PLAIN={0:'a',1:'b',2:'a',3:'b',9:'pause'},SIX={0:'b',1:'a',2:'y',3:'x',4:'l',5:'r',6:'l',7:'r',8:'select',9:'start'},KEY='family-tv-pad-maps',KEYS=new Set(['a','b','x','y','l','r','start','select','pause']);let own={};try{own=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+ const at=(m,k)=>Object.keys(m).map(Number).filter(i=>m[i]===k).sort((a,b)=>a-b),clean=m=>Object.fromEntries(Object.entries(m||{}).filter(([i,k])=>/^([0-9]|1[01])$/.test(i)&&KEYS.has(k)))
+ const M={of:(id,six)=>own[id]||(six?SIX:PLAIN),at,changed:id=>!!own[id],
+  keep(id,m){id=String(id).slice(0,60);if(m){m=clean(m);if(!Object.keys(m).length)return;own[id]=m}else delete own[id];try{localStorage.setItem(KEY,JSON.stringify(own))}catch{}},
+  // Puts k on button i. Whatever was there moves to where k came from, so nothing gets lost
+  put(id,six,k,i){const m={...M.of(id,six)},from=at(m,k)[0],out=m[i];if(out===k&&at(m,k).length===1)return m;for(const j of at(m,k))delete m[j];m[i]=k;if(out&&out!==k&&!at(m,out).length){const to=from===undefined||from===8&&out!=='select'?[6,7,10,11,2,3].find(j=>!m[j]):from;if(to!==undefined)m[to]=out}M.keep(id,m);return m}}
+ return M})()
 window.gamePads=o=>{
- const ARROW={12:'up',13:'down',14:'left',15:'right'},PLAIN={0:'a',1:'b',2:'a',3:'b',9:'pause'},SIX={0:'b',1:'a',2:'y',3:'x',4:'l',5:'r',6:'l',7:'r',8:'select',9:'start'}
+ const ARROW={12:'up',13:'down',14:'left',15:'right'}
  const hand=()=>({held:{},slid:false,since:0,done:false,stamp:0,stale:new Set}),hands=[hand(),hand()]
  // Each controller keeps its seat, so the first one stays player 1 also when it drops out and comes back
  let timer=0,was='',idle=-2,seats=[],raws=[],busy=false
@@ -13,7 +22,7 @@ window.gamePads=o=>{
  const down_=(p,i)=>!!(p.buttons[i]&&(p.buttons[i].pressed||p.buttons[i].value>.5))
  function play(pads,h,who){
   const now=performance.now(),dt=h.stamp?Math.min(.05,(now-h.stamp)/1000):0;h.stamp=now
-  const want=(k,d)=>{if(!!h.held[k]===d)return;d?h.held[k]=true:delete h.held[k];o.key(k,d,who)},down={},FACE=o.six?.()?SIX:PLAIN;let rx=0,ry=0,out=false
+  const want=(k,d)=>{if(!!h.held[k]===d)return;d?h.held[k]=true:delete h.held[k];o.key(k,d,who)},down={},six=!!o.six?.(),FACE=padMaps.of(o.six&&o.paused?.()&&o.isSix?.()?'':o.game?.()||'',six);let rx=0,ry=0,out=false
   for(const p of pads){
    // A button that was already down when the game came up, like the one that picked it, counts from its next press
    const b=i=>{const t=p.index+':'+i,d=down_(p,i);if(!d)h.stale.delete(t);return d&&!h.stale.has(t)},x=p.axes[0]||0,y=p.axes[1]||0
@@ -59,7 +68,7 @@ if(window.tvGames&&window.tvKey)(()=>{
  // The first TV app passes the two main buttons on without saying whose they were, so there both controllers play as one
  const old=/FamilyTVApp\/1\b/.test(navigator.userAgent)
  let pads=null;pads=gamePads({
-  on:()=>true,six:()=>!!tvGames.state?.six&&!tvGames.state.paused,two:()=>!old&&!!tvGames.duo.can,seat:x=>tvGames.duo.seat(x,'pad'),
+  on:()=>true,six:()=>!!tvGames.state?.six&&!tvGames.state.paused,isSix:()=>!!tvGames.state?.six,paused:()=>!!tvGames.state?.paused,game:()=>tvGames.state?.id,two:()=>!old&&!!tvGames.duo.can,seat:x=>tvGames.duo.seat(x,'pad'),
   key(k,d,who){if(window.tvPadTest?.()){if(k==='quit'&&d)$('padHow').onclick();return}if(k==='quit'){if(tvGames.on)return tvGames.close()}else if(who===2)return tvGames.duo.key(k,d);if(tvGames.on)tvGames.key(k,d);else if(d){const n={a:'ok',b:'back',pause:'play'}[k]||k;if(n==='quit'||n==='back'&&window.FamilyTVApp&&window.steerTV?.state&&!document.querySelector('dialog[open]'))return;tvKey(n,true,false);tvKey(n,false,false)}},
   pad(o){if(tvGames.on&&!/swipe/i.test(tvGames.state?.pad||''))tvGames.pad(o)},
   lost(){if(tvGames.on)tvGames.free(true)},
