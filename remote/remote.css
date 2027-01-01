@@ -312,3 +312,4 @@ details.inner{border:1px solid #6e573766;border-radius:10px;background:#1c1a18;p
 .land.six #padMore{left:calc(452px + var(--over));top:calc(224px + var(--drop));width:276px;height:156px}.land.six.mine #padMore{left:calc(190px + var(--over));top:calc(24px + var(--drop));width:268px;height:136px}
 .flip.six #padMore{left:calc(146px + var(--over));top:calc(20px + var(--drop));width:276px;height:156px}.flip.six.mine #padMore{left:calc(414px + var(--over));top:calc(242px + var(--drop));width:268px;height:136px}
 .dadBox .rule-row{grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:6px 0}#gameList .dadBox .rule-row .brown{min-height:44px;padding:0 14px;font-size:16px}
+.pairPic{margin:12px 0 18px}.pairPic img{display:block;width:100%;height:auto;border-radius:14px}.pairPic figcaption{margin-top:8px;font-size:16px;line-height:1.4;color:#d8cbb6}
