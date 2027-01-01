@@ -28,8 +28,15 @@ function Feel(el){const e=el.querySelector('.feel');let side=1,shift=0,last=0,t=
  return {down(x){clearTimeout(t);e.checked=false;side=-1;last=x;hop(x);navigator.vibrate?.(14);t=setTimeout(()=>{side=-side;hop(last)},230)},move(x){last=x;hop(x)},click(){side=-side;navigator.vibrate?.(9)},up(){clearTimeout(t);t=setTimeout(()=>{e.checked=false},60)}}}
 // Where a finger is, as the controller sees it: sideways, the phone's down is the controller's right
 const spot=(e,el)=>{const r=el.getBoundingClientRect();return turned?{x:e.clientY-r.top,y:r.right-e.clientX,w:r.height,h:r.width,along:e.clientY}:{x:e.clientX-r.left,y:e.clientY-r.top,w:r.width,h:r.height,along:e.clientX}}
-const lit=k=>!!game?.keys?.[k],face=k=>ctl.querySelector('[data-k='+k+']')
-const hold=(k,d)=>{face(k).classList.toggle('pressed',d);send({k,d:d?1:0})}
+// The buttons on the glass can trade places, like those of a real controller. Kept on this phone: 'wish' is where an action like Jump lives in every game that has it, 'own' what was chosen for one game alone
+const GLASS='family-tv-glass',SPOTS=['a','b','x','y','l','r','select','start'],glass5={wish:{},own:{}},seen5={};try{const o=JSON.parse(localStorage.getItem(GLASS));for(const [r,k] of Object.entries(o?.wish||{}))if(r.length<31&&SPOTS.includes(k))glass5.wish[r]=k;for(const [id,m] of Object.entries(o?.own||{}))if(SPOTS.every(k=>SPOTS.includes(m?.[k]))&&new Set(SPOTS.map(k=>m[k])).size===8)glass5.own[id]=Object.fromEntries(SPOTS.map(k=>[k,m[k]]))}catch{}
+const names5=()=>{const id=game?.id;if(id&&!game.paused&&!game.busy&&game.keys){const n=seen5[id]||={};for(const k of SPOTS)if(game.keys[k])n[k]=game.keys[k]}return seen5[id]||{}},role5=t=>String(t||'').length>1?padMaps.role(t):''
+const trade=(m,k,to)=>{const from=SPOTS.find(p=>m[p]===k);return {...m,[from]:m[to],[to]:k}}
+// Which button of the game sits under each button on the glass
+function map5(){const plain=Object.fromEntries(SPOTS.map(k=>[k,k]));if(!game||game.paused&&!swap5)return plain;if(glass5.own[game.id])return glass5.own[game.id];const n=names5();let m=plain;for(const [r,to] of Object.entries(glass5.wish)){const k=SPOTS.find(k=>role5(n[k])===r);if(k&&(game.six||to==='a'||to==='b'))m=trade(m,k,to)}return m}
+let swap5=null;const under=k=>SPOTS.includes(k)?map5()[k]:k,down5={}
+const lit=k=>!!game?.keys?.[under(k)],face=k=>ctl.querySelector('[data-k='+k+']')
+const hold=(k,d)=>{face(k).classList.toggle('pressed',d);/* What went down comes up, also when the buttons changed in between */if(d)down5[k]=under(k);const g=down5[k]||under(k);if(!d)delete down5[k];send({k:g,d:d?1:0})}
 
 // Everybody's thumb lands a little beside where it aims. Eight taps show by how much, and the arrows follow. Upright and lying down are measured apart
 const oldGame=()=>/^(dad|cart)-/.test(game?.id||'')
@@ -87,7 +94,7 @@ const ROUND=['a','b','x','y'],owns={}
 for(const k of [...ROUND,'l','r','start','select']){const el=face(k),feel=Feel(el);let id=null,also=''
  const add=n=>{if(n===also)return;if(also&&owns[also]===k){hold(also,false);delete owns[also]}also='';if(n&&!face(n).classList.contains('pressed')){also=n;owns[n]=k;hold(n,true);feel.click()}}
  const end=()=>{if(id===null)return;id=null;add('');hold(k,false);feel.up()};drops.push(end)
- el.addEventListener('pointerdown',e=>{if(!lit(k))return;if(id!==null)end();if(owns[k])delete owns[k];id=e.pointerId;feel.down(spot(e,el).along);hold(k,true)})
+ el.addEventListener('pointerdown',e=>{if(swap5){feel.down(spot(e,el).along);setTimeout(()=>feel.up(),150);return swapTap(k)}if(!lit(k))return;if(id!==null)end();if(owns[k])delete owns[k];id=e.pointerId;feel.down(spot(e,el).along);hold(k,true)})
  el.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;feel.move(spot(e,el).along);if(!game?.six||!ROUND.includes(k))return
   let n='';for(const o of ROUND)if(o!==k&&lit(o)){const r=face(o).getBoundingClientRect();if(Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)<r.width*.62)n=o}add(n)})
  for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId===id)end()},true)}
@@ -142,9 +149,22 @@ move5.onclick=async()=>{if(moving||!game)return;moving=true;moveFace();try{await
 const SHELL='family-tv-handheld',shell5={look:'auto',green:false},dark5=matchMedia('(prefers-color-scheme:dark)');try{const o=JSON.parse(localStorage.getItem(SHELL));if(['auto','day','night','classic','coal'].includes(o?.look))shell5.look=o.look;shell5.green=o?.green===true}catch{}
 function wear5(){const night=shell5.look==='auto'?dark5.matches:['night','coal'].includes(shell5.look);ctl.classList.toggle('night',night);ctl.classList.toggle('coal',shell5.look==='coal');ctl.classList.toggle('day',!night);ctl.classList.toggle('classic',['classic','coal'].includes(shell5.look));moon.setAttribute('aria-label','Change the look');ctl.classList.toggle('green',shell5.green);{const now=shell5.look==='auto'?night?'night':'day':shell5.look;for(const b of looks5.querySelectorAll('[data-look]'))b.setAttribute('aria-pressed',String(b.dataset.look===now));$('padGreen').setAttribute('aria-checked',String(shell5.green));$('padGreen').lastChild.textContent=shell5.green?'On':'Off';$('padGreen').hidden=!mine;$('handGreen').checked=shell5.green};$('handLook').value=shell5.look}
 const moon=document.createElement('button');moon.type='button';moon.id='padMoon';moon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path class="m" d="M20 14.5A8.5 8.5 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500Z"/><g class="s"><circle cx="12" cy="12" r="4.500"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900 7 7M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/></g><rect class="g" x="3" y="4" width="18" height="16" rx="3"/></svg>';ctl.append(moon);moon.onclick=()=>{looks5.hidden=!looks5.hidden;wear5()}
+// Changing the buttons: tap the one to move, then the place where it should go. The two trade places
+const swapBox=document.createElement('div');swapBox.id='padSwap';swapBox.hidden=true;swapBox.innerHTML='<p role="status"></p><label><input type="checkbox" id="swapEvery" checked><span>Same in every game</span></label><div><button type="button" id="swapUsual">Usual buttons</button><button type="button" class="brass" id="swapDone">Done</button></div>';ctl.append(swapBox)
+const swapSay=t=>{const m=map5(),n=names5(),what=k=>n[m[k]]||m[k].toUpperCase();for(const k of SPOTS)face(k).classList.toggle('pick',swap5?.k===k);swapBox.firstChild.textContent=t||(swap5.k?'Now tap where '+what(swap5.k)+' should go.':'Tap the button you want to move.');lights='';paint(...last5)}
+function swapStart(){letGoAll();names5();const stop=!!game?.pause&&!game.paused;swap5={k:'',stop};$('swapEvery').checked=!glass5.own[game.id];if(stop)send({k:'pause',d:1});swapBox.hidden=false;ctl.classList.add('swapping');swapSay()}
+function swapEnd(){const s=swap5;if(!s)return;swap5=null;swapBox.hidden=true;ctl.classList.remove('swapping');for(const k of SPOTS)face(k).classList.remove('pick');lights='';if(s.stop&&game?.paused)send({k:'pause',d:1});paint(...last5)}
+const keepGlass=()=>{try{localStorage.setItem(GLASS,JSON.stringify(glass5))}catch{}}
+function swapTap(k){if(!swap5.k){swap5.k=k;return swapSay()}const from=swap5.k;swap5.k='';if(from===k)return swapSay()
+ const m=map5(),n=names5(),a=m[from],b=m[k],ra=role5(n[a]),rb=role5(n[b]),every=$('swapEvery').checked&&!!ra,what=x=>n[x]||x.toUpperCase()
+ if(every){delete glass5.own[game.id];for(const [r,p] of Object.entries(glass5.wish))if(r!==ra&&p===k)delete glass5.wish[r];delete glass5.wish[ra];glass5.wish[ra]=k;if(rb&&rb!==ra)glass5.wish[rb]=from}
+ // A game without names, or only this one. Also when two buttons do the same thing, which one rule for all games can't tell apart
+ if(!every||map5()[k]!==a)glass5.own[game.id]=trade(m,a,k)
+ keepGlass();swapSay(what(a)+' is on '+(k.length>1?k[0].toUpperCase()+k.slice(1):k.toUpperCase())+' now'+(every&&!glass5.own[game.id]?', in every game that has it':'')+'. Tap another one, or Done.')}
+$('swapDone').onclick=swapEnd;$('swapUsual').onclick=()=>{delete glass5.own[game.id];if($('swapEvery').checked)glass5.wish={};keepGlass();swap5.k='';swapSay('The usual buttons are back.')}
 // The little sheet behind Look: the four faces, and the green screen on its own
-const looks5=document.createElement('div');looks5.id='padLooks';looks5.hidden=true;looks5.innerHTML='<div class="l">'+[['day','Cream'],['night','Navy'],['classic','Gray'],['coal','Charcoal']].map(([k,t])=>'<button type="button" data-look="'+k+'">'+t+'</button>').join('')+'</div><button type="button" id="padGreen" role="switch"><span>Green screen</span><b></b></button><button type="button" class="brass" id="looksDone">Done</button>';ctl.append(looks5)
-looks5.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='looksDone')looks5.hidden=true;else if(b.id==='padGreen'){shell5.green=!shell5.green;keepShell()}else{shell5.look=b.dataset.look;keepShell()}})
+const looks5=document.createElement('div');looks5.id='padLooks';looks5.hidden=true;looks5.innerHTML='<div class="l">'+[['day','Cream'],['night','Navy'],['classic','Gray'],['coal','Charcoal']].map(([k,t])=>'<button type="button" data-look="'+k+'">'+t+'</button>').join('')+'</div><button type="button" id="padGreen" role="switch"><span>Green screen</span><b></b></button><button type="button" id="looksSwap">Change the buttons</button><button type="button" class="brass" id="looksDone">Done</button>';ctl.append(looks5)
+looks5.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='looksDone')looks5.hidden=true;else if(b.id==='looksSwap'){looks5.hidden=true;swapStart()}else if(b.id==='padGreen'){shell5.green=!shell5.green;keepShell()}else{shell5.look=b.dataset.look;keepShell()}})
 const keepShell=()=>{try{localStorage.setItem(SHELL,JSON.stringify(shell5))}catch{}wear5();view5()};dark5.addEventListener('change',()=>wear5());$('handGreen').onchange=()=>{shell5.green=$('handGreen').checked;keepShell()};$('handLook').onchange=()=>{shell5.look=$('handLook').value;keepShell()}
 function fit(){const land=innerWidth>innerHeight,real=ctl.classList.contains('real')&&!mine,framed=!real&&inFrame()&&fitsFrame(),over=!framed&&(mine||real||!!game?.six);$('frameOn').checked=mine?!!frame.yes:frame.on;turned=!land&&(turned||framed&&!!frame.side);if(!framed)nudge.hidden=true
  for(const [n,on] of [['framed',framed],['side',framed&&turned],['land',framed&&land],['flip',framed&&land&&!topLeft()],['mine',mine],['over',over],['shell',over&&mine&&!land&&!turned],['six',!!game?.six]])ctl.classList.toggle(n,on)
@@ -183,7 +203,7 @@ let lock=null;async function awake(){try{if(shown&&!lock&&!document.hidden){lock
 // When a press ends the game, the controller goes away under the finger. Lifting it must not press a button of the page below
 addEventListener('pointerdown',()=>{fingers++;if(!shown)deaf=0},true);for(const n of ['pointerup','pointercancel'])addEventListener(n,()=>{fingers=Math.max(0,fingers-1);if(deaf===Infinity&&!fingers)deaf=Date.now()+400},true)
 addEventListener('click',e=>{if(Date.now()<deaf){e.preventDefault();e.stopImmediatePropagation()}},true)
-function show(yes){if(yes===shown)return;if(!yes&&tuning){tuning=null;tuneFace()}looks5.hidden=true;shown=yes;learn='';ctl.hidden=!yes;steady(yes);if(!yes)letGoAll();deaf=yes?0:fingers?Infinity:Date.now()+400;if(yes){fit();document.activeElement?.blur?.();awake()}else{lock?.release().catch(()=>{});lock=null}}
+function show(yes){if(yes===shown)return;if(!yes&&swap5){swap5=null;swapBox.hidden=true;ctl.classList.remove('swapping')}if(!yes&&tuning){tuning=null;tuneFace()}looks5.hidden=true;shown=yes;learn='';ctl.hidden=!yes;steady(yes);if(!yes)letGoAll();deaf=yes?0:fingers?Infinity:Date.now()+400;if(yes){fit();document.activeElement?.blur?.();awake()}else{lock?.release().catch(()=>{});lock=null}}
 
 // Game files of his own for the Cartridges shelf. They go straight to the TV and stay there
 let cartDone=null;const cartPick=document.createElement('input');cartPick.type='file';cartPick.id='cartFile';cartPick.multiple=true;cartPick.hidden=true;document.body.append(cartPick)
@@ -285,7 +305,7 @@ function paint(state,ok){
  tellWish();if(!mine&&link.ok&&link.state?.padN!==undefined&&link.state.padN!==padAll.length&&Date.now()-named5>2000){named5=Date.now();link.send({t:'pad',names:padAll})}const was=game;game=ok?state?.game||null:shown&&!mine?{...game,keys:{},pad:'',pause:false,lost:true}:null
  if(!game)put=false;$('gameBack').hidden=!game||shown||!put;show(!!game&&!put);if(!game)return
  const y=JSON.stringify(game);if(y===lights)return;lights=y;if(!!game.six!==ctl.classList.contains('six')||!was||was.id!==game.id){ctl.dataset.art=document.querySelector('#gameList [data-game="'+CSS.escape(game.id)+'"] img')?.src||'';fit()}realNow();$('padName').textContent=game.name;$('padName').classList.toggle('long',game.name.length>10);$('padPause').disabled=!game.pause;$('padPause').textContent=game.paused?'Go on':'Pause';tuneGo.classList.toggle('now',!!game.paused)
- for(const e of ctl.querySelectorAll('[data-k]')){const t=game.keys?.[e.dataset.k];e.classList.toggle('lit',!!t);e.setAttribute('aria-disabled',String(!t));e.classList.toggle('plain',t==='Select'||t==='Start');e.querySelector('span').textContent=t&&t!==e.dataset.k.toUpperCase()?t:''}
+ names5();const map=map5();for(const e of ctl.querySelectorAll('[data-k]')){const t=swap5&&SPOTS.includes(e.dataset.k)?names5()[map[e.dataset.k]]:game.keys?.[map[e.dataset.k]||e.dataset.k];e.classList.toggle('lit',!!t);e.setAttribute('aria-disabled',String(!t));e.classList.toggle('plain',t?.toLowerCase()===e.dataset.k);e.querySelector('span').textContent=t&&t!==e.dataset.k.toUpperCase()?t:''}
  $('padCross').classList.toggle('any',['up','down','left','right'].some(k=>game.keys?.[k]));$('padTrack').classList.toggle('lit',!!game.pad);$('padTrack').querySelector('span').textContent=game.pad||'';const K=game.keys||{},W=[K.left,K.right,K.up,K.down].filter(x=>x&&!['Left','Right','Up','Down'].includes(x));$('crossSay').textContent=game.six?'':W.length?W.join('  ·  '):K.left||K.up?game.cross||'Move':''
  $('padSay').textContent=game.lost?'Finding the TV again…':game.busy&&!mine?'Getting ready on the TV…':''
 }
@@ -295,9 +315,9 @@ for(const b of $('playOn').children)b.onclick=()=>{const to=b.dataset.on==='phon
 $('soloPlay').onclick=()=>{document.body.classList.add('solo');mine=true;try{localStorage.setItem(PLAY,'phone')}catch{}link.page('games')};$('soloBack').onclick=()=>{own()?.close();document.body.classList.remove('solo');link.page('remote')}
 $('gameBack').onclick=()=>{put=false;paint(link.state,link.ok)}
 // A PlayStation or Xbox controller paired with this phone plays too, on the TV or right here. Its presses take the same way as the ones on the glass
-const padPress=(k,d)=>{
+const real5d=new Set;const padPress=(k,d)=>{
  if(k==='quit'){if(d)$('padQuit').click();return}if(k==='pause'){if(d&&!$('padPause').disabled)$('padPause').click();return}
- if(d?!lit(k):!face(k).classList.contains('pressed'))return;hold(k,d)
+ /* A real controller has choices of its own, so the places on the glass don't count for it */if(d?!game?.keys?.[k]:!real5d.has(k))return;d?real5d.add(k):real5d.delete(k);const e=face(SPOTS.includes(k)?SPOTS.find(p=>under(p)===k):k);e?.classList.toggle('pressed',!!d);send({k,d:d?1:0})
 }
 // --- A real controller: one button to connect it, a page that turns green by itself, a drawing that lights up, and the list can be used with it too
 let holding5=false,padName='',padAll=[],byGlass=false,pickedId=null,hitT=0
