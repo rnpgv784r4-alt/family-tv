@@ -46,15 +46,15 @@ const KEPT='family-tv-dad-saves',saveAt=id=>here+'dad-save/'+id;let sega=null,tu
 const mark=u=>{let h=5381;for(const x of u)h=(h*33^x)|0;return u.length+':'+h}
 async function keepSave(){try{const u=now?.snes&&sega?.save?.();if(!u)return;const m=mark(u);if(m===kept)return;const k=now.key;kept=m;await (await caches.open(KEPT)).put(saveAt(k),new Response(u))}catch{}}
 function shut(){turn++;clearInterval(volT);clearInterval(saveT);keepSave();try{sega?.end()}catch{}sega=now=null}
-async function open(o,stage,level){
+let next=null;async function open(o,stage,level){const going=next&&next.id===o.id?next.u:null;next=null;
  shut();const me=++turn,f=document.createElement('iframe');f.title=o.name;f.allow='autoplay';f.tabIndex=-1;f.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none'
  const page=new Promise((ok,no)=>{const t=setTimeout(()=>no(Error('slow')),20000);f.onload=()=>{clearTimeout(t);ok()}});f.src=here+(o.snes?'snes':'sega')+'/index.html';stage.replaceChildren(f)
  const [r]=await Promise.all([(async()=>o.own?(await caches.open(BOX)).match(o.cart):fetch(o.cart))(),page]);if(!r?.ok)throw Error('file');const u=new Uint8Array(await r.arrayBuffer());if(me!==turn)return false
  const x=f.contentWindow.deck;if(!x)throw Error('engine');x.level(level());x.smooth(smooth);let old=null;if(o.snes)try{const r=await (await caches.open(KEPT)).match(saveAt(o.key));if(r)old=new Uint8Array(await r.arrayBuffer())}catch{}
- await x.start(u,old);if(me!==turn){x.end();return false}sega=x;now=o;kept=old?mark(old):x.save?.()?mark(x.save()):'';if(o.snes)saveT=setInterval(keepSave,4000);volT=setInterval(()=>sega?.level(level()),200);return true
+ await x.start(u,old,going);if(me!==turn){x.end();return false}sega=x;now=o;kept=old?mark(old):x.save?.()?mark(x.save()):'';if(o.snes)saveT=setInterval(keepSave,4000);volT=setInterval(()=>sega?.level(level()),200);return true
 }
 const SMOOTH='family-tv-game-smooth';let smooth=true,slow=false;try{smooth=localStorage.getItem(SMOOTH)!=='off'}catch{}
 const press=(k,on,who)=>sega?.press(k,on,who)
 addEventListener('pagehide',()=>keepSave())
-return {get tooSlow(){if(sega)slow=!!sega.tooSlow;return slow},get smooth(){return smooth},set smooth(x){smooth=!!x;try{localStorage.setItem(SMOOTH,x?'on':'off')}catch{}sega?.smooth(smooth)},read,free,get mine(){return mine},ready,add,remove,cover,coverOf,open,shut,press,free2:()=>sega?.free(2),lift:()=>sega?.free(),steer(hx,hy){for(const [k,on] of [['left',hx<-.09],['right',hx>.09],['up',hy<-.09],['down',hy>.09]])if(sega&&on!==sega.held.includes(k))press(k,on)},pause:()=>sega?.pause(true),resume:()=>sega?.pause(false),get held(){return sega?.held||[]},get held2(){return sega?.held2||[]},get box(){return sega},get sound(){return sega?.sound||null}}
+return {async pack(){if(!now?.snes||!sega?.pack)return '';let s='';const u=await sega.pack();for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)},going(id,b64){try{next={id,u:Uint8Array.from(atob(b64),c=>c.charCodeAt(0))}}catch{next=null}},get tooSlow(){if(sega)slow=!!sega.tooSlow;return slow},get smooth(){return smooth},set smooth(x){smooth=!!x;try{localStorage.setItem(SMOOTH,x?'on':'off')}catch{}sega?.smooth(smooth)},read,free,get mine(){return mine},ready,add,remove,cover,coverOf,open,shut,press,free2:()=>sega?.free(2),lift:()=>sega?.free(),steer(hx,hy){for(const [k,on] of [['left',hx<-.09],['right',hx>.09],['up',hy<-.09],['down',hy>.09]])if(sega&&on!==sega.held.includes(k))press(k,on)},pause:()=>sega?.pause(true),resume:()=>sega?.pause(false),get held(){return sega?.held||[]},get held2(){return sega?.held2||[]},get box(){return sega},get sound(){return sega?.sound||null}}
 }

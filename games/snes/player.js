@@ -13,6 +13,9 @@ function hear(){
  const n=core.samples();if(!n||!gain||ac.state!=='running')return;const s=new Int16Array(core.memory.buffer,core.sound(),n*2),b=ac.createBuffer(2,n,32040),l=b.getChannelData(0),r=b.getChannelData(1);for(let i=0;i<n;i++){l[i]=s[i*2]/32768;r[i]=s[i*2+1]/32768}
  const q=ac.createBufferSource();q.buffer=b;q.connect(gain);if(clock<ac.currentTime+.004||clock>ac.currentTime+.2)clock=ac.currentTime+.06;/* Always about the same little bit ahead, so nothing runs dry and nothing piles up */const v=1+Math.max(-.006,Math.min(.006,(clock-ac.currentTime-.06)*.15));q.playbackRate.value=v;q.start(clock);clock+=b.duration/v
 }
+// A running game can move to another screen. What differs from a fresh start of the same game is packed up; the other screen starts the game afresh and puts that on top. It only fits the very same player, so its fingerprint goes along
+let rom=null,print=null;const mark=()=>print||=fetch('snes.wasm').then(r=>r.arrayBuffer()).then(b=>crypto.subtle.digest('SHA-256',b)).then(d=>new Uint8Array(d).slice(0,8))
+const fresh=async()=>{const x=await engine(),p=x.room(rom.length);new Uint8Array(x.memory.buffer).set(rom,p);const f=x.load(p,rom.length);return {x,f}},run=async(u,T)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new T('gzip'))).arrayBuffer())
 let sheet=null,told=false;const soft=smoothPicture(cv)
 function draw(){try{const w=core.narrow(),h=core.height(),p=core.pixels();if(cv.height!==h||cv.width!==w||!sheet){cv.width=w;cv.height=h;sheet=g.createImageData(w,h)}const px=new Uint8Array(core.memory.buffer,p,w*h*4);sheet.data.set(px);g.putImageData(sheet,0,0);soft.draw(px,w,h)}catch(e){if(!told){told=true;const d=document.createElement('p');d.style.cssText='position:absolute;inset:auto 8% 40%;margin:0;padding:18px;border-radius:12px;background:#a51d12;color:#fff;font:700 24px/1.3 sans-serif;text-align:center';d.textContent='The picture can’t be drawn here ('+String(e.message||e).slice(0,90)+')';document.body.append(d)}}}
 // How long one step takes with its picture and without. From these two follows how many pictures this screen can have
@@ -27,7 +30,11 @@ function tick(t){
  if(turn%30===0)pace(step);if(t-since>2000){shownFps=since&&t-since<4000?Math.round(drawn*1000/(t-since)):0;since=t;drawn=0}
 }
 window.deck={
- async start(u,saved){core=await engine();const p=core.room(u.length);new Uint8Array(core.memory.buffer).set(u,p);fps=core.load(p,u.length);if(!fps)throw Error('game');if(saved){const q=core.room(saved.length);new Uint8Array(core.memory.buffer).set(saved,q);core.restore(q,saved.length)}
+ // Gives back whether the game goes on where it was
+ came:false,async pack(){const a=new Uint8Array(core.memory.buffer).slice(),k=await mark(),b=new Uint8Array((await fresh()).x.memory.buffer);for(let i=0;i<b.length&&i<a.length;i++)a[i]^=b[i];const z=await run(a,CompressionStream),o=new Uint8Array(z.length+8);o.set(k);o.set(z,8);return o},
+ async start(u,saved,going){rom=u;const n=await fresh();core=n.x;fps=n.f;this.came=false;if(!fps)throw Error('game')
+  if(going)try{const k=await mark();if(k.every((v,i)=>v===going[i])){const d=await run(going.subarray(8),DecompressionStream),size=core.memory.buffer.byteLength;if(d.length<size||d.length%65536)throw 0;if(d.length>size)core.memory.grow((d.length-size)/65536);const m=new Uint8Array(core.memory.buffer);for(let i=0;i<d.length;i++)m[i]^=d[i];pads();this.came=true}}catch{core=(await fresh()).x}
+  if(saved&&!this.came){const q=core.room(saved.length);new Uint8Array(core.memory.buffer).set(saved,q);core.restore(q,saved.length)}
   const A=window.AudioContext||window.webkitAudioContext;ac=new A();gain=ac.createGain();gain.gain.value=vol;gain.connect(ac.destination);stopped=false;raf=requestAnimationFrame(tick);this.wake()},
  // What the cartridge's battery would keep
  save(){const n=core?.saveSize()||0;if(!n)return null;const p=core.room(n);core.save(p);const u=new Uint8Array(core.memory.buffer).slice(p,p+n);core.drop(p);return u},
@@ -35,5 +42,5 @@ window.deck={
  pause(x){stopped=!!x;this.free();if(gain)gain.gain.value=x?0:vol;if(!x)this.wake()},
  smooth(x){soft.set(x)},get smoothed(){return soft.on},get tooSlow(){return soft.slow},level(n){vol=Math.max(0,Math.min(1,n));if(gain&&!stopped)gain.gain.value=vol},wake(){ac?.resume?.().catch(()=>{})},
  get sound(){return gain?{ctx:ac,node:gain}:null},get stopped(){return stopped},get speed(){return {cost:+cost.toFixed(1),skip,fps:shownFps}},
- end(){cancelAnimationFrame(raf);soft.end();stopped=true;held.clear();try{ac?.close()}catch{}core=ac=gain=null}}
+ end(){cancelAnimationFrame(raf);soft.end();stopped=true;held.clear();try{ac?.close()}catch{}core=ac=gain=rom=null}}
 })()
