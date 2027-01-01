@@ -11,15 +11,20 @@ async function engine(){
 }
 function hear(){
  const n=core.samples();if(!n||!gain||ac.state!=='running')return;const s=new Int16Array(core.memory.buffer,core.sound(),n*2),b=ac.createBuffer(2,n,32040),l=b.getChannelData(0),r=b.getChannelData(1);for(let i=0;i<n;i++){l[i]=s[i*2]/32768;r[i]=s[i*2+1]/32768}
- const q=ac.createBufferSource();q.buffer=b;q.connect(gain);if(clock<ac.currentTime||clock>ac.currentTime+.14)clock=ac.currentTime+.045;q.start(clock);clock+=b.duration
+ const q=ac.createBufferSource();q.buffer=b;q.connect(gain);if(clock<ac.currentTime+.004||clock>ac.currentTime+.2)clock=ac.currentTime+.06;/* Always about the same little bit ahead, so nothing runs dry and nothing piles up */const v=1+Math.max(-.006,Math.min(.006,(clock-ac.currentTime-.06)*.15));q.playbackRate.value=v;q.start(clock);clock+=b.duration/v
 }
 let sheet=null,told=false
 function draw(){try{const p=core.picture(),h=core.height();if(cv.height!==h||!sheet){cv.height=h;sheet=g.createImageData(512,h)}sheet.data.set(new Uint8Array(core.memory.buffer,p,512*h*4));g.putImageData(sheet,0,0)}catch(e){if(!told){told=true;const d=document.createElement('p');d.style.cssText='position:absolute;inset:auto 8% 40%;margin:0;padding:18px;border-radius:12px;background:#a51d12;color:#fff;font:700 24px/1.3 sans-serif;text-align:center';d.textContent='The picture can’t be drawn here ('+String(e.message||e).slice(0,90)+')';document.body.append(d)}}}
+// How long one step takes with its picture and without. From these two follows how many pictures this screen can have
+let dear=4,cheap=0,drawn=0,since=0,shownFps=0
+function pace(step){const need=n=>n===1?dear:(cheap||dear*.6)+(dear-(cheap||dear*.6))/n;let n=1;while(n<3&&need(n)>step*(n<skip?.72:.86))n++;skip=n;cost=need(n)}
 function tick(t){
- raf=requestAnimationFrame(tick);if(stopped||document.hidden){last=t;rest=0;return}const step=1000/fps;rest+=Math.min(90,t-(last||t));last=t;let n=Math.min(5,Math.floor((rest+1)/step));if(!n)return;rest-=n*step;if(rest<-step)rest=0
+ raf=requestAnimationFrame(tick);if(stopped||document.hidden){last=t;rest=0;return}const step=1000/fps,dt=Math.min(90,t-(last||t));last=t
+ // A screen that refreshes as often as the game does gets exactly one picture each time; the sound follows by a hair
+ let n;if(Math.abs(dt-step)<step*.12&&Math.abs(rest)<step*.6){n=1;rest*=.9}else{rest+=dt;n=Math.min(5,Math.floor((rest+1)/step));if(!n)return;rest-=n*step;if(rest<-step)rest=0}
  // On a slow TV only every second or third picture is drawn. The game and its sound keep their speed
- let shown=false;const a=performance.now();for(let i=0;i<n;i++){const last_=i===n-1,d=last_&&++turn%skip===0;core.skip(d?0:1);core.frame();hear();if(d)shown=true}if(shown)draw()
- cost=cost*.95+(performance.now()-a)/n*.05;if(turn%30===0)skip=cost*skip>step*.85&&skip<3?skip+1:cost<step*.4&&skip>1?skip-1:skip
+ for(let i=0;i<n;i++){const d=i===n-1&&++turn%skip===0,a=performance.now();core.skip(d?0:1);core.frame();hear();if(d){draw();drawn++}const ms=performance.now()-a;if(d)dear=dear*.94+ms*.06;else cheap=cheap?cheap*.94+ms*.06:ms}
+ if(turn%30===0)pace(step);if(t-since>2000){shownFps=since&&t-since<4000?Math.round(drawn*1000/(t-since)):0;since=t;drawn=0}
 }
 window.deck={
  async start(u,saved){core=await engine();const p=core.room(u.length);new Uint8Array(core.memory.buffer).set(u,p);fps=core.load(p,u.length);if(!fps)throw Error('game');if(saved){const q=core.room(saved.length);new Uint8Array(core.memory.buffer).set(saved,q);core.restore(q,saved.length)}
@@ -29,6 +34,6 @@ window.deck={
  press(k,on,who=1){if(!BIT[k])return;const h=who===2?held2:held;on?h.add(k):h.delete(k);pads();if(on)this.wake()},free(who){if(who!==2)held.clear();if(who!==1)held2.clear();pads()},get held(){return [...held]},get held2(){return [...held2]},
  pause(x){stopped=!!x;this.free();if(gain)gain.gain.value=x?0:vol;if(!x)this.wake()},
  level(n){vol=Math.max(0,Math.min(1,n));if(gain&&!stopped)gain.gain.value=vol},wake(){ac?.resume?.().catch(()=>{})},
- get sound(){return gain?{ctx:ac,node:gain}:null},get stopped(){return stopped},get speed(){return {cost:+cost.toFixed(1),skip}},
+ get sound(){return gain?{ctx:ac,node:gain}:null},get stopped(){return stopped},get speed(){return {cost:+cost.toFixed(1),skip,fps:shownFps}},
  end(){cancelAnimationFrame(raf);stopped=true;held.clear();try{ac?.close()}catch{}core=ac=gain=null}}
 })()

@@ -101,6 +101,6 @@ async function hear(f,part){
 function listen(f){if(!boost)return;const mine=++live;hear(f,{ctx,tap,current:()=>mine===live&&now===f,scale:()=>el.paused||el.muted?0:el.volume,done:apply})}
 function play(f){now=f;live++;apply();if(!f)return;learn(f).then(()=>{if(now===f){apply();listen(f)}})}
 // Measures everything else quietly in the background, one at a time
-async function rounds(all){for(;;){await rest(15000);if(!on())continue;for(const f of all()){if(f&&movieOrSong(f)&&!known.has(key(f))){await learn(f);await rest(4000)}}}}
+async function rounds(all){for(;;){await rest(15000);if(!on())continue;for(const f of all()){while(window.tvGames?.on)await rest(5000);if(f&&movieOrSong(f)&&!known.has(key(f))){await learn(f);await rest(4000)}}}}
 root.levelTV={trim(x){less=x;if(el)apply()},get less(){return less},hear,gainAt,startOf,soundFrom,start(video,all){el=video;apply();rounds(all)},route,play,learn,gain,guard,loud(x){master=x;if(el)apply()},changed(){if(el)apply();if(now)play(now)},refresh(){if(!boost)route(offered);if(el)apply()},get lid(){return lidOut},get loudness(){return master},get silent(){return !!now&&(!!now.hushed||!!window.fullSongs?.())&&(!boost||boost.gain.value<.01)&&(!!boost||el.volume===0)},get boosting(){return !!boost},get cleaning(){return cleaning},known:f=>known.get(key(f))}
 })(typeof window==='object'?window:globalThis)

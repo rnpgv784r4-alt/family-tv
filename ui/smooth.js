@@ -26,9 +26,9 @@ function make(f,fps,mine){
 }
 let rest;const stopWorker=()=>{clearTimeout(rest);rest=setTimeout(()=>{if(!job){worker?.terminate();worker=null}},8000)}
 // A paused video still holds that chip, and has to be able to go on at once
-const playing=()=>!!now&&v&&!v.hidden&&!document.hidden&&!s.hidden&&powered
+const playing=()=>!!window.tvGames?.on||!!now&&v&&!v.hidden&&!document.hidden&&!s.hidden&&powered
 setInterval(()=>{count();
- // Making a copy uses the same chip as playing a video, so it waits for photos, a living picture, the menu or picture off
+ // Making a copy uses the same chip as playing a video, so it waits for photos, a living picture, the menu or picture off. A game needs the whole machine, so it waits then too
  if(job&&!job.mine&&playing()){job.stopped=true;job=null;worker?.terminate();worker=null;return}
  if(!job&&!playing()&&able()){const f=all().find(f=>need(f));if(f)make(f,need(f).fps,false)}},2000)
 window.smoothTV={start(video,files,done){v=video;all=files;ready=done},play(f){now=f;base=null;if(f&&job&&!job.mine){job.stopped=true;job=null;worker?.terminate();worker=null}},drop(){if(job){job.stopped=true;job=null;worker?.terminate();worker=null}},source:f=>f.light||f,
