@@ -37,5 +37,5 @@ if(window.tvGames&&window.tvKey)gamePads({
  on:()=>true,six:()=>!!tvGames.state?.six&&!tvGames.state.paused,
  key(k,d){if(tvGames.on){if(k==='quit')tvGames.close();else tvGames.key(k,d)}else if(d){const n={a:'ok',b:'back',pause:'play'}[k]||k;if(n==='quit'||n==='back'&&window.FamilyTVApp&&window.steerTV?.state&&!document.querySelector('dialog[open]'))return;tvKey(n,true,false);tvKey(n,false,false)}},
  pad(o){if(tvGames.on&&!/swipe/i.test(tvGames.state?.pad||''))tvGames.pad(o)},
- lost(){if(tvGames.on)tvGames.free(true)}
+ lost(){if(tvGames.on)tvGames.free(true)},change(n){window.tvPadName=n;window.tvPadSay?.(n)}
 })
