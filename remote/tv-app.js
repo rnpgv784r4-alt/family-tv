@@ -9,6 +9,7 @@ const SNES={...GAME,ok:'b',b:'a',next:'y',prev:'y',play:'start'}
 const spare=()=>{const k=tvGames.state?.keys||{};return k.b?!k.down?'down':!k.up?'up':'':''},as={}
 const cartOn=()=>{const x=tvGames.state;return !!x&&/^(cart|dad)-/.test(x.id)&&!x.busy},atari=()=>!!tvGames.state?.id.startsWith('cart-')
 window.tvKey=(k,d,again)=>{
+ if(window.tvPadSet?.on){if(d&&!again)tvPadSet.key(k);return}
  if(d&&!again&&(k==='ok'||k==='b')&&window.tvPadOld&&window.tvPadNames?.length)window.tvPadTap?.(k==='ok'?0:1)
  // The round button on the right of a PlayStation or Xbox controller, which the TV app sends as b: outside a game it goes back one page, but never leaves the app
  if(k==='b'&&!window.tvGames?.on){if(steerTV.state&&!document.querySelector('dialog[open]'))return;k='back'}
@@ -18,7 +19,9 @@ window.tvKey=(k,d,again)=>{
   if(k==='back'){if(d&&!again){if(cartOn()&&!x.paused&&x.pause)tvGames.key('pause',true);else tvGames.close()}return}
   if(again)return
   if(d&&k==='up'&&cartOn()&&atari()&&x.paused){tvGames.key('a',true);tvGames.key('a',false);tvGames.key('b',true);setTimeout(()=>tvGames.key('b',false),150);return}
-  if(d)as[k]=x?.six&&!x.paused?SNES[k]:k===spare()?'b':GAME[k];const g=as[k];if(!d)delete as[k];if(g)tvGames.key(g,d);return}
+  // In the first TV app the controller's two main buttons arrive here as well, so what was chosen for them counts
+  const own=d&&(k==='ok'||k==='b')&&window.tvPadOld&&window.tvPadNames?.length&&!x?.paused?padMaps.of(x?.id,!!x?.six,x?.keys)[k==='ok'?0:1]:''
+  if(d)as[k]=own||(x?.six&&!x.paused?SNES[k]:k===spare()?'b':GAME[k]);const g=as[k];if(!d)delete as[k];if(g)tvGames.key(g,d);return}
  if(!d)return
  const looks=$('looks');if(!looks.hidden){looks.hidden=true;return}
  if(steerTV.state){
@@ -73,6 +76,8 @@ window.tvPlays=x=>{byRemote=x};window.tvByRemote=()=>byRemote
 // What each button does right now, in the game's own words
 function hints(){
  const x=tvGames.state;if(!x||x.busy)return ''
+ // With a controller on this TV: its own buttons
+ const n=window.tvPadNames?.[0];if(n&&!x.paused){const k=x.keys||{},m=padMaps.of(x.id,!!x.six,k),l=(x.six?['b','a','y','x','l','r','start']:['a','b']).filter(q=>k[q]),named=x.six&&l.some(q=>k[q].length>1&&q!=='start');return l.filter(q=>!named||k[q].length>1).map(q=>'<span><b>'+padMark(n,padMaps.best(m,q,k[q]))+'</b>'+k[q]+'</span>').join('')+'<span><b>Hold '+padMark(n,9)+'</b>Change buttons</span><span><b>Hold '+padMark(n,8)+'</b>Leave</span>'}
  const k=x.keys||{},cart=/^(cart|dad)-/.test(x.id),sp=spare(),out=[],put=(b,t)=>out.push('<span><b>'+b+'</b>'+t+'</span>')
  if(cart&&x.paused){put('OK','Carry on');if(atari())put('▲','New game');put('Back','Leave');return out.join('')}
  const L=k.left&&sp!=='left',R=k.right,U=k.up&&sp!=='up',D=k.down&&sp!=='down',plain=k.left==='Left'&&k.right==='Right'
@@ -87,7 +92,7 @@ function hints(){
 setInterval(()=>{
  const on=!!tvGames.on;if(!on&&was){strip.hidden=true;drew='';if(mine&&s.hidden&&!document.querySelector('dialog[open]'))games();mine=false}
  was=on;if(!on)return
- const h=byRemote?hints():'';if(h!==drew){drew=h;strip.innerHTML=h;strip.hidden=!h;strip.classList.toggle('low',tvGames.state?.id==='soccer'&&tvGames.state.pause);strip.classList.remove('dim');clearTimeout(dimT);dimT=setTimeout(()=>strip.classList.add('dim'),7000)}
+ const h=byRemote||window.tvPadNames?.length?hints():'';if(h!==drew){drew=h;strip.innerHTML=h;strip.hidden=!h;strip.classList.toggle('low',tvGames.state?.id==='soccer'&&tvGames.state.pause);strip.classList.remove('dim');clearTimeout(dimT);dimT=setTimeout(()=>strip.classList.add('dim'),7000)}
 },250)
 // Its own remote is always at hand here, so the gold frame is there from the start
 setTimeout(()=>{if(s.hidden)steerTV.show()},900)

@@ -14,6 +14,8 @@ window.padMaps=(()=>{
  const seen={},put_=()=>{try{localStorage.setItem(KEY,JSON.stringify(own));localStorage.setItem(WISH,JSON.stringify({wish,solo,when}))}catch{}}
  // names: what the game says its buttons do. Remembered, because a game in its menu names them differently
  const learnNames=(id,names)=>{if(!id||!names)return seen[id]||{};const n=seen[id]||={};for(const k of ORDER){const r=role(names[k]);if(r)(n[k]||=new Set).add(r)}return n}
+ // Another action that was on that button goes where this one was
+ const take=(r,i,was)=>{for(const [q,j] of Object.entries(wish))if(q!==r&&j===i){if(was===undefined||was===8)delete wish[q];else wish[q]=was}delete wish[r];wish[r]=i}
  const M={at,role,get when(){return when},solo:id=>solo.includes(id),
   of(id,six,names){let m=own[id]||usual(six);if(!id||solo.includes(id))return m;const n=learnNames(id,names);for(const [r,i] of Object.entries(wish)){if(i===8&&r!=='select')continue;const k=ORDER.find(k=>n[k]?.has(r));if(k)m=move(m,k,i)}/* Our own games need one or two buttons: a button that came free still does the main thing, so a start screen never seems stuck */if(!six&&m!==PLAIN&&m!==own[id])for(const i of [0,2])if(!m[i])m={...m,[i]:'a'};return m},
   // The one to show for it
@@ -21,13 +23,15 @@ window.padMaps=(()=>{
   changed(id,six,names){if(six===undefined)return !!own[id];const m=M.of(id,six,names),u=usual(six);return JSON.stringify(Object.entries(m))!==JSON.stringify(Object.entries(u))},
   keep(id,m){id=String(id).slice(0,60);if(m){m=clean(m);if(!Object.keys(m).length)return;own[id]=m}else delete own[id];put_()},
   // every: the same button for this in all games. Without it only this game changes
-  put(id,six,k,i,names,every){const r=role(names?.[k]),now=M.of(id,six,names);when=Date.now()
-   if(every&&r){const was=at(now,k)[0];solo=solo.filter(x=>x!==id);for(const [q,j] of Object.entries(wish))if(q!==r&&j===i){if(was===undefined||was===8)delete wish[q];else wish[q]=was}delete wish[r];wish[r]=i;const m=M.of(id,six,names);put_();return m}
+  put(id,six,k,i,names,every){const r=role(names?.[k]),now=M.of(id,six,names);when=Math.max(Date.now(),when+1)
+   if(every&&r){solo=solo.filter(x=>x!==id);take(r,i,at(now,k)[0]);const m=M.of(id,six,names);put_();return m}
    own[id]=move(now,k,i);if(!every&&!solo.includes(id))solo.push(id);put_();return own[id]},
+  // The same without a game on the screen
+  wish(r,i){when=Math.max(Date.now(),when+1);take(r,i,wish[r]);put_()},
   // The usual buttons again: in every game, or only in this one
-  reset(id,every){when=Date.now();delete own[id];solo=solo.filter(x=>x!==id);if(every)wish={};else solo.push(id);put_()},
+  reset(id,every){when=Math.max(Date.now(),when+1);delete own[id];solo=solo.filter(x=>x!==id);if(every)wish={};else if(id)solo.push(id);put_()},
   get all(){return {own,wish,solo,when}},
-  adopt(x){if(!x||typeof x!=='object'||!(x.when>when))return;own=Object.fromEntries(Object.entries(x.own||{}).slice(0,200).map(([id,m])=>[id.slice(0,60),clean(m)]).filter(([,m])=>Object.keys(m).length));wish=goodWish(x.wish);solo=(Array.isArray(x.solo)?x.solo:[]).filter(q=>typeof q==='string'&&q.length<=60).slice(0,200);when=Math.min(+x.when,Date.now()+6e5);put_()}}
+  adopt(x){if(!x||typeof x!=='object'||!(x.when>when))return;own=Object.fromEntries(Object.entries(x.own||{}).slice(0,200).map(([id,m])=>[id.slice(0,60),clean(m)]).filter(([,m])=>Object.keys(m).length));wish=goodWish(x.wish);solo=(Array.isArray(x.solo)?x.solo:[]).filter(q=>typeof q==='string'&&q.length<=60).slice(0,200);when=Number.isFinite(+x.when)?+x.when:Date.now();put_()}}
  return M})()
 window.gamePads=o=>{
  const ARROW={12:'up',13:'down',14:'left',15:'right'}
@@ -88,9 +92,9 @@ if(window.tvGames&&window.tvKey)(()=>{
  const old=/FamilyTVApp\/1\b/.test(navigator.userAgent)
  let pads=null;pads=gamePads({
   on:()=>true,six:()=>!!tvGames.state?.six&&!tvGames.state.paused,isSix:()=>!!tvGames.state?.six,paused:()=>!!tvGames.state?.paused,game:()=>tvGames.state?.id,names:()=>tvGames.state?.keys,two:()=>!old&&!!tvGames.duo.can,seat:x=>tvGames.duo.seat(x,'pad'),
-  key(k,d,who){if(window.tvPadTest?.()){if(k==='quit'&&d)$('padHow').onclick();return}if(k==='quit'){if(tvGames.on)return tvGames.close()}else if(who===2)return tvGames.duo.key(k,d);if(tvGames.on)tvGames.key(k,d);else if(d){const n={a:'ok',b:'back',pause:'play'}[k]||k;if(n==='quit'||n==='back'&&window.FamilyTVApp&&window.steerTV?.state&&!document.querySelector('dialog[open]'))return;tvKey(n,true,false);tvKey(n,false,false)}},
+  key(k,d,who){if(window.tvPadSet?.quiet&&(d||tvPadSet.on))return;if(window.tvPadTest?.()){if(k==='quit'&&d)$('padHow').onclick();return}if(k==='quit'){if(tvGames.on)return tvGames.close()}else if(who===2)return tvGames.duo.key(k,d);if(tvGames.on)tvGames.key(k,d);else if(d){const n={a:'ok',b:'back',pause:'play'}[k]||k;if(n==='quit'||n==='back'&&window.FamilyTVApp&&window.steerTV?.state&&!document.querySelector('dialog[open]'))return;tvKey(n,true,false);tvKey(n,false,false)}},
   pad(o){if(tvGames.on&&!/swipe/i.test(tvGames.state?.pad||''))tvGames.pad(o)},
   lost(){if(tvGames.on)tvGames.free(true)},
-  change(n,now,had){window.tvPadNames=now;window.tvPadSay?.(now);padNews(now,had)},raw(q,b,a){window.tvPadRaw?.(q,b,a)}
+  change(n,now,had){window.tvPadNames=now;dispatchEvent(new Event('padnames'));window.tvPadSay?.(now);padNews(now,had)},raw(q,b,a){window.tvPadRaw?.(q,b,a);window.tvPadSet?.raw(q,b,a)}
  });window.tvPads=pads;window.tvPadOld=old
 })()
