@@ -220,6 +220,9 @@ const padPress=(k,d)=>{
 // Says plainly whether this app can see a controller at all, so a silent one isn't a riddle
 const seen=n=>{$('padSeen').innerHTML=n?'<b>'+n+' found.</b> This app can see it.':'<b>This app doesn’t see a controller yet.</b> Press any button on it while this page is open. If this line doesn’t change, the phone isn’t passing it on: check that it says Connected under Settings, Bluetooth, then close this app completely and open it again.'};seen('')
 window.gamePads?.({on:()=>shown&&nudge.hidden,six:()=>!!game?.six&&!game.paused,key:padPress,pad:p=>{if(p.up||game?.pad&&!/swipe/i.test(game.pad))send(p)},lost(){if(shown&&game?.pause&&!game.paused)send({k:'pause',d:1})},
+ // Pressed while the list is up: with a game running the controller screen comes back, otherwise it says that it works and what to do
+ idle(i,n){if(game&&!shown&&put){link.page('games');$('gameBack').onclick();return}if(shown)return
+  const P=/PlayStation/.test(n),t=(P?['✕','○','□','△','L1','R1','L2','R2','Create','Options','the left stick','the right stick','up','down','left','right','PS']:['A','B','X','Y','LB','RB','LT','RT','View','Menu','the left stick','the right stick','up','down','left','right','Xbox'])[i]||'a button',say='<b>It works: you pressed '+t+'.</b> Now tap a game, and leave its controller screen open while you play.';$('padSeen').innerHTML=say;$('padFound').hidden=false;$('padFound').innerHTML=say},
  change(n){const e=$('padFound');e.hidden=!n;e.textContent=n?n+' connected. Start a game and play with it.':'';seen(n);ctl.classList.toggle('real',!!n)}})
 window.phoneGames={paint,heard:o=>o.art?gotPic(o):cartDone?.(o)}
 fit()

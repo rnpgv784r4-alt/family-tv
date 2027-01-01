@@ -3,7 +3,7 @@
 // o.on() says whether to listen, o.key(k,down) gets left right up down a b pause quit, o.pad gets the right stick as the track pad, o.free() lets go of everything, o.change(name) says one came or went
 window.gamePads=o=>{
  const ARROW={12:'up',13:'down',14:'left',15:'right'},PLAIN={0:'a',1:'b',2:'a',3:'b',9:'pause'},SIX={0:'b',1:'a',2:'y',3:'x',4:'l',5:'r',6:'l',7:'r',8:'select',9:'start'}
- let held={},timer=0,was='',slid=false,since=0,done=false,stamp=0
+ let held={},timer=0,was='',slid=false,idle=-2,since=0,done=false,stamp=0
  const all=()=>{try{return [...navigator.getGamepads?.()||[]].filter(p=>p&&p.connected!==false&&p.buttons.length>=8)}catch{return []}}
  const nice=p=>/xbox|xinput|045e|microsoft/i.test(p.id)?'Xbox controller':/playstation|dualsense|dualshock|054c|sony|wireless controller/i.test(p.id)?'PlayStation controller':'Controller'
  const want=(k,d)=>{if(!!held[k]===d)return;d?held[k]=true:delete held[k];o.key(k,d)}
@@ -12,6 +12,8 @@ window.gamePads=o=>{
   const pads=all(),name=pads.length?nice(pads[0]):''
   if(name!==was){const had=was;was=name;if(!name&&had){drop();o.lost?.()}o.change?.(name)}
   const fast=pads.length>0;if(fast!==(timer&&timer.fast)){clearInterval(timer?.id);timer={fast,id:setInterval(look,fast?16:400)}}
+  // No game on this screen: say which button it was, so the page can answer
+  if(pads.length&&!document.hidden&&!o.on()&&o.idle){const i=pads[0].buttons.findIndex(b=>b.pressed||b.value>.5);if(i!==idle){idle=i;if(i>=0)o.idle(i,name)}}else idle=-2
   if(!pads.length||document.hidden||!o.on()){if(Object.keys(held).length||slid)drop();stamp=0;return}
   const now=performance.now(),dt=stamp?Math.min(.05,(now-stamp)/1000):0;stamp=now
   const down={},FACE=o.six?.()?SIX:PLAIN;let rx=0,ry=0,out=false
