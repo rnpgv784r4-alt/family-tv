@@ -52,7 +52,7 @@ async function open(o,stage,level){
  const x=f.contentWindow.deck;if(!x)throw Error('engine');x.level(level());let old=null;if(o.snes)try{const r=await (await caches.open(KEPT)).match(saveAt(o.key));if(r)old=new Uint8Array(await r.arrayBuffer())}catch{}
  await x.start(u,old);if(me!==turn){x.end();return false}sega=x;now=o;kept=old?mark(old):x.save?.()?mark(x.save()):'';if(o.snes)saveT=setInterval(keepSave,4000);volT=setInterval(()=>sega?.level(level()),200);return true
 }
-const press=(k,on)=>sega?.press(k,on)
+const press=(k,on,who)=>sega?.press(k,on,who)
 addEventListener('pagehide',()=>keepSave())
-return {free,get mine(){return mine},ready,add,remove,cover,coverOf,open,shut,press,lift:()=>sega?.free(),steer(hx,hy){for(const [k,on] of [['left',hx<-.09],['right',hx>.09],['up',hy<-.09],['down',hy>.09]])if(sega&&on!==sega.held.includes(k))press(k,on)},pause:()=>sega?.pause(true),resume:()=>sega?.pause(false),get held(){return sega?.held||[]},get box(){return sega},get sound(){return sega?.sound||null}}
+return {free,get mine(){return mine},ready,add,remove,cover,coverOf,open,shut,press,free2:()=>sega?.free(2),lift:()=>sega?.free(),steer(hx,hy){for(const [k,on] of [['left',hx<-.09],['right',hx>.09],['up',hy<-.09],['down',hy>.09]])if(sega&&on!==sega.held.includes(k))press(k,on)},pause:()=>sega?.pause(true),resume:()=>sega?.pause(false),get held(){return sega?.held||[]},get held2(){return sega?.held2||[]},get box(){return sega},get sound(){return sega?.sound||null}}
 }

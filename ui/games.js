@@ -153,6 +153,11 @@ function seat2(words){
  box(x,y,w,q+(big?84:62),18,'#c79a4e');box(x+4,y+4,w-8,q+(big?76:54),15,'#2b1812');g.drawImage(p2.invite,x+(w-q)/2,y+14,q,q);words('Player 2',x+w/2,y+q+(big?35:29),big?26:18,GOLD);words('Scan with a phone',x+w/2,y+q+(big?62:49),big?20:13)
 }
 const own2=()=>game?.two&&game.own===1,keys2=()=>phase==='load'?{}:phase==='title'?{a:'Start'}:phase==='over'?{a:'Play again'}:paused?{a:'Carry on'}:{up:'Up',down:'Down',left:'Left',right:'Right',a:own2()?'Shoot':'Tackle',b:own2()?'Pass':'Next player'}
+// The second player, whoever brings the controller: a phone that scanned the code, a second PlayStation or Xbox controller here, or one paired with the phone
+const sitters=new Set,duo={get can(){return !!(game?.two||game?.sega&&phase==='play')},get on(){return sitters.size>0},get held(){return game?.two?{...p2.held}:Object.fromEntries((game?.sega?dad.held2:[]).map(k=>[k,true]))},
+ seat(on,who){if(sitters.has(who)===on)return;on?sitters.add(who):sitters.delete(who);if(!on)this.free();two.seat(sitters.size>0)},
+ key(k,d){if(!game)return;if(game.two)return two.key(k,d);if(!game.sega)return;used=Date.now();if(k==='pause')return d?key(k,d):0;if(!d)return dad.press(k,false,2);if(paused){if(k==='a'||k==='b')key(k,d);return}if(phase==='play'&&keys()[k])dad.press(k,true,2)},
+ free(){if(game?.two)two.free();else if(game?.sega)dad.free2()}}
 const two={get can(){return !!game?.two},set invite(c){p2.invite=c},get invite(){return p2.invite},set ready(x){p2.ready=!!x},get on(){return p2.on},get held(){return {...p2.held}},
  seat(on){if(p2.on===on)return;p2.on=on;p2.held={};p2.sx=p2.sy=0;if(!game?.two)return;if(phase==='play'){game.api()?.setSolo(!on);say(on?'Player 2 is in and takes over the Rockets':'Player 2 left. The TV plays the Rockets now',3500)}if(on)tune(659,784,988);tell()},
  key(k,d){used=Date.now();if(!game?.two)return;if(!d){delete p2.held[k];return}if(!keys2()[k])return;if(phase==='title')return begin();if(phase==='over'){if(performance.now()>=again)begin();return}if(paused){paused=false;tell();return}p2.held[k]=true;if(k==='b')p2.b=own2()?'pass':'switch'},
@@ -257,10 +262,10 @@ addEventListener('keyup',e=>{const k={ArrowLeft:'left',ArrowRight:'right',ArrowU
 let leaveT;const showLeave=()=>{used=Date.now();leave.hidden=false;clearTimeout(leaveT);leaveT=setTimeout(()=>leave.hidden=true,5000)}
 room.addEventListener('pointerdown',showLeave,true);leave.onclick=e=>{e.stopPropagation();close()}
 let ear=()=>{};let told='';function tell(){const x=JSON.stringify(api.state);if(x!==told){told=x;ear()}}
-const api={band,two,get on(){return on()},get note(){return trouble},get level(){return level()},get sound(){if(game?.sega)return dad.sound;const w=game===SNOW?w_():null;return w?.tvAudio?{ctx:w.tvAudio,node:w.tvRaw}:game&&!w&&ac?{ctx:ac,node:raw}:null},open,close,key,pad,wake(){audio();try{w_()?.tvAudio?.resume()}catch{}},free:let_,set onchange(f){ear=f},
+const api={band,two,duo,get on(){return on()},get note(){return trouble},get level(){return level()},get sound(){if(game?.sega)return dad.sound;const w=game===SNOW?w_():null;return w?.tvAudio?{ctx:w.tvAudio,node:w.tvRaw}:game&&!w&&ac?{ctx:ac,node:raw}:null},open,close,key,pad,wake(){audio();try{w_()?.tvAudio?.resume()}catch{}},free:let_,set onchange(f){ear=f},
  carts,dad,addGame:(name,b)=>(/\.(sms|sfc|smc)$/i.test(name)?dad:carts).add(name,b),removeGame:id=>(String(id).startsWith('dad-')?dad:carts).remove(id),
  get list(){return every().map(x=>({id:x.id,name:x.name,how:x.how,best:best[x.id],unit:x.unit,...(x.own?{own:1}:{}),...(x.art?{art:x.art}:{}),...(x.tint?{tint:x.tint}:{}),...(x.pv?{pv:x.pv}:{})}))},
- get state(){return game?{id:game.id,name:game.name,...(game.snes?{six:1}:{}),...(game.cart?{old:1}:{}),busy:phase==='load',keys:keys(),pad:padNow(),cross:game.cross||(game===SNOW?'Steer':''),pause:canPause(),paused:game===SNOW?snowNow()?.state==='pause':paused}:null},
+ get state(){return game?{id:game.id,name:game.name,...(game.snes?{six:1}:{}),...(game.cart?{old:1}:{}),...(duo.can?{duo:1}:{}),busy:phase==='load',keys:keys(),pad:padNow(),cross:game.cross||(game===SNOW?'Steer':''),pause:canPause(),paused:game===SNOW?snowNow()?.state==='pause':paused}:null},
  // For the tests
  get peek(){return {game,phase,score,paused,held:{...held},snow:snowNow(),W,carts,dad,band}}}
 return api

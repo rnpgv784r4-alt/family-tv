@@ -1,9 +1,9 @@
 // Runs a Super Nintendo game with snes.wasm (see LICENSE.txt). It only ever gets the game handed over by the page around it, and contacts nobody
 (()=>{
-const cv=document.querySelector('canvas'),g=cv.getContext('2d',{alpha:false}),BIT={b:1,y:2,select:4,start:8,up:16,down:32,left:64,right:128,a:256,x:512,l:1024,r:2048},held=new Set()
+const cv=document.querySelector('canvas'),g=cv.getContext('2d',{alpha:false}),BIT={b:1,y:2,select:4,start:8,up:16,down:32,left:64,right:128,a:256,x:512,l:1024,r:2048},held=new Set(),held2=new Set()
 let core=null,ac=null,gain=null,clock=0,vol=.8,fps=60,last=0,rest=0,raf=0,stopped=true,cost=4,turn=0,skip=1
 const made=WebAssembly.compileStreaming?WebAssembly.compileStreaming(fetch('snes.wasm')).catch(()=>fetch('snes.wasm').then(r=>r.arrayBuffer()).then(b=>WebAssembly.compile(b))):fetch('snes.wasm').then(r=>r.arrayBuffer()).then(b=>WebAssembly.compile(b))
-const pads=()=>{if(core)core.buttons(1,[...held].reduce((v,k)=>v|BIT[k],0))}
+const pads=()=>{if(core){core.buttons(1,[...held].reduce((v,k)=>v|BIT[k],0));core.buttons(2,[...held2].reduce((v,k)=>v|BIT[k],0))}}
 async function engine(){
  const m=await made;let x;const no=()=>0,w={};for(const i of WebAssembly.Module.imports(m))w[i.name]=no
  w.fd_write=(fd,at,n,out)=>{const d=new DataView(x.memory.buffer);let t=0;for(let i=0;i<n;i++)t+=d.getUint32(at+i*8+4,true);d.setUint32(out,t,true);return 0}
@@ -26,7 +26,7 @@ window.deck={
   const A=window.AudioContext||window.webkitAudioContext;ac=new A();gain=ac.createGain();gain.gain.value=vol;gain.connect(ac.destination);stopped=false;raf=requestAnimationFrame(tick);this.wake()},
  // What the cartridge's battery would keep
  save(){const n=core?.saveSize()||0;if(!n)return null;const p=core.room(n);core.save(p);const u=new Uint8Array(core.memory.buffer).slice(p,p+n);core.drop(p);return u},
- press(k,on){if(!BIT[k])return;on?held.add(k):held.delete(k);pads();if(on)this.wake()},free(){held.clear();pads()},get held(){return [...held]},
+ press(k,on,who=1){if(!BIT[k])return;const h=who===2?held2:held;on?h.add(k):h.delete(k);pads();if(on)this.wake()},free(who){if(who!==2)held.clear();if(who!==1)held2.clear();pads()},get held(){return [...held]},get held2(){return [...held2]},
  pause(x){stopped=!!x;this.free();if(gain)gain.gain.value=x?0:vol;if(!x)this.wake()},
  level(n){vol=Math.max(0,Math.min(1,n));if(gain&&!stopped)gain.gain.value=vol},wake(){ac?.resume?.().catch(()=>{})},
  get sound(){return gain?{ctx:ac,node:gain}:null},get stopped(){return stopped},get speed(){return {cost:+cost.toFixed(1),skip}},

@@ -14,14 +14,14 @@ function draw(){const q=qrcode(0,'M');q.addData(address());q.make();const n=q.ge
 function arrive(l){
  let shown='',ok=false;const knock=setTimeout(()=>{if(!ok)l.end()},10000)
  const tell=()=>{if(!ok||!l.open)return;const x=JSON.stringify({t:'state',guest:true,tv:$('tv-name').textContent,channels:[],game:two().state});if(x!==shown){shown=x;l.say(JSON.parse(x))}},timer=setInterval(tell,150)
- l.onclose=()=>{clearTimeout(knock);clearInterval(timer);if(line===l){line=null;two().seat(false)}}
+ l.onclose=()=>{clearTimeout(knock);clearInterval(timer);if(line===l){line=null;tvGames.duo.seat(false,'guest')}}
  l.onwords=o=>{
   l.used=Date.now()
   if(!ok){
    if(o.t!=='hello'||o.key!==key){l.say({t:'no'});return setTimeout(()=>l.end(),300)}
    // The same phone may come back, for example after its screen was off. Another one has to wait until the seat is free
    if(line&&line!==l&&line.who!==o.who){l.say({t:'no',why:'full'});return setTimeout(()=>l.end(),300)}
-   ok=true;clearTimeout(knock);l.who=String(o.who||'').slice(0,40);const old=line;line=l;old?.end();l.say({t:'welcome'});two().seat(true);tell();return
+   ok=true;clearTimeout(knock);l.who=String(o.who||'').slice(0,40);const old=line;line=l;old?.end();l.say({t:'welcome'});tvGames.duo.seat(true,'guest');tell();return
   }
   if(o.t==='pad'){if(typeof o.k==='string')two().key(o.k,!!o.d);else if(o.off)two().free();else two().pad(o);tell()}
  }
