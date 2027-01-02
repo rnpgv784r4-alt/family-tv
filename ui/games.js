@@ -178,11 +178,14 @@ function shutIn(t){
  const at=t.lastIndexOf('</body>')>=0?t.lastIndexOf('</body>'):t.lastIndexOf('</html>');return t.slice(0,at)+end+t.slice(at)
 }
 let snowT=0,trouble='';const fail=t=>{trouble=t;close();message(t);setTimeout(()=>{trouble='';ear()},9000)}
+// On the phone itself it is played with its own buttons and swipes, on the whole screen. Only a way out is added to its row of buttons
+function byHand(){const out=api.leave5,w=w_();if(!out||!w)return;const d=w.document,row=d.getElementById('btns');w.addEventListener('pointerdown',()=>{used=Date.now();try{w.tvAudio?.resume()}catch{}},true)
+ if(!row||d.getElementById('leave5'))return;const b=d.createElement('button');b.id='leave5';b.type='button';b.setAttribute('aria-label','Quit, back to the games');b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';for(const n of ['pointerdown','pointerup','touchstart','touchend'])b.addEventListener(n,e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();out()});row.append(b)}
 async function openSnow(){
  game=SNOW;phase='load';stage.replaceChildren();say('Getting Snowball Crush…',0);const mine={};openSnow.now=mine
  try{const c=new AbortController(),q=setTimeout(()=>c.abort(),20000),r=await fetch(HOME+'index.html',{signal:c.signal});clearTimeout(q);if(!r.ok)throw Error('missing');const t=shutIn(await r.text());if(openSnow.now!==mine||game!==SNOW)return
   fr=document.createElement('iframe');fr.title='Snowball Crush';fr.allow='autoplay';fr.srcdoc=t;stage.replaceChildren(fr);const since=Date.now()
-  clearInterval(snowT);let was='';snowT=setInterval(()=>{const x=snowNow();if(phase==='load'){if(x){phase='play';say('');tell()}else if(Date.now()-since>45000){fail('Snowball Crush didn’t start. Try again.')}return}
+  clearInterval(snowT);let was='';snowT=setInterval(()=>{const x=snowNow();if(phase==='load'){if(x){phase='play';say('');byHand();tell()}else if(Date.now()-since>45000){fail('Snowball Crush didn’t start. Try again.')}return}
    if(w_()?.tvGain)w_().tvGain.gain.value=far()?0:level();if(w_()?.tvAudio?.state==='suspended'&&!openSnow.told){openSnow.told=true;say('Touch the TV screen once for sound',9000)}const y=JSON.stringify(x);if(y!==was){was=y;lift();tell()}},100)
  }catch(e){if(openSnow.now===mine&&game===SNOW){fail(e.message==='changed'?'Snowball Crush has changed and needs a Family TV update.':'Snowball Crush needs the internet the first time.')}}
 }

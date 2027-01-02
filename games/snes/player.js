@@ -16,8 +16,8 @@ function hear(){
 // A running game can move to another screen. What differs from a fresh start of the same game is packed up; the other screen starts the game afresh and puts that on top. It only fits the very same player, so its fingerprint goes along
 let rom=null,print=null;const mark=()=>print||=fetch('snes.wasm').then(r=>r.arrayBuffer()).then(b=>crypto.subtle.digest('SHA-256',b)).then(d=>new Uint8Array(d).slice(0,8))
 const fresh=async()=>{const x=await engine(),p=x.room(rom.length);new Uint8Array(x.memory.buffer).set(rom,p);const f=x.load(p,rom.length);return {x,f}},run=async(u,T)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new T('gzip'))).arrayBuffer())
-let sheet=null,told=false;const soft=smoothPicture(cv)
-function draw(){try{const w=core.narrow(),h=core.height(),p=core.pixels();if(cv.height!==h||cv.width!==w||!sheet){cv.width=w;cv.height=h;sheet=g.createImageData(w,h)}const px=new Uint8Array(core.memory.buffer,p,w*h*4);sheet.data.set(px);g.putImageData(sheet,0,0);soft.draw(px,w,h)}catch(e){if(!told){told=true;const d=document.createElement('p');d.style.cssText='position:absolute;inset:auto 8% 40%;margin:0;padding:18px;border-radius:12px;background:#a51d12;color:#fff;font:700 24px/1.3 sans-serif;text-align:center';d.textContent='The picture can’t be drawn here ('+String(e.message||e).slice(0,90)+')';document.body.append(d)}}}
+let sheet=null,told=false;const soft=smoothPicture(cv),deep=depthPicture(cv)
+function draw(){try{const w=core.narrow(),h=core.height(),p=core.pixels();if(deep.on){if(core.deepReady()>=h&&w===256&&deep.draw(new Uint8Array(core.memory.buffer,core.sheets(),7*256*240*4),h))return;deep.flat()}if(cv.height!==h||cv.width!==w||!sheet){cv.width=w;cv.height=h;sheet=g.createImageData(w,h)}const px=new Uint8Array(core.memory.buffer,p,w*h*4);sheet.data.set(px);g.putImageData(sheet,0,0);soft.draw(px,w,h)}catch(e){if(!told){told=true;const d=document.createElement('p');d.style.cssText='position:absolute;inset:auto 8% 40%;margin:0;padding:18px;border-radius:12px;background:#a51d12;color:#fff;font:700 24px/1.3 sans-serif;text-align:center';d.textContent='The picture can’t be drawn here ('+String(e.message||e).slice(0,90)+')';document.body.append(d)}}}
 // How long one step takes with its picture and without. From these two follows how many pictures this screen can have
 let dear=4,cheap=0,drawn=0,since=0,shownFps=0
 function pace(step){const need=n=>n===1?dear:(cheap||dear*.6)+(dear-(cheap||dear*.6))/n;let n=1;while(n<3&&need(n)>step*(n<skip?.72:.86))n++;skip=n;cost=need(n)}
@@ -31,16 +31,16 @@ function tick(t){
 }
 window.deck={
  // Gives back whether the game goes on where it was
- came:false,async pack(){const a=new Uint8Array(core.memory.buffer).slice(),k=await mark(),b=new Uint8Array((await fresh()).x.memory.buffer);for(let i=0;i<b.length&&i<a.length;i++)a[i]^=b[i];const z=await run(a,CompressionStream),o=new Uint8Array(z.length+8);o.set(k);o.set(z,8);return o},
+ came:false,async pack(){const a=new Uint8Array(core.memory.buffer).slice();{const q=core.sheets();a.fill(0,q,q+7*256*240*4)}const k=await mark(),b=new Uint8Array((await fresh()).x.memory.buffer);for(let i=0;i<b.length&&i<a.length;i++)a[i]^=b[i];const z=await run(a,CompressionStream),o=new Uint8Array(z.length+8);o.set(k);o.set(z,8);return o},
  async start(u,saved,going){rom=u;const n=await fresh();core=n.x;fps=n.f;this.came=false;if(!fps)throw Error('game')
   if(going)try{const k=await mark();if(k.every((v,i)=>v===going[i])){const d=await run(going.subarray(8),DecompressionStream),size=core.memory.buffer.byteLength;if(d.length<size||d.length%65536)throw 0;if(d.length>size)core.memory.grow((d.length-size)/65536);const m=new Uint8Array(core.memory.buffer);for(let i=0;i<d.length;i++)m[i]^=d[i];pads();this.came=true}}catch{core=(await fresh()).x}
-  if(saved&&!this.came){const q=core.room(saved.length);new Uint8Array(core.memory.buffer).set(saved,q);core.restore(q,saved.length)}
+  core.deep(deep.on?1:0);if(saved&&!this.came){const q=core.room(saved.length);new Uint8Array(core.memory.buffer).set(saved,q);core.restore(q,saved.length)}
   const A=window.AudioContext||window.webkitAudioContext;ac=new A();gain=ac.createGain();gain.gain.value=vol;gain.connect(ac.destination);stopped=false;raf=requestAnimationFrame(tick);this.wake()},
  // What the cartridge's battery would keep
  save(){const n=core?.saveSize()||0;if(!n)return null;const p=core.room(n);core.save(p);const u=new Uint8Array(core.memory.buffer).slice(p,p+n);core.drop(p);return u},
  press(k,on,who=1){if(!BIT[k])return;const h=who===2?held2:held;on?h.add(k):h.delete(k);pads();if(on)this.wake()},free(who){if(who!==2)held.clear();if(who!==1)held2.clear();pads()},get held(){return [...held]},get held2(){return [...held2]},
  pause(x){stopped=!!x;this.free();if(gain)gain.gain.value=x?0:vol;if(!x)this.wake()},
- smooth(x){soft.set(x)},get smoothed(){return soft.on},get tooSlow(){return soft.slow},level(n){vol=Math.max(0,Math.min(1,n));if(gain&&!stopped)gain.gain.value=vol},wake(){ac?.resume?.().catch(()=>{})},
+ depth(x){deep.set(x);core?.deep(deep.on?1:0)},tilt(a,b){deep.tilt(a,b)},get deep(){return deep.on},smooth(x){soft.set(x)},get smoothed(){return soft.on},get tooSlow(){return soft.slow},level(n){vol=Math.max(0,Math.min(1,n));if(gain&&!stopped)gain.gain.value=vol},wake(){ac?.resume?.().catch(()=>{})},
  get sound(){return gain?{ctx:ac,node:gain}:null},get stopped(){return stopped},get speed(){return {cost:+cost.toFixed(1),skip,fps:shownFps}},
- end(){cancelAnimationFrame(raf);soft.end();stopped=true;held.clear();try{ac?.close()}catch{}core=ac=gain=rom=null}}
+ end(){cancelAnimationFrame(raf);soft.end();deep.end();stopped=true;held.clear();try{ac?.close()}catch{}core=ac=gain=rom=null}}
 })()
