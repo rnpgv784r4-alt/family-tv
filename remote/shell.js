@@ -34,13 +34,19 @@ function hearts(){const f=state?.fav;$('favNow').hidden=!on||f===undefined;if(Da
  const q=on?state?.saver:null;$('setSaver').hidden=!q;if(!q||Date.now()-saverT<1500)return;const box=$('saverList'),x=JSON.stringify(q);if(box.dataset.key===x)return;box.dataset.key=x;$('saverSound').checked=q.sound
  $('sumSaver').textContent=q.pick.length>1?q.pick.length+' albums':q.pick.length?q.all.find(c=>c.id===q.pick[0])?.name||'':'Last watched';$('saverSaid').textContent='Tick one album, or several to mix them. With none ticked it shows the last album you watched.'
  box.replaceChildren(...q.all.map(c=>{const l=document.createElement('label'),i=document.createElement('input'),t=document.createElement('span');l.className='switch';i.type='checkbox';i.dataset.saver=c.id;i.checked=q.pick.includes(c.id);t.textContent=(c.id==='fav'?'♥ ':'')+c.name+(c.n?' ('+c.n+')':' (empty)');i.onchange=()=>{jog.tick();saverT=Date.now();const p=[...box.querySelectorAll('input')].filter(i=>i.checked).map(i=>i.dataset.saver);link.do('saver',p);box.dataset.key='';$('sumSaver').textContent=p.length?p.length>1?p.length+' albums':'1 album':'Last watched'};l.append(i,t);return l}))}
+setInterval(()=>{const q=on?state?.saver:null,p=$('saverAway');if(!q){p.hidden=true;return}const f=q.all.find(c=>c.id==='fav')?.n||0,x=window.heartsAway?.(f)||0;p.hidden=!x&&!tvBehind();p.textContent=tvBehind()?'This TV is getting its update. Favorites from your other TV come after that.':(x===1?'1 more favorite is':x+' more favorites are')+' on your other TV. The pictures come over by themselves while both TVs are on.'},1000)
 $('saverSound').onchange=()=>{jog.tick();saverT=Date.now();$('saverList').dataset.key='';link.do('saverSound',$('saverSound').checked)}
 // The phone carries the hearts from one TV to the next, also when the TVs can't reach each other. Only marks, no names and no pictures; the latest change counts
 {const KEY='family-tv-hearts-carried';let log={};try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object'&&!Array.isArray(o))log=o}catch{}
  window.carryHearts=l=>{if(!l||typeof l!=='object')return;const tv={...l},bring=[];for(const [id,x] of Object.entries(tv))if(Array.isArray(x)&&Number.isFinite(x[1])&&(!log[id]||x[1]>log[id][1]))log[id]=[x[0]?1:0,x[1]];for(const [id,x] of Object.entries(log))if(!tv[id]||x[1]>tv[id][1])bring.push([id,x])
   try{localStorage.setItem(KEY,JSON.stringify(log))}catch{}
   for(let i=0;i<bring.length;i+=400)link.send({t:'mate-love',l:Object.fromEntries(bring.slice(i,i+400))})}
- const ask=()=>{if(link.ok&&!link.far&&!link.guest&&state?.carry&&!document.hidden)link.send({t:'mate-hearts'})};let was='';setInterval(()=>{const now=link.ok&&state?.carry?state.tv+'|'+!!link.far:'';if(now!==was){was=now;if(now)setTimeout(ask,600)}},1000);setInterval(ask,20000)}
+ const ask=()=>{if(link.ok&&!link.far&&!link.guest&&state?.carry&&!document.hidden)link.send({t:'mate-hearts'})};let was='';setInterval(()=>{const now=link.ok&&state?.carry?state.tv+'|'+!!link.far:'';if(now!==was){was=now;if(now)setTimeout(ask,600)}},1000);setInterval(ask,20000)
+ // How many favorites the phone knows that the TV in use doesn't show yet
+ window.heartsAway=n=>Math.max(0,Object.values(log).filter(x=>x[0]).length-n)}
+// This phone updates itself when it's opened, a TV only looks once an hour. So the phone tells a TV with another version to look now. Not in the middle of a game
+{let mine='',sent={},n=0;fetch('tv.js').then(r=>r.text()).then(t=>mine=/^const BUILD='([^']+)'/m.exec(t)?.[1]||'').catch(()=>{});window.tvBehind=()=>!!(mine&&state?.build&&state.build!==mine)
+ setInterval(()=>{if(!link.ok||link.guest||!tvBehind()||state.game||state.canUpdate===undefined||document.hidden||n>20)return;const k=state.tv+state.build;if(Date.now()-(sent[k]||0)<240000)return;sent[k]=Date.now();n++;link.do('update')},3000)}
 function guide(){
  hearts()
  const l=state?.channels||[],bare=on&&!!state?.carry&&!l.some(c=>c.recent==='fav'),key=JSON.stringify(l)+bare;if(key!==drawn){
