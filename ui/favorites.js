@@ -5,13 +5,23 @@ const key=f=>f.name+'|'+f.size,now=()=>extrasTV.now(),album=()=>list.find(c=>c.r
 function join(c){const scene=current();list=[...list,c];if(scene)at=list.length+scenes.indexOf(scene)}
 // Hearts can come from another TV as well, together with their pictures
 function tidy(){if(album()||!stored||!all().some(f=>f.fav))return false;const c=makeRecent({recent:'fav'});join(c);store(c);return true}
-async function heart(files,on){
+// Every heart given or taken is written down with its moment, so that TVs in one home can agree: the latest one counts (remote/mates.js)
+const LOG='family-tv-hearts';let log={};try{const o=JSON.parse(localStorage.getItem(LOG));if(o&&typeof o==='object'&&!Array.isArray(o))log=o}catch{}
+const keepLog=()=>{const l=Object.entries(log);if(l.length>6000)log=Object.fromEntries(l.sort((a,b)=>b[1][1]-a[1][1]).slice(0,5000));try{localStorage.setItem(LOG,JSON.stringify(log))}catch{}},idOfFile=f=>matesTV.idOf(f.name,f.size)
+function written(){let more=false;for(const f of all())if(f.fav&&!log[idOfFile(f)]?.[0]){const id=idOfFile(f);if(!log[id]){log[id]=[1,1];more=true}}if(more)keepLog();return log}
+// What another TV knows. Changes the hearts here where that one is newer
+async function merge(o){
+ written();const news=new Map();for(const [id,x] of Object.entries(o||{}).slice(0,6000)){if(!/^[0-9a-z]{1,14}$/.test(id)||!Array.isArray(x)||!Number.isFinite(x[1])||x[1]>Date.now()+864e5)continue;const on=x[0]?1:0;if(!log[id]||x[1]>log[id][1]){log[id]=[on,x[1]];news.set(id,on)}}
+ if(!news.size)return;keepLog();for(const on of [1,0]){const l=all().filter(f=>{const q=news.get(idOfFile(f));return q===on&&!!f.fav!==!!on});if(l.length)await heart(l,!!on,true)}
+}
+async function heart(files,on,told){
  const keys=new Set(files.filter(Boolean).map(key)),l=all().filter(f=>keys.has(key(f)));if(!l.length)return {ok:false,why:'gone'}
  const c=album(),playing=c&&list[at]===c&&!s.hidden&&!isScene(),cur=playing?c.files[place.get(c)||0]:null;for(const f of l)if(on)f.fav=true;else delete f.fav
+ if(!told){for(const f of l)log[idOfFile(f)]=[on?1:0,Date.now()];keepLog()}
  if(c){c.at_=0;if(playing){if(!c.files.length)show(at);else place.set(c,Math.max(0,c.files.indexOf(cur)))}}
  const made=!c&&on;if(made)join(makeRecent({recent:'fav'}));await store([...new Set([...l.map(f=>homeOf(null,f)),...(made?[album()]:[])])].filter(Boolean));return {ok:stored,n:keys.size,why:'full'}
 }
-window.favTV={heart,tidy,get on(){return !!now()?.fav},
+window.favTV={heart,tidy,merge,get log(){return written()},get on(){return !!now()?.fav},
  // For what is on the screen: takes the heart away when it has one
  async now(){const f=now();if(!f)return null;const on=!f.fav,r=await heart([f],on);if(r.ok)message(on?'♥ Added to Favorites':'Taken out of Favorites');return r}}
 // --- The screen saver

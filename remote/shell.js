@@ -37,14 +37,16 @@ function hearts(){const f=state?.fav;$('favNow').hidden=!on||f===undefined;if(Da
 $('saverSound').onchange=()=>{jog.tick();saverT=Date.now();$('saverList').dataset.key='';link.do('saverSound',$('saverSound').checked)}
 function guide(){
  hearts()
- const l=state?.channels||[],key=JSON.stringify(l);if(key!==drawn){
+ const l=state?.channels||[],bare=on&&!!state?.carry&&!l.some(c=>c.recent==='fav'),key=JSON.stringify(l)+bare;if(key!==drawn){
   drawn=key;const rows=l.map((c,i)=>{
    const r=document.createElement('div'),b=document.createElement('button'),n=document.createElement('span'),p=document.createElement('span'),t=document.createElement('span'),s=document.createElement('strong'),k=document.createElement('small'),lamp=document.createElement('i');r.className='chan';b.type='button';b.className='tune';n.className='num';n.textContent=String(i+1).padStart(2,'0');p.className='pic';s.textContent=c.name
    if(c.kind==='scene')p.style.backgroundImage='url("'+art(c.id)+'")';else p.dataset.cover=c.id
    k.textContent=c.kind==='scene'?'Living picture':c.album?link.files(c.count):c.kind==='video'?'Video':'Photo';t.className='what';t.append(s,k);lamp.className='on';b.append(n,p,t,lamp);b.onclick=()=>{jog.tick();link.do('channel',i)};if(c.recent==='fav')r.dataset.fav=1;r.append(b)
    if(c.album){const m=document.createElement('button');m.type='button';m.className='more';m.setAttribute('aria-label','Customize '+c.name);m.innerHTML='<svg class="icon"><use href="#i-dots"/></svg>';m.onclick=()=>customize(i);r.append(m)}
    return r})
-  $('channels').replaceChildren(...rows.filter((_,i)=>l[i].kind!=='scene'&&!l[i].loops&&!l[i].demo&&!(l[i].recent>0)).sort((a,b)=>(b.dataset.fav||0)-(a.dataset.fav||0)));$('ambient').replaceChildren(...rows.filter((_,i)=>l[i].kind==='scene'));$('ambientRule').hidden=!$('ambient').children.length
+  // Nothing has a heart yet: the album is shown anyway, and says how to fill it
+  const empty=[];if(bare){const r=document.createElement('div');r.className='chan';r.id='favEmpty';r.innerHTML='<button type="button" class="tune"><span class="num">♥</span><span class="pic"></span><span class="what"><strong>Favorites</strong><small>Empty. Tap the heart on the Remote page, or pick photos in Library and tap Favorite.</small></span></button>';r.firstChild.onclick=()=>{jog.tick();document.querySelector('nav [data-page=library]')?.click()};empty.push(r)}
+  $('channels').replaceChildren(...empty,...rows.filter((_,i)=>l[i].kind!=='scene'&&!l[i].loops&&!l[i].demo&&!(l[i].recent>0)).sort((a,b)=>(b.dataset.fav||0)-(a.dataset.fav||0)));$('ambient').replaceChildren(...rows.filter((_,i)=>l[i].kind==='scene'));$('ambientRule').hidden=!$('ambient').children.length
   if(!$('channels').children.length)$('channels').innerHTML='<p class="help">No albums on the TV yet. Add photos in Library.</p>'
  }
  strip(l,'loops','loop','Loop ',state?.canLoop,'They play one after another, over and over. Tap one to start there. Uncheck the ones to skip.','Pick a video in any album, tap Copy or Move, and choose Loops. They play one after another, over and over.')

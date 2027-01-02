@@ -2,7 +2,7 @@
 // Only what is added from then on. Nothing is ever deleted on the other TV, and something deleted here doesn't come back
 (()=>{
 const KEY='family-tv-mates',NOTED='family-tv-noted',{dial,open,take,tune,put,good}=copyHere.tools,GAP=window.FAMILY_TV_MATES||{poll:15*60e3,calm:8000,start:20e3}
-let played=null,mates=[],noted=null,early=true,count=-1,calls=0,line=null,now=null,run=0,ringAt=0,next=Date.now()+GAP.start;const ring=new Set()
+let played=null,loved=null,mates=[],noted=null,early=true,count=-1,calls=0,line=null,now=null,run=0,ringAt=0,next=Date.now()+GAP.start;const ring=new Set()
 try{mates=(JSON.parse(localStorage.getItem(KEY))||[]).filter(good)}catch{}
 try{noted=new Map(Object.entries(JSON.parse(localStorage.getItem(NOTED))))}catch{}
 // A video needs the drive and the line to itself, so nothing is copied while one plays. It goes on with the next photo, and after half an hour of nothing but videos anyway
@@ -17,6 +17,8 @@ const files=()=>list.flatMap(c=>c.recent?[]:c.files||[c]),songs=()=>musicTV.song
 const ids=()=>[...files().map(f=>idOf(f.name,f.size)),...songs().map(f=>songId(musicTV.songKey(f)))]
 // Games and the pictures on their cards: all of them, not only new ones, because they are few and small
 const games=()=>window.tvGames?[...tvGames.dad.mine,...tvGames.carts.mine].map(g=>({id:g.id,w:g.pic?g.pw||1:0,pl:g.pl||null})).sort((a,b)=>a.id<b.id?-1:1):[],gameSig=()=>JSON.stringify([games(),window.tvGames?.gone])
+// Hearts: only those that are on here count for the other TV's 'did anything change'
+const heartSig=()=>window.favTV?hash(Object.entries(favTV.log).map(([k,x])=>k+x[0]+x[1]).sort().join()):''
 async function bytes(l,ask,is){l.say(ask);const parts=[];let h=null,n=0,t=0;for(;;){const x=await l.next('cart');if(!is(x)||x.bad)return null;if(x.h)h=x.h;const b=Uint8Array.from(atob(String(x.b)),c=>c.charCodeAt(0));parts.push(b);n+=b.length;if(n>7e6)return null;if(x.last)break}const u=new Uint8Array(n);for(const p of parts){u.set(p,t);t+=p.length}return {h,u}}
 async function play(l,off){
  let got=0,bad=0;l.say({t:'mate-games'});const a=await l.next('mate-games');if(!Array.isArray(a.l)||!window.tvGames)return [0,0];await tvGames.dad.ready
@@ -28,6 +30,7 @@ async function play(l,off){
 const me=()=>{try{return JSON.parse(localStorage.getItem('family-tv-link'))}catch{return null}},myName=()=>$('tv-name').textContent
 // Everything that turns up here is noted with the moment it did, and stays noted when it's deleted. That tells new from old, and keeps deleted things away
 function look(){
+ const h=heartSig();if(h!==loved){if(loved!==null)ringAt=Date.now()+GAP.calm;loved=h}
  const q=gameSig();if(q!==played){if(played!==null)ringAt=Date.now()+GAP.calm;played=q}
  const n=files().length+songs().length;if(n===count)return;const more=n>count;count=n;if(!more)return;let fresh=0
  for(const i of ids())if(!noted.has(i)){noted.set(i,first&&early?1:Date.now());fresh++}
@@ -47,9 +50,11 @@ async function round(m){
   if(!a.on){mates=mates.filter(x=>x!==m);keep();return}
   if(a.name)m.name=String(a.name).slice(0,40)
   if(a.sig!==m.sig){
+   // Hearts first. A favorite comes along even when it's older than the day the two TVs met
+   const loves=new Set();if(a.hearts&&window.favTV){l.say({t:'mate-hearts'});const o=await l.next('mate-hearts');if(off())return;await favTV.merge(o.l);for(const [id,x] of Object.entries(o.l||{}))if(x?.[0]&&favTV.log[id]?.[0])loves.add(id)}
    l.say({t:'shelf'});const s=await l.next('shelf'),want=[],here=new Set(ids()),need=new Set();if(off())return
    // First everything is compared, so the phone can say how many there are
-   for(const x of s.list){const got=await open(l,x.k);if(off())return;if(!got)continue;const l2=got.items.filter(i=>{const id=idOf(i.m.name,i.size);if((i.m.added||0)<m.since||here.has(id)||noted.has(id))return false;here.add(id);return true});if(l2.length)want.push([x.k,got.a,l2])}
+   for(const x of s.list){const got=await open(l,x.k);if(off())return;if(!got)continue;const l2=got.items.filter(i=>{const id=idOf(i.m.name,i.size);if((i.m.added||0)<m.since&&!loves.has(id)||here.has(id)||noted.has(id))return false;here.add(id);return true});if(l2.length)want.push([x.k,got.a,l2])}
    const tunes=s.songs?.n?(await open(l,'songs'))?.items||[]:[];if(off())return
    for(const [,ab] of want)if(Array.isArray(ab.songs)&&!list.some(c=>c.files&&!c.recent&&c.name===ab.name))for(const k of ab.songs)need.add(k)
    const have=new Set(songs().map(musicTV.songKey)),bring=tunes.filter(x=>!have.has(x.key)&&(need.has(x.key)||(x.at||0)>=m.since&&!noted.has(songId(x.key))))
@@ -86,7 +91,7 @@ async function tick(){
 Promise.all([remembered,window.tvGames?.dad.ready,window.tvGames?.carts.ready]).then(()=>{setTimeout(()=>early=false,6e4);setInterval(tick,GAP.tick||3000);look()})
 for(const m of mates)m.next=0
 const drop=id=>{const m=mates.find(m=>m.id===id);if(!m)return;mates=mates.filter(x=>x!==m);keep();if(now||line){run++;line?.end();line=null;now=null}return m}
-window.matesTV={get busy(){return !!now},ids,
+window.matesTV={idOf,get busy(){return !!now},ids,
  get state(){return {l:mates.map(m=>({id:m.id,name:m.name,at:m.at||0,why:m.why||''})),now}},
  at:k=>noted.get(songId(k))||0,
  // Copying by hand goes first
@@ -98,7 +103,8 @@ window.matesTV={get busy(){return !!now},ids,
    else{const m=drop(o.id);if(m)dial(m,'canMate').then(l2=>{l2.say({t:'mate-bye',id:me().id});setTimeout(()=>l2.end(),800)}).catch(()=>{})}}
   if(o.t==='mate-hi'){if(good(o)&&o.id!==me()?.id){look();early=false;const m=mates.find(m=>m.id===o.id);if(m){m.key=o.key;m.told=true}else if(mates.length<8)mates.push({id:o.id,key:o.key,name:String(o.name||'').slice(0,40),since:Math.min(Date.now(),+o.since||Date.now()),told:true,next:0});keep()}l.say({t:'mate-hi'})}
   if(o.t==='mate-bye')drop(o.id)
-  if(o.t==='mate-ask')l.say({t:'mate-ask',film:film(),on:mates.some(m=>m.id===o.id),name:myName(),sig:hash(ids().sort().join()+JSON.stringify(games()))})
+  if(o.t==='mate-ask')l.say({t:'mate-ask',film:film(),on:mates.some(m=>m.id===o.id),name:myName(),hearts:!!window.favTV,sig:hash(ids().sort().join()+JSON.stringify(games())+heartSig())})
+  if(o.t==='mate-hearts')l.say({t:'mate-hearts',l:window.favTV?favTV.log:{}})
   if(o.t==='mate-games')l.say({t:'mate-games',l:games()})
   if(o.t==='mate-ring'){const m=mates.find(m=>m.id===o.id);if(m){m.next=0;next=0}l.say({t:'mate-ring'})}
   return true
