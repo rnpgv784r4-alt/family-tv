@@ -24,11 +24,6 @@ async function heart(files,on,told){
 window.favTV={heart,tidy,merge,get log(){return written()},get on(){return !!now()?.fav},
  // For what is on the screen: takes the heart away when it has one
  async now(){const f=now();if(!f)return null;const on=!f.fav,r=await heart([f],on);if(r.ok)message(on?'♥ Added to Favorites':'Taken out of Favorites');return r}}
-// On the television: a small heart when a favorite comes up, with the album's name when Favorites starts. It fades after a few seconds
-{const css=document.createElement('style');css.textContent='#favSign{position:fixed;z-index:60;right:5.5%;bottom:8%;display:flex;align-items:center;gap:.5em;padding:.45em .7em;border-radius:2em;background:#0c0b0a99;color:#fff6e4;font:700 clamp(16px,2.1vw,34px)/1 "DM Sans",system-ui,sans-serif;opacity:0;transition:opacity .5s;pointer-events:none}#favSign.on{opacity:1}#favSign svg{width:1.25em;height:1.25em;fill:#e5484d}#favSign span:empty{display:none}';document.head.append(css)
- const b=document.createElement('div');b.id='favSign';b.setAttribute('aria-hidden','true');b.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 20.300C5.200 15.700 3 12.400 3 9a4.800 4.800 0 0 1 9-2.300A4.800 4.800 0 0 1 21 9c0 3.400-2.200 6.700-9 11.300z"/></svg><span></span>';document.body.append(b);let was=null,had=false,inFav=false,off=0
- setInterval(()=>{const on=!s.hidden&&powered&&!isScene()&&!window.tvGames?.on,f=on?now():null,mine=on&&list[at]?.recent==='fav';if(!f){was=null;had=inFav=false;b.classList.remove('on');return}
-  const fresh=f!==was,hot=!!f.fav;if(hot&&(fresh||!had||mine&&!inFav)){b.lastChild.textContent=mine&&!inFav?'Favorites':'';b.classList.add('on');clearTimeout(off);off=setTimeout(()=>b.classList.remove('on'),mine&&!inFav?7000:4500)}else if(!hot)b.classList.remove('on');was=f;had=hot;inFav=mine},400)}
 // --- The screen saver
 const KEY='family-tv-saver-albums';let pick=[];const read=()=>{try{const l=JSON.parse(localStorage.getItem(KEY));pick=Array.isArray(l)?l.filter(x=>typeof x==='string').slice(0,200):[]}catch{pick=[]}};read()
 const idOf=c=>c.recent?c.recent==='fav'?'fav':'recent':'s'+slots.get(c),can=c=>c.files&&!c.demo&&c.recent!=='mix'&&(c.recent||slots.has(c))
@@ -37,8 +32,8 @@ const picked=()=>list.filter(c=>can(c)&&pick.includes(idOf(c))&&c.files.length)
 const QUIET='family-tv-saver-quiet';let loud_=true;const ears=()=>{try{loud_=localStorage.getItem(QUIET)!=='on'}catch{}return loud_}
 window.saverTV={
  get sound(){return ears()},set sound(x){try{x?localStorage.removeItem(QUIET):localStorage.setItem(QUIET,'on')}catch{}if(location.hash==='#saver'&&v.muted===!!x)$('mute').onclick()},
- get state(){if(!window.FamilyTVApp)return undefined;const l=choices();return {sound:ears(),all:l,pick:pick.filter(x=>l.some(c=>c.id===x))}},
- set(l){read();pick=[...new Set((Array.isArray(l)?l:[]).filter(x=>typeof x==='string'))].slice(0,200);try{localStorage.setItem(KEY,JSON.stringify(pick))}catch{}if(location.hash==='#saver')saverTV.go()},
+ get state(){if(!window.FamilyTVApp)return undefined;const l=choices();return {sound:ears(),at:+(localStorage.getItem(KEY+'-at')||0),all:l,pick:pick.filter(x=>l.some(c=>c.id===x))}},
+ set(l){read();pick=[...new Set((Array.isArray(l)?l:[]).filter(x=>typeof x==='string'))].slice(0,200);try{localStorage.setItem(KEY,JSON.stringify(pick));localStorage.setItem(KEY+'-at',Date.now())}catch{}if(location.hash==='#saver')saverTV.go()},
  // Starts with the chosen albums. Answers false when none is chosen or all of them are empty: then it's the last album that was on
  go(){read();const l=picked();list=list.filter(c=>c.recent!=='mix');if(!l.length)return false;let c=l[0];if(l.length>1){c=makeRecent({recent:'mix',look:l.find(x=>x.look)?.look});Object.defineProperty(c,'from_',{value:l,enumerable:false});list=[...list,c]}startChannel(list.indexOf(c));return true}}
 setTimeout(tidy,6000);setInterval(tidy,30000)
