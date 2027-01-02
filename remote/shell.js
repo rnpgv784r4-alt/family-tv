@@ -35,6 +35,12 @@ function hearts(){const f=state?.fav;$('favNow').hidden=!on||f===undefined;if(Da
  $('sumSaver').textContent=q.pick.length>1?q.pick.length+' albums':q.pick.length?q.all.find(c=>c.id===q.pick[0])?.name||'':'Last watched';$('saverSaid').textContent='Tick one album, or several to mix them. With none ticked it shows the last album you watched.'
  box.replaceChildren(...q.all.map(c=>{const l=document.createElement('label'),i=document.createElement('input'),t=document.createElement('span');l.className='switch';i.type='checkbox';i.dataset.saver=c.id;i.checked=q.pick.includes(c.id);t.textContent=(c.id==='fav'?'♥ ':'')+c.name+(c.n?' ('+c.n+')':' (empty)');i.onchange=()=>{jog.tick();saverT=Date.now();const p=[...box.querySelectorAll('input')].filter(i=>i.checked).map(i=>i.dataset.saver);link.do('saver',p);box.dataset.key='';$('sumSaver').textContent=p.length?p.length>1?p.length+' albums':'1 album':'Last watched'};l.append(i,t);return l}))}
 $('saverSound').onchange=()=>{jog.tick();saverT=Date.now();$('saverList').dataset.key='';link.do('saverSound',$('saverSound').checked)}
+// The phone carries the hearts from one TV to the next, also when the TVs can't reach each other. Only marks, no names and no pictures; the latest change counts
+{const KEY='family-tv-hearts-carried';let log={};try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object'&&!Array.isArray(o))log=o}catch{}
+ window.carryHearts=l=>{if(!l||typeof l!=='object')return;const tv={...l},bring=[];for(const [id,x] of Object.entries(tv))if(Array.isArray(x)&&Number.isFinite(x[1])&&(!log[id]||x[1]>log[id][1]))log[id]=[x[0]?1:0,x[1]];for(const [id,x] of Object.entries(log))if(!tv[id]||x[1]>tv[id][1])bring.push([id,x])
+  try{localStorage.setItem(KEY,JSON.stringify(log))}catch{}
+  for(let i=0;i<bring.length;i+=400)link.send({t:'mate-love',l:Object.fromEntries(bring.slice(i,i+400))})}
+ const ask=()=>{if(link.ok&&!link.far&&!link.guest&&state?.carry&&!document.hidden)link.send({t:'mate-hearts'})};let was='';setInterval(()=>{const now=link.ok&&state?.carry?state.tv+'|'+!!link.far:'';if(now!==was){was=now;if(now)setTimeout(ask,600)}},1000);setInterval(ask,20000)}
 function guide(){
  hearts()
  const l=state?.channels||[],bare=on&&!!state?.carry&&!l.some(c=>c.recent==='fav'),key=JSON.stringify(l)+bare;if(key!==drawn){

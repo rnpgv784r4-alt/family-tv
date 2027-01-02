@@ -212,6 +212,7 @@ function adopt(l){
   if(o.t==='folk')heardCut(o)
   if(o.t==='copy-list')heardCopy(o)
   if(o.t==='cart')window.phoneGames?.heard(o)
+  if(o.t==='mate-hearts')window.carryHearts?.(o.l)
   if(o.t==='placed'||o.t==='better'){const f=waits.get(o.id);waits.delete(o.id);f?.(o)}
   if(o.t==='photos')showThumbs(o.list)
   if(['send','got','bad'].includes(o.t)){const f=waits.get(o.id);waits.delete(o.id);f?.(o)}

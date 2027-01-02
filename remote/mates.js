@@ -105,6 +105,8 @@ window.matesTV={idOf,get busy(){return !!now},ids,
   if(o.t==='mate-bye')drop(o.id)
   if(o.t==='mate-ask')l.say({t:'mate-ask',film:film(),on:mates.some(m=>m.id===o.id),name:myName(),hearts:!!window.favTV,sig:hash(ids().sort().join()+JSON.stringify(games())+heartSig())})
   if(o.t==='mate-hearts')l.say({t:'mate-hearts',l:window.favTV?favTV.log:{}})
+  // A phone that was with another TV brings that one's hearts along
+  if(o.t==='mate-love'&&window.favTV)favTV.merge(o.l).catch(()=>{})
   if(o.t==='mate-games')l.say({t:'mate-games',l:games()})
   if(o.t==='mate-ring'){const m=mates.find(m=>m.id===o.id);if(m){m.next=0;next=0}l.say({t:'mate-ring'})}
   return true
